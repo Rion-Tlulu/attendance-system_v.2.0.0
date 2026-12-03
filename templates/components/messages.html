@@ -1,7 +1,7 @@
 {% if messages %}
 <div class="flash-messages">
     {% for message in messages %}
-    <div class="flash flash--{{ message.level_tag }}{% if 'clock-result' in message.extra_tags %} flash--clock-result{% endif %}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}"{% if 'clock-result' in message.extra_tags %} data-clock-result{% endif %}>
+    <div class="alert flash flash--{{ message.level_tag }}{% if 'clock-result' in message.extra_tags %} flash--clock-result{% endif %}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}"{% if 'clock-result' in message.extra_tags %} data-clock-result{% endif %}>
         <i class="fa-solid {% if message.level_tag == 'error' %}fa-circle-exclamation{% elif message.level_tag == 'success' %}fa-circle-check{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>
         <span>{{ message }}</span>
     </div>

@@ -12,7 +12,7 @@
     </header>
     <section class="card" aria-label="{{ title }}">
         {% if testing %}<p>社員情報を含まない固定文を Gemini に1回送信します。本日の利用枠を1回使います。</p>{% endif %}
-        {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+        {% if form.non_field_errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
         <form method="post" autocomplete="off">
             {% csrf_token %}
             {% for field in form %}

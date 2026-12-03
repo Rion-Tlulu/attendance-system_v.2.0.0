@@ -9,9 +9,9 @@
         <form method="post" novalidate>
             {% csrf_token %}
             {% if operation_id %}<input type="hidden" name="operation_id" value="{{ operation_id }}">{% endif %}
-            {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
-            {% if no_codes %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>割当可能な部署コードがありません。</p></div>{% endif %}
-            {% if stop_reason %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ stop_reason }}</p></div>{% endif %}
+            {% if form.non_field_errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
+            {% if no_codes %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>割当可能な部署コードがありません。</p></div>{% endif %}
+            {% if stop_reason %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ stop_reason }}</p></div>{% endif %}
             {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 
             <div class="field field--green">
@@ -39,7 +39,7 @@
 
             <button class="btn btn--lg btn--block" type="submit" {% if not department %}name="preview" value="1"{% endif %} {% if no_codes or stop_reason %}disabled{% endif %}>{% if department %}変更を保存する{% else %}部署を登録{% endif %}</button>
         </form>
-        <p class="mt-16"><a class="chev-link" href="{% url 'management:employees' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>社員管理へ</span></a>　<a class="chev-link" href="{% url 'management:department_list' %}"><span>登録済みの部署一覧</span></a></p>
+        <p class="mt-4"><a class="chev-link" href="{% url 'management:employees' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>社員管理へ</span></a>　<a class="chev-link" href="{% url 'management:department_list' %}"><span>登録済みの部署一覧</span></a></p>
     </section>
 </div>
 {% endblock %}

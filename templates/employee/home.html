@@ -8,7 +8,7 @@
     <header class="page-head"><h1><i class="fa-solid fa-house" aria-hidden="true"></i>打刻ホーム</h1></header>
 
     {% if pending_request %}
-    <div class="notice-box notice-box--warning" role="status">
+    <div class="alert notice-box notice-box--warning" role="status">
         <i class="fa-solid fa-file-circle-question" aria-hidden="true"></i>
         <div>
             <p>修正申請が審査中のため、対象勤務日の打刻はできません。</p>
@@ -16,14 +16,14 @@
         </div>
     </div>
     {% elif is_finalized %}
-    <div class="notice-box" role="status">
+    <div class="alert notice-box" role="status">
         <i class="fa-solid fa-lock" aria-hidden="true"></i>
         <p>対象月の勤怠は確定済みのため、打刻できません。訂正が必要な場合は管理者に確定解除を相談してください。</p>
     </div>
     {% endif %}
 
     {% if is_overnight %}
-    <div class="notice-box notice-box--warning" role="status" aria-label="前日以前から続く勤務">
+    <div class="alert notice-box notice-box--warning" role="status" aria-label="前日以前から続く勤務">
         <i class="fa-solid fa-moon" aria-hidden="true"></i>
         <div>
             <p>前日以前から続く勤務があります（勤務日 {{ session.work_date|date:"Y年n月j日" }}・出勤 {{ session.clock_in_at|date:"H:i" }}）。</p>
@@ -82,9 +82,9 @@
                 <li class="punch-list__item punch-list__item--empty">記録はありません。出勤すると、ここに打刻の記録が表示されます。</li>
                 {% endfor %}
             </ol>
-            {% if buttons %}<p class="small muted mt-16">次の操作：{% for item in buttons %}「{{ item.label }}」{% if not forloop.last %}または{% endif %}{% endfor %}</p>{% endif %}
-            {% if session %}<p class="mt-16"><a class="chev-link" href="{% url 'attendance:daily' session.work_date.year session.work_date.month session.work_date.day %}"><span>日別詳細を見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>{% endif %}
-            <p class="small muted mt-16"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 打刻時刻はサーバーで記録されます。通信が切れたときは、もう一度押す前に、必要に応じて再ログインし「最後の記録」または「自分の勤怠」で種別と時刻を確認してください。</p>
+            {% if buttons %}<p class="small muted mt-4">次の操作：{% for item in buttons %}「{{ item.label }}」{% if not forloop.last %}または{% endif %}{% endfor %}</p>{% endif %}
+            {% if session %}<p class="mt-4"><a class="chev-link" href="{% url 'attendance:daily' session.work_date.year session.work_date.month session.work_date.day %}"><span>日別詳細を見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>{% endif %}
+            <p class="small muted mt-4"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 打刻時刻はサーバーで記録されます。通信が切れたときは、もう一度押す前に、必要に応じて再ログインし「最後の記録」または「自分の勤怠」で種別と時刻を確認してください。</p>
         </section>
     </div>
 </div>

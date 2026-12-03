@@ -10,7 +10,7 @@
     <header class="page-head"><h1><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>勤怠一覧</h1></header>
 
     {% if a01.focus %}
-    <div class="notice-box" role="status">
+    <div class="alert notice-box" role="status">
         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <div>
             <p>{{ a01.focus.display_name|default:"氏名未設定" }}（{{ a01.focus.employee_number }}）の{{ a01.target_month|date:'Y年n月' }}に絞って表示しています。</p>
@@ -41,7 +41,7 @@
     </div>
 
     {% if a01.month_error %}
-    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ a01.month_error }}</p></div>
+    <div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ a01.month_error }}</p></div>
     {% endif %}
 
     <form method="get" action="{% url 'management:attendance_list' %}" class="card filter-bar" role="search" aria-label="勤怠一覧の検索">
@@ -50,23 +50,23 @@
             <div class="filter-bar__field">
                 <label for="a01-month">対象月</label>
                 {# Firefox など type="month" 非対応のブラウザーでは文字入力になるため、形式を示す。 #}
-                <input type="month" id="a01-month" name="month" value="{{ a01.filters.month }}" required class="month-field" placeholder="YYYY-MM" pattern="[0-9]{4}-[0-9]{2}" title="年月（例 2026-11）">
+                <input type="month" id="a01-month" name="month" value="{{ a01.filters.month }}" required class="form-control month-field" placeholder="YYYY-MM" pattern="[0-9]{4}-[0-9]{2}" title="年月（例 2026-11）">
             </div>
             <div class="filter-bar__field filter-bar__field--grow">
                 <label for="a01-query" class="visually-hidden">氏名・社員番号</label>
                 <span class="input-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" id="a01-query" name="q" value="{{ a01.filters.q }}" maxlength="100" autocomplete="off" placeholder="社員名・番号"></span>
+                    <input class="form-control" type="search" id="a01-query" name="q" value="{{ a01.filters.q }}" maxlength="100" autocomplete="off" placeholder="社員名・番号"></span>
             </div>
             <div class="filter-bar__field">
                 <label for="a01-department" class="visually-hidden">部署</label>
-                <select id="a01-department" name="department">
+                <select class="form-select" id="a01-department" name="department">
                     <option value="">部署（すべて）</option>
                     {% for department in a01.departments %}<option value="{{ department }}" {% if a01.filters.department == department %}selected{% endif %}>{{ department }}</option>{% endfor %}
                 </select>
             </div>
             <div class="filter-bar__field">
                 <label for="a01-active">利用状態</label>
-                <select id="a01-active" name="active">
+                <select class="form-select" id="a01-active" name="active">
                     <option value="all" {% if a01.filters.active == 'all' %}selected{% endif %}>すべて</option>
                     <option value="active" {% if a01.filters.active == 'active' %}selected{% endif %}>利用中</option>
                     <option value="inactive" {% if a01.filters.active == 'inactive' %}selected{% endif %}>停止中</option>
@@ -74,7 +74,7 @@
             </div>
             <div class="filter-bar__field">
                 <label for="a01-status">記録状態</label>
-                <select id="a01-status" name="status">
+                <select class="form-select" id="a01-status" name="status">
                     {% for value, label in a01.status_options %}<option value="{{ value }}" {% if a01.filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>
             </div>
@@ -90,7 +90,7 @@
 
     <section class="card card--flush" aria-label="{{ a01.target_month|date:'Y年n月' }}の勤怠一覧">
         <div class="table-wrap table-wrap--fit fit-a01 desktop-only" role="region" aria-label="社員別の勤怠状況" tabindex="0">
-            <table class="data-table">
+            <table class="table data-table">
                 <caption class="visually-hidden">社員別の勤怠状況（該当 {{ a01.employee_count }} 人）</caption>
                 <thead>
                     <tr>
@@ -163,7 +163,7 @@
 
     <details class="card link-details" id="a01-chart">
         <summary class="chev-link"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> <span>勤務日別の未完了件数</span> <i class="fa-solid fa-chevron-right link-details__chevron" aria-hidden="true"></i></summary>
-        <div class="mt-16">
+        <div class="mt-4">
             {% include "components/attendance_chart.html" with chart=a01.incomplete_chart only %}
         </div>
     </details>
@@ -171,6 +171,6 @@
 </div>
 <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
 {% else %}
-<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>この画面を表示する権限がありません。</p></div>
+<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>この画面を表示する権限がありません。</p></div>
 {% endif %}
 {% endblock %}

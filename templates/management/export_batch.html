@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page">
     <header class="page-head"><h1>CSV出力</h1></header>
-    {% if error %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ error }}</p></div>{% endif %}
+    {% if error %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ error }}</p></div>{% endif %}
     <section class="card card--pad-lg" aria-label="確定版CSV出力">
         <dl class="kv-table kv-table--lg">
             <dt>対象月</dt><dd>{{ batch.target_month|date:"Y年n月" }}</dd>
@@ -25,7 +25,7 @@
                 <button class="btn btn--md btn--block" type="submit"><i class="fa-regular fa-file" aria-hidden="true"></i> 月次集計CSVを取得</button>
             </form>
         </div>
-        <p class="small muted text-center mt-16">日次明細と月次集計は同じ出力IDの組で給与担当者へ渡してください。</p>
+        <p class="small muted text-center mt-4">日次明細と月次集計は同じ出力IDの組で給与担当者へ渡してください。</p>
         {% endif %}
         <p class="text-center"><a class="text-link" href="{% url 'management:bulk_export' %}">出力条件を変更</a></p>
     </section>

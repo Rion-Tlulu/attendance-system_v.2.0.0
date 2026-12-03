@@ -12,19 +12,19 @@
     <p class="auth-card__lead">社員番号とパスワードを入力してください。</p>
 
     {% if terminal_policy.blocked %}
-    <div class="notice-box notice-box--error" role="alert">
+    <div class="alert notice-box notice-box--error" role="alert">
         <i class="fa-solid fa-ban" aria-hidden="true"></i>
         <p>この共用端末は現在利用できません。別の有効な端末を使用するか、運用担当へ連絡してください。</p>
     </div>
     {% elif terminal_policy.shared %}
-    <div class="notice-box">
+    <div class="alert notice-box">
         <i class="fa-solid fa-users" aria-hidden="true"></i>
         <p>共用PCのため、ログイン情報は保存されません。</p>
     </div>
     {% endif %}
 
     {# エラー一覧。JavaScript でログインした場合も同じ枠に表示し、フォーカスを移す。 #}
-    <div class="notice-box notice-box--error" role="alert" id="login-form-errors" tabindex="-1"{% if not form.non_field_errors %} hidden{% endif %}>
+    <div class="alert notice-box notice-box--error" role="alert" id="login-form-errors" tabindex="-1"{% if not form.non_field_errors %} hidden{% endif %}>
         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
         <div>
             <div data-login-error-list>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>

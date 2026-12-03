@@ -6,20 +6,20 @@
 <div class="page">
     <h1 class="success-title"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ operation_label }}が完了しました</h1>
     {% if candidate_changed %}
-    <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>候補番号が変わったため、保存時の最新番号を発行しました。</p></div>
+    <div class="alert notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>候補番号が変わったため、保存時の最新番号を発行しました。</p></div>
     {% endif %}
 
     <section class="card" aria-labelledby="issued-person">
         <p class="person-head" id="issued-person">{{ employee.display_name }}</p>
         <p class="person-line">{{ employee.department|default:"" }}</p>
-        <dl class="kv kv--lg mt-16"><dt>社員番号</dt><dd>{{ employee.employee_number }}</dd></dl>
+        <dl class="kv kv--lg mt-4"><dt>社員番号</dt><dd>{{ employee.employee_number }}</dd></dl>
     </section>
 
     <section class="card" aria-label="本人に渡す初期パスワード">
         <div class="kv kv--lg">
             <label class="kv__label" for="issued-password">初期パスワード</label>
             <div class="kv__value">
-                <span class="secret-value"><input id="issued-password" type="password" value="{{ initial_password }}" readonly autocomplete="off" data-issued-password></span>
+                <span class="secret-value"><input class="form-control" id="issued-password" type="password" value="{{ initial_password }}" readonly autocomplete="off" data-issued-password></span>
                 <span class="btn-row">
                     <button type="button" class="btn btn--sm btn--outline" data-issued-toggle aria-controls="issued-password" aria-pressed="false">表示する</button>
                     <button type="button" class="btn btn--sm btn--outline" data-issued-copy>コピー</button>

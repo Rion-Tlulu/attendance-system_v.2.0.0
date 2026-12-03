@@ -14,13 +14,13 @@
             <dt>社員名</dt><dd>{{ employee.display_name }}</dd>
             <dt>社員番号</dt><dd>{{ employee.employee_number }}</dd>
         </dl>
-        <div class="notice-box notice-box--warning"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="alert notice-box notice-box--warning"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
             <p>再発行すると現在のパスワードと既存のログインは無効になります。新しい初期パスワードは72時間有効です。</p>
         </div>
         <form method="post" data-credential-issue-form>
             {% csrf_token %}
             <input type="hidden" name="ticket" value="{{ ticket }}">
-            <label class="check-line check-line--panel"><input type="checkbox" name="confirm" value="yes" required> 本人確認を行い、再発行による影響を確認しました</label>
+            <label class="check-line check-line--panel"><input class="form-check-input" type="checkbox" name="confirm" value="yes" required> 本人確認を行い、再発行による影響を確認しました</label>
             <div class="btn-row btn-row--split">
                 <a class="btn btn--md btn--outline" href="{% url 'management:employee_edit' employee.pk %}">戻る</a>
                 <button type="submit" class="btn btn--md" data-credential-issue-submit>初期パスワードを再発行する</button>

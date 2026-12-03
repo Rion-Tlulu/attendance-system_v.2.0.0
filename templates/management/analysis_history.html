@@ -6,22 +6,22 @@
 <div class="page">
     <header class="page-head"><h1><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>AI分析履歴 <span class="badge{% if environment.verification %} badge--yellow{% endif %}">{{ environment.label }}</span></h1></header>
     {% if not environment.verification %}
-    <div class="notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><div><p>AI分析履歴は、架空データの検証環境だけで利用できます。</p><p><a class="text-link" href="{% url 'management:analysis_list' %}">AI勤怠分析一覧で、最新の集計と定型要約を確認する</a></p></div></div>
+    <div class="alert notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><div><p>AI分析履歴は、架空データの検証環境だけで利用できます。</p><p><a class="text-link" href="{% url 'management:analysis_list' %}">AI勤怠分析一覧で、最新の集計と定型要約を確認する</a></p></div></div>
     {% elif not allowed %}
-    <div class="notice-box"><i class="fa-solid fa-ban" aria-hidden="true"></i><p>AI分析履歴は、利用を許可された業務管理者だけが表示できます。</p></div>
+    <div class="alert notice-box"><i class="fa-solid fa-ban" aria-hidden="true"></i><p>AI分析履歴は、利用を許可された業務管理者だけが表示できます。</p></div>
     {% else %}
     <form method="get" class="card filter-bar" role="search" aria-label="AI分析履歴を検索">
-        {% if period_errors %}<div class="notice-box notice-box--error" role="alert"><p>分析期間は正しい日付を指定してください。</p></div>{% endif %}
+        {% if period_errors %}<div class="alert notice-box notice-box--error" role="alert"><p>分析期間は正しい日付を指定してください。</p></div>{% endif %}
         <div class="filter-bar__row">
-            <div class="filter-bar__field filter-bar__field--grow"><label for="a12-q">対象社員</label><input type="search" id="a12-q" name="q" value="{{ filters.q }}" maxlength="100" autocomplete="off"></div>
-            <div class="filter-bar__field"><label for="a12-start">分析期間</label><input type="date" id="a12-start" name="start" value="{{ filters.start }}"><span aria-hidden="true">〜</span><label for="a12-end" class="visually-hidden">分析期間の終了日</label><input type="date" id="a12-end" name="end" value="{{ filters.end }}"></div>
-            <div class="filter-bar__field"><label for="a12-status">結果</label><select id="a12-status" name="status"><option value="">すべて</option>{% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+            <div class="filter-bar__field filter-bar__field--grow"><label for="a12-q">対象社員</label><input class="form-control" type="search" id="a12-q" name="q" value="{{ filters.q }}" maxlength="100" autocomplete="off"></div>
+            <div class="filter-bar__field"><label for="a12-start">分析期間</label><input class="form-control" type="date" id="a12-start" name="start" value="{{ filters.start }}"><span aria-hidden="true">〜</span><label for="a12-end" class="visually-hidden">分析期間の終了日</label><input class="form-control" type="date" id="a12-end" name="end" value="{{ filters.end }}"></div>
+            <div class="filter-bar__field"><label for="a12-status">結果</label><select class="form-select" id="a12-status" name="status"><option value="">すべて</option>{% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
             <button type="submit" class="btn btn--md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索</button>
         </div>
     </form>
     <section class="card card--flush" aria-label="AI分析の実行履歴">
         <div class="table-wrap" role="region" aria-label="AI分析履歴の一覧表" tabindex="0">
-            <table class="data-table">
+            <table class="table data-table">
                 <thead><tr><th scope="col">実行日時</th><th scope="col">対象社員</th><th scope="col">分析期間</th><th scope="col">実行者</th><th scope="col">結果</th><th scope="col">モデル</th><th scope="col">参照版</th><th scope="col">操作</th></tr></thead>
                 <tbody>
                     {% for run in page_obj %}

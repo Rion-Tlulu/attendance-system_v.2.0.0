@@ -38,7 +38,7 @@
 
     {% if report %}
     {% if report.pending_count %}
-    <div class="notice-box notice-box--warning" role="status">
+    <div class="alert notice-box notice-box--warning" role="status">
         <i class="fa-solid fa-file-circle-question" aria-hidden="true"></i>
         <p>審査中の修正申請が {{ report.pending_count }}件 あります。結果は右上の「通知」で確認できます。</p>
     </div>
@@ -52,7 +52,7 @@
 
         <div id="employee-month-records" aria-label="日別の勤務記録">
             <div class="table-wrap table-wrap--fit fit-e02 desktop-only e02-desktop-table" role="region" aria-label="日別勤務記録の一覧表" tabindex="0">
-                <table class="data-table data-table--center data-table--dark">
+                <table class="table data-table data-table--center data-table--dark">
                     <caption class="visually-hidden">{{ report.month|date:"Y年n月" }}の日別の勤務記録</caption>
                     <thead>
                         <tr>
@@ -119,7 +119,7 @@
 
     <details class="card link-details" id="e02-chart">
         <summary class="chev-link"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> <span>日別実働グラフ</span> <i class="fa-solid fa-chevron-right link-details__chevron" aria-hidden="true"></i></summary>
-        <div class="mt-16">
+        <div class="mt-4">
             {% f11_employee_chart as e02_chart %}
             {% include "components/attendance_chart.html" with chart=e02_chart total_label="実働合計" total_value=report.work_display only %}
         </div>

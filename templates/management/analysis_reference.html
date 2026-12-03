@@ -11,11 +11,11 @@
             <p class="page-lead">{{ employee.display_name }}（{{ employee.employee_number }}）</p>
         </div>
     </header>
-    <div class="notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>確認済みの所定情報を登録すると、分析に参考値を表示します。勤怠記録・月次確定・CSV には影響しません。対象期間のすべての日（休日を含む）を登録すると参考値が出ます。</p></div>
+    <div class="alert notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>確認済みの所定情報を登録すると、分析に参考値を表示します。勤怠記録・月次確定・CSV には影響しません。対象期間のすべての日（休日を含む）を登録すると参考値が出ます。</p></div>
 
     <section class="card" aria-labelledby="reference-form-title">
         <h2 class="section-bar" id="reference-form-title">登録・見直し</h2>
-        {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+        {% if form.non_field_errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
         <form method="post" class="reference-form">
             {% csrf_token %}
             {% for field in form %}
@@ -33,7 +33,7 @@
 
     <section class="card card--flush" aria-label="登録済みの分析用参照情報">
         <div class="table-wrap" role="region" aria-label="{{ start|date:'Y/m/d' }}から{{ end|date:'Y/m/d' }}の参照情報" tabindex="0">
-            <table class="data-table">
+            <table class="table data-table">
                 <caption class="visually-hidden">{{ start|date:"Y/m/d" }}〜{{ end|date:"Y/m/d" }}の分析用参照情報</caption>
                 <thead><tr><th scope="col">勤務日</th><th scope="col">区分</th><th scope="col">所定時刻</th><th scope="col">例外</th><th scope="col">承認済み残業</th><th scope="col">入力元</th><th scope="col">版</th><th scope="col">確認者・日時</th></tr></thead>
                 <tbody>

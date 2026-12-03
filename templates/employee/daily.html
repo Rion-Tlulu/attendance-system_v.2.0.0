@@ -14,16 +14,16 @@
     </header>
 
     {% if moved_to %}
-    <div class="notice-box" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    <div class="alert notice-box" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <p>この日の有効勤務は <a href="{% url 'attendance:daily' moved_to.work_date.year moved_to.work_date.month moved_to.work_date.day %}">{{ moved_to.work_date|date:"Y年n月j日" }}</a> に移動しました。原打刻と申請履歴はこの日にも残ります。</p>
     </div>
     {% endif %}
     {% if is_finalized %}
-    <div class="notice-box" role="status"><i class="fa-solid fa-lock" aria-hidden="true"></i>
+    <div class="alert notice-box" role="status"><i class="fa-solid fa-lock" aria-hidden="true"></i>
         <p>対象月は確定済みです。修正が必要な場合は、管理者に確定の解除を相談してください。</p>
     </div>
     {% elif pending_correction %}
-    <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-file-circle-question" aria-hidden="true"></i>
+    <div class="alert notice-box notice-box--warning" role="status"><i class="fa-solid fa-file-circle-question" aria-hidden="true"></i>
         <p>この勤務日には審査中の修正申請があります。審査が終わるまで、この日の打刻と新しい申請はできません。取り下げる場合は申請内容から操作します。</p>
     </div>
     {% endif %}
@@ -101,7 +101,7 @@
         <p class="note-bar note-bar--center"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 申請履歴はありません。</p>
         {% endif %}
 
-        <details class="accordion mt-16">
+        <details class="accordion mt-4">
             <summary>原打刻の記録（すべて）</summary>
             <div class="accordion__body">
                 {% if original_events %}
@@ -114,7 +114,7 @@
                 <p>原打刻の記録はありません。</p>
                 {% endif %}
                 {% if break_rows %}
-                <p class="mt-16"><strong>現在の休憩</strong></p>
+                <p class="mt-4"><strong>現在の休憩</strong></p>
                 <ul class="history-list">
                     {% for rest in break_rows %}
                     <li><strong>休憩 {{ rest.number }}</strong><span>{{ rest.start }} 〜 {{ rest.end }}</span><span class="muted">{{ rest.duration }}</span></li>

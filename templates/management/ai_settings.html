@@ -22,8 +22,8 @@
                 <dt>モデル</dt><dd>{{ config.model }}</dd>
                 <dt>直近エラー</dt><dd>{{ latest_error|default:"なし" }}</dd>
             </dl>
-            {% if refusal %}<p class="notice-box notice-box--warning">{{ refusal }}</p>{% endif %}
-            {% if not sdk_installed %}<p class="notice-box notice-box--warning">Google Gen AI SDK が導入されていません。requirements-ai.txt を導入してください。</p>{% endif %}
+            {% if refusal %}<p class="alert notice-box notice-box--warning">{{ refusal }}</p>{% endif %}
+            {% if not sdk_installed %}<p class="alert notice-box notice-box--warning">Google Gen AI SDK が導入されていません。requirements-ai.txt を導入してください。</p>{% endif %}
         </section>
         <section class="card" aria-labelledby="quota-title">
             <h2 class="section-bar" id="quota-title">日次利用枠</h2>
@@ -33,7 +33,7 @@
             <p class="small muted">米国太平洋時間の午前0時に更新</p>
         </section>
     </div>
-    <div class="notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>操作には運用権限と再認証が必要です。接続テストは利用枠に計上されます。</p></div>
+    <div class="alert notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>操作には運用権限と再認証が必要です。接続テストは利用枠に計上されます。</p></div>
     {% if can_operate %}
     <div class="btn-row">
         <a class="btn btn--lg btn--outline" href="{% url 'management:ai_connection_test' %}">接続テスト</a>

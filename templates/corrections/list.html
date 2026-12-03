@@ -14,7 +14,7 @@
         <form method="get" class="search-grid">
             <div class="field">
                 <label for="status-filter">申請状態</label>
-                <select name="status" id="status-filter">
+                <select class="form-select" name="status" id="status-filter">
                     <option value="all" {% if status_filter == "all" %}selected{% endif %}>すべて</option>
                     <option value="pending" {% if status_filter == "pending" %}selected{% endif %}>審査中</option>
                     <option value="approved" {% if status_filter == "approved" %}selected{% endif %}>承認済み</option>

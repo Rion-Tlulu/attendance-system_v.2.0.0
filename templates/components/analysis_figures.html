@@ -1,7 +1,7 @@
 {# 月次集計の表（1か月なら前月との比較、複数月なら月ごとの実績） #}
 {% if month_rows %}
 <div class="table-wrap" role="region" aria-label="月次集計の表" tabindex="0">
-    <table class="data-table data-table--center analysis-table">
+    <table class="table data-table data-table--center analysis-table">
         <thead><tr><th scope="col">項目</th><th scope="col">対象月</th><th scope="col">前月</th><th scope="col">前月差</th></tr></thead>
         <tbody>
             {% for row in month_rows %}
@@ -14,7 +14,7 @@
 {% elif period_rows %}
 <dl class="kv-table">{% for label, value in totals %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
 <div class="table-wrap" role="region" aria-label="月ごとの集計の表" tabindex="0">
-    <table class="data-table data-table--center">
+    <table class="table data-table data-table--center">
         <thead><tr><th scope="col">月</th><th scope="col">出勤記録</th><th scope="col">完了勤務</th><th scope="col">実働</th><th scope="col">休憩</th><th scope="col">未完了</th><th scope="col">前月との実働の差</th><th scope="col">参照版</th></tr></thead>
         <tbody>
             {% for row in period_rows %}

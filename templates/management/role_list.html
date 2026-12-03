@@ -10,10 +10,10 @@
 
     <section class="card search-card" aria-label="対象社員の検索">
         <form method="get" class="search-grid" role="search" aria-label="権限管理の対象社員を検索">
-            <div class="field"><label for="role-query">社員番号・氏名</label><input id="role-query" type="search" name="q" value="{{ keyword }}" maxlength="100"></div>
+            <div class="field"><label for="role-query">社員番号・氏名</label><input class="form-control" id="role-query" type="search" name="q" value="{{ keyword }}" maxlength="100"></div>
             <div class="field">
                 <label for="role-status">利用状態</label>
-                <select id="role-status" name="status">
+                <select class="form-select" id="role-status" name="status">
                     <option value="all" {% if status_filter == 'all' %}selected{% endif %}>すべて</option>
                     <option value="active" {% if status_filter == 'active' %}selected{% endif %}>利用中</option>
                     <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>停止中</option>
@@ -21,7 +21,7 @@
             </div>
             <div class="field">
                 <label for="role-filter">管理権限</label>
-                <select id="role-filter" name="role">
+                <select class="form-select" id="role-filter" name="role">
                     <option value="all" {% if role_filter == 'all' %}selected{% endif %}>すべて</option>
                     <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>付与済み</option>
                     <option value="employee" {% if role_filter == 'employee' %}selected{% endif %}>なし</option>
@@ -33,7 +33,7 @@
 
     <section class="card" aria-label="権限管理の対象社員">
         <div class="table-wrap desktop-only" role="region" aria-label="権限管理の対象社員の一覧表" tabindex="0">
-            <table class="data-table">
+            <table class="table data-table">
                 <thead><tr><th scope="col">社員名</th><th scope="col">社員番号</th><th scope="col">利用状態</th><th scope="col">管理権限</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
                 <tbody>
                     {% for employee in employees %}

@@ -20,8 +20,8 @@
         <form method="post" autocomplete="off" id="reference-role-form" novalidate>
             {% csrf_token %}
             {{ form.expected_role }}
-            {% if form.expected_role.errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ form.expected_role.errors }}画面を再読み込みしてください。</p></div>{% endif %}
-            {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
+            {% if form.expected_role.errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ form.expected_role.errors }}画面を再読み込みしてください。</p></div>{% endif %}
+            {% if form.non_field_errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
 
             <div class="kv-table">
                 <span class="kv__label" id="desired-role-label">業務管理者権限</span>
@@ -48,7 +48,7 @@
                 <noscript><button class="btn btn--md btn--block" type="submit">権限を変更する</button></noscript>
             </div>
         </form>
-        <p class="text-center mt-16"><a class="text-link" href="{% url 'management:audit_history' %}">操作履歴で確認</a></p>
+        <p class="text-center mt-4"><a class="text-link" href="{% url 'management:audit_history' %}">操作履歴で確認</a></p>
     </section>
 </div>
 {% endblock %}

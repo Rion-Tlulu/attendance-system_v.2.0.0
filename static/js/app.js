@@ -67,7 +67,7 @@ window.appPage = (() => {
     let notice = document.querySelector("[data-stale-session]");
     if (!notice) {
       notice = document.createElement("div");
-      notice.className = "notice-box notice-box--warning stale-session-notice";
+      notice.className = "alert notice-box notice-box--warning stale-session-notice";
       notice.setAttribute("data-stale-session", "");
       notice.setAttribute("role", "alert");
       notice.tabIndex = -1;

@@ -40,7 +40,7 @@
         {% csrf_token %}
         <div class="field">
             <label for="return-reason" class="review-card__subhead"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>差戻し理由（差戻し時は必須）</label>
-            <textarea id="return-reason" name="return_reason" maxlength="500" rows="2" placeholder="差し戻す場合は、理由を入力してください。" aria-describedby="return-reason-help">{{ form.return_reason.value|default_if_none:"" }}</textarea>
+            <textarea class="form-control" id="return-reason" name="return_reason" maxlength="500" rows="2" placeholder="差し戻す場合は、理由を入力してください。" aria-describedby="return-reason-help">{{ form.return_reason.value|default_if_none:"" }}</textarea>
             <p class="field-help" id="return-reason-help">500文字以内で入力してください。</p>
             {{ form.return_reason.errors }}
         </div>
@@ -51,18 +51,18 @@
         <p class="review-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 対象社員本人・申請者は承認・差戻しできません。</p>
     </form>
     {% else %}
-    <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    <div class="alert notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <p>この申請は現在、審査できません。{% if is_self_request %}自分自身の申請は審査できません。{% elif month_finalized %}対象月は確定済みです。{% elif not version_matches %}申請後に勤務データが変更されています。{% elif proxy_author_invalid and correction.is_proxy %}代理申請者の権限が失効しています。{% else %}すでに処理済み、または取下げ済みです。{% endif %}</p>
     </div>
     {% endif %}
 
     {% if can_proxy_withdraw %}
-    <form method="post" action="{% url 'management:proxy_withdraw' correction.pk %}" class="mt-16">
+    <form method="post" action="{% url 'management:proxy_withdraw' correction.pk %}" class="mt-4">
         {% csrf_token %}
         {% if proxy_author_invalid %}
         <div class="field">
             <label for="withdraw-reason">申請者失効による取下げ理由（必須）</label>
-            <textarea id="withdraw-reason" name="reason" maxlength="500" required></textarea>
+            <textarea class="form-control" id="withdraw-reason" name="reason" maxlength="500" required></textarea>
         </div>
         {% endif %}
         <button class="btn btn--danger btn--block" type="submit">取り下げる</button>

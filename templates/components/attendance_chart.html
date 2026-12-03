@@ -12,7 +12,7 @@
     </div>
 
     {% if chart.dom_id != 'f11-e02' %}
-    <div class="f11-chart__table-wrap mt-16" data-f11-table role="region" aria-label="{{ chart.month }}の{{ chart.title }}の数値表" tabindex="0">
+    <div class="f11-chart__table-wrap mt-4" data-f11-table role="region" aria-label="{{ chart.month }}の{{ chart.title }}の数値表" tabindex="0">
         <table class="f11-chart__table">
             <caption>{{ chart.month }} {{ chart.title }}（単位：{{ chart.unit }}）</caption>
             <thead>
@@ -39,7 +39,7 @@
     <div data-f11-table hidden></div>
     {% endif %}
 
-    <div id="{{ chart.dom_id }}-panel" class="f11-chart__panel mt-16" data-f11-panel hidden>
+    <div id="{{ chart.dom_id }}-panel" class="f11-chart__panel mt-4" data-f11-panel hidden>
         <h2 class="section-bar" id="{{ chart.dom_id }}-heading" tabindex="-1">
             {% if chart.kind == "work_hours" %}日別実働グラフ{% else %}{{ chart.title }}{% endif %}
             <small>単位　{{ chart.unit }}</small>
@@ -56,7 +56,7 @@
         </div>
         {% if chart.kind == "work_hours" %}
         <div class="table-wrap" role="region" aria-label="{{ chart.month }}の日別実働時間の表" tabindex="0">
-            <table class="data-table data-table--compact">
+            <table class="table data-table data-table--compact">
                 <caption class="visually-hidden">{{ chart.month }}の記録がある日の実働時間</caption>
                 <thead><tr><th scope="col">勤務日</th><th scope="col">実働時間</th></tr></thead>
                 <tbody>

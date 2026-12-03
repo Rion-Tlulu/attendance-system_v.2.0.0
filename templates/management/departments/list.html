@@ -7,8 +7,8 @@
 
     <section class="card search-card" aria-label="部署の登録と検索">
         <a class="btn btn--lg btn--block" href="{% url 'management:department_create' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 部署を登録</a>
-        <form method="get" class="search-grid mt-16" role="search" aria-label="部署を検索">
-            <div class="field"><label for="department-search">部署名</label><input id="department-search" type="search" name="q" value="{{ keyword }}" maxlength="100"></div>
+        <form method="get" class="search-grid mt-4" role="search" aria-label="部署を検索">
+            <div class="field"><label for="department-search">部署名</label><input class="form-control" id="department-search" type="search" name="q" value="{{ keyword }}" maxlength="100"></div>
             <button class="btn btn--cream" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索</button>
             {% if keyword %}<a class="btn btn--outline" href="{% url 'management:department_list' %}">条件をクリア</a>{% endif %}
         </form>
@@ -17,7 +17,7 @@
     <section class="card" aria-labelledby="department-list-title">
         <h2 class="section-bar" id="department-list-title">登録済み部署（{{ departments|length }}件）</h2>
         <div class="table-wrap" role="region" aria-label="登録済み部署の一覧" tabindex="0">
-            <table class="data-table department-table">
+            <table class="table data-table department-table">
                 <thead><tr><th scope="col">採番用<wbr>コード</th><th scope="col">部署名</th><th scope="col">状態</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
                 <tbody>
                     {% for department in departments %}

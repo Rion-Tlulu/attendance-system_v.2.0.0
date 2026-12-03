@@ -18,8 +18,8 @@
             {% if terminal.assigned_employee %}<dt>割当社員</dt><dd>{{ terminal.assigned_employee.display_name }}（{{ terminal.assigned_employee.employee_number }}）</dd>{% endif %}
         </dl>
         {% endif %}
-        {% if danger %}<div class="notice-box notice-box--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>無効にした登録は元に戻せません。{% if terminal.is_shared %}この端末ではログインもできなくなります。{% elif terminal.kind == "dedicated" %}このPCは、割当のない通常のPCとして扱います。{% else %}このブラウザーではQRコード打刻ができなくなります。{% endif %}</p></div>{% endif %}
-        {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+        {% if danger %}<div class="alert notice-box notice-box--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>無効にした登録は元に戻せません。{% if terminal.is_shared %}この端末ではログインもできなくなります。{% elif terminal.kind == "dedicated" %}このPCは、割当のない通常のPCとして扱います。{% else %}このブラウザーではQRコード打刻ができなくなります。{% endif %}</p></div>{% endif %}
+        {% if form.non_field_errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
         <form method="post" autocomplete="off">
             {% csrf_token %}
             {% if terminal_id %}<input type="hidden" name="terminal_id" value="{{ terminal_id }}">{% endif %}

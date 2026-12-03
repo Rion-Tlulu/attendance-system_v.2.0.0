@@ -6,7 +6,7 @@
     <header class="page-head"><h1><i class="fa-regular fa-clipboard" aria-hidden="true"></i>申請一覧と詳細</h1></header>
 
     {% if focus_employee or focus_month %}
-    <div class="notice-box" role="status">
+    <div class="alert notice-box" role="status">
         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <div>
             <p>{% if focus_employee %}{{ focus_employee.display_name|default:"氏名未設定" }}（{{ focus_employee.employee_number }}）{% endif %}{% if focus_month %}{% if focus_employee %}の{% endif %}{{ focus_month|date:"Y年n月" }}{% endif %}に関係する申請に絞って表示しています。月をまたいで勤務日を移す申請は、移動元と移動先の両方の月に表示します。</p>
@@ -20,11 +20,11 @@
         <div class="filter-bar__row">
             <div class="filter-bar__field">
                 <label for="review-month">対象月</label>
-                <input type="month" id="review-month" name="month" value="{{ month_filter }}" class="month-field" placeholder="YYYY-MM" pattern="[0-9]{4}-[0-9]{2}" title="年月（例 2026-11）。空欄ならすべての月">
+                <input type="month" id="review-month" name="month" value="{{ month_filter }}" class="form-control month-field" placeholder="YYYY-MM" pattern="[0-9]{4}-[0-9]{2}" title="年月（例 2026-11）。空欄ならすべての月">
             </div>
             <div class="filter-bar__field">
                 <label for="review-status">申請状態</label>
-                <select id="review-status" name="status">
+                <select class="form-select" id="review-status" name="status">
                     <option value="all" {% if status_filter == 'all' %}selected{% endif %}>すべて</option>
                     <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>審査中</option>
                     <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>承認済み</option>
@@ -34,7 +34,7 @@
             </div>
             <div class="filter-bar__field">
                 <label for="review-kind">通常／代理</label>
-                <select id="review-kind" name="kind">
+                <select class="form-select" id="review-kind" name="kind">
                     <option value="all" {% if kind_filter == 'all' %}selected{% endif %}>すべて</option>
                     <option value="normal" {% if kind_filter == 'normal' %}selected{% endif %}>通常</option>
                     <option value="proxy" {% if kind_filter == 'proxy' %}selected{% endif %}>代理</option>
@@ -43,7 +43,7 @@
             <div class="filter-bar__field filter-bar__field--grow">
                 <label for="review-query" class="visually-hidden">社員番号・氏名</label>
                 <span class="input-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input id="review-query" type="search" name="q" value="{{ keyword }}" maxlength="100" placeholder="社員番号・氏名"></span>
+                    <input class="form-control" id="review-query" type="search" name="q" value="{{ keyword }}" maxlength="100" placeholder="社員番号・氏名"></span>
             </div>
             <button type="submit" class="btn btn--md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索する</button>
         </div>

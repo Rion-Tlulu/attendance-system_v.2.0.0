@@ -21,7 +21,7 @@
         <a class="btn btn--md btn--outline" href="{% url 'management:analysis_reference' employee.pk %}?{{ period_query }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> 分析用参照情報</a>
     </div>
 
-    <div class="analysis-grid{% if ai %} analysis-grid--ai{% endif %} mt-16">
+    <div class="analysis-grid{% if ai %} analysis-grid--ai{% endif %} mt-4">
         <section class="card" aria-labelledby="a11-figures-title">
             <h2 class="section-bar" id="a11-figures-title">月次集計</h2>
             {% include "components/analysis_figures.html" %}
@@ -46,7 +46,7 @@
                 <li>要確認日はありません。</li>
                 {% endfor %}
             </ul>
-            <p class="text-right mt-16"><a class="btn btn--md btn--outline" href="{% url 'management:employee_month' employee.pk end.year end.month %}">月次詳細へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
+            <p class="text-right mt-4"><a class="btn btn--md btn--outline" href="{% url 'management:employee_month' employee.pk end.year end.month %}">月次詳細へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
         </section>
 
     {% if ai %}
@@ -54,7 +54,7 @@
         <h2 class="section-bar" id="ai-summary-title"><span>Gemini による AI 要約</span>{% if ai.run %}<span class="badge badge--sm{% if ai.run.status != 'succeeded' %} badge--yellow{% endif %}">{{ ai.run.get_status_display }}</span>{% endif %}</h2>
         {% if ai.refusal %}<p>{{ ai.refusal }}</p>{% endif %}
         {% if ai.older %}<p role="status">勤怠または確認事項が変わったため、以前の AI 要約は表示していません。もう一度分析してください。</p>{% endif %}
-        {% if ai.error %}<div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>{{ ai.error }}</p></div>{% endif %}
+        {% if ai.error %}<div class="alert notice-box notice-box--warning" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>{{ ai.error }}</p></div>{% endif %}
         {% if ai.run.status == "running" %}<p role="status">分析しています。15秒以内に完了しない場合はタイムアウトします。画面を開き直して確認してください。</p>{% endif %}
         {% if not ai.refusal and not ai.result and ai.run.status != "running" %}
         <form method="post" action="{% url 'management:analysis_run' employee.pk %}">

@@ -1,6 +1,6 @@
 """静的ファイル（CSS）とテンプレートの取り決めのテスト。
 
-- スタイルシートは static/css/app.css の1ファイル（旧 theme.css・refresh.css を統合）。
+- 画面のスタイルは static/css/app.css の1ファイル（Bootstrap と Tailwind CSS を含む）。
 - CSS では !important を使わない。優先させる指定は詳細度と記述順で調整する（app.css 冒頭の説明）。
 - 動き（transition・animation）は「動きを減らす」設定の利用者に付けない（要件定義書 10章）。
 """
@@ -56,6 +56,11 @@ class StaticCssRulesTests(SimpleTestCase):
         referenced = re.findall(r"""\{%\s*static\s+['"](css/[^'"]+)['"]\s*%\}""", base)
         self.assertEqual(referenced, ["css/app.css"])
         self.assertTrue((CSS_DIR / "app.css").is_file())
+
+    def test_app_css_contains_bootstrap_and_tailwind(self):
+        css = (CSS_DIR / "app.css").read_text(encoding="utf-8")
+        self.assertIn("Bootstrap", css)
+        self.assertIn("tailwindcss", css)
 
     def test_every_template_stylesheet_reference_exists(self):
         for template in TEMPLATES_DIR.rglob("*.html"):

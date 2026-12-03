@@ -7,7 +7,7 @@
 {% if break_formset.non_form_errors %}<div class="field-error" role="alert">{{ break_formset.non_form_errors }}</div>{% endif %}
 
 <div class="table-wrap op-table-wrap">
-    <table class="data-table op-table">
+    <table class="table data-table op-table">
         <caption class="visually-hidden">修正する対象（操作で「変更」「追加」を選ぶと変更後の日時を入力できます）</caption>
         <thead>
             <tr>
@@ -31,12 +31,12 @@
                 <td class="op-row__op" data-label="操作">
                     <fieldset class="op-radios">
                         <legend class="visually-hidden">{% if rest.before %}休憩{{ forloop.counter }}{% else %}追加する休憩{% endif %}の操作</legend>
-                        <label><input type="radio" name="{{ rest.op.html_name }}" value="keep"{% if not rest.op.value or rest.op.value == 'keep' %} checked{% endif %}> 変更しない</label>
+                        <label><input class="form-check-input" type="radio" name="{{ rest.op.html_name }}" value="keep"{% if not rest.op.value or rest.op.value == 'keep' %} checked{% endif %}> 変更しない</label>
                         {% if rest.before %}
-                        <label><input type="radio" name="{{ rest.op.html_name }}" value="change"{% if rest.op.value == 'change' %} checked{% endif %}> 変更</label>
-                        <label><input type="radio" name="{{ rest.op.html_name }}" value="cancel"{% if rest.op.value == 'cancel' %} checked{% endif %}> 取消</label>
+                        <label><input class="form-check-input" type="radio" name="{{ rest.op.html_name }}" value="change"{% if rest.op.value == 'change' %} checked{% endif %}> 変更</label>
+                        <label><input class="form-check-input" type="radio" name="{{ rest.op.html_name }}" value="cancel"{% if rest.op.value == 'cancel' %} checked{% endif %}> 取消</label>
                         {% else %}
-                        <label><input type="radio" name="{{ rest.op.html_name }}" value="add"{% if rest.op.value == 'add' %} checked{% endif %}> 追加</label>
+                        <label><input class="form-check-input" type="radio" name="{{ rest.op.html_name }}" value="add"{% if rest.op.value == 'add' %} checked{% endif %}> 追加</label>
                         {% endif %}
                     </fieldset>
                 </td>

@@ -10,16 +10,16 @@
     </header>
 
     {% if not can_operate %}
-    <div class="notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>登録と無効化は、許可された運用担当だけが行えます。この画面では状態を確認できます。</p></div>
+    <div class="alert notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>登録と無効化は、許可された運用担当だけが行えます。この画面では状態を確認できます。</p></div>
     {% endif %}
     {% if not key_ready %}
-    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>社員証QRコードの暗号鍵がないため、社員証を発行できません。運用担当は README の準備手順を確認してください。</p></div>
+    <div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>社員証QRコードの暗号鍵がないため、社員証を発行できません。運用担当は README の準備手順を確認してください。</p></div>
     {% endif %}
     {% if not ready %}
-    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-ban" aria-hidden="true"></i><p>失効記録との照合が終わっていないため、QRコード打刻と共用PCのログインを停止しています。運用担当は README の復元手順で照合してください。</p></div>
+    <div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-ban" aria-hidden="true"></i><p>失効記録との照合が終わっていないため、QRコード打刻と共用PCのログインを停止しています。運用担当は README の復元手順で照合してください。</p></div>
     {% endif %}
     {% if unpreserved %}
-    <div class="notice-box notice-box--warning" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <div class="alert notice-box notice-box--warning" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
         <div>
             <p>無効化・失効の一部を、失効記録に保存できていません。端末と社員証は使えない状態のままです。</p>
             {% if can_operate %}<form method="post" action="{% url 'management:terminal_preserve' %}">{% csrf_token %}<button type="submit" class="btn btn--sm">失効記録の保存を再試行</button></form>{% endif %}
@@ -29,7 +29,7 @@
 
     <section class="card card--flush" aria-label="登録した打刻端末">
         <div class="table-wrap desktop-only" role="region" aria-label="打刻端末の一覧表" tabindex="0">
-            <table class="data-table">
+            <table class="table data-table">
                 <thead><tr><th scope="col">端末名</th><th scope="col">区分</th><th scope="col">割当社員</th><th scope="col">登録日時</th><th scope="col">状態</th><th scope="col">最終通信</th><th scope="col">失効理由</th>{% if can_operate %}<th scope="col">操作</th>{% endif %}</tr></thead>
                 <tbody>
                     {% for item in terminals %}

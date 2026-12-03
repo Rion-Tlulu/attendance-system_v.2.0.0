@@ -20,13 +20,13 @@
 
         <form method="post" novalidate>
             {% csrf_token %}
-            {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
-            {% if evidence_form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ evidence_form.non_field_errors }}</div></div>{% endif %}
+            {% if form.non_field_errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
+            {% if evidence_form.non_field_errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ evidence_form.non_field_errors }}</div></div>{% endif %}
             {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 
             {% include "components/correction_targets.html" %}
 
-            <div class="form-rows-tight mt-16">
+            <div class="form-rows-tight mt-4">
                 <div class="form-row field">
                     <label class="form-row__label" for="{{ form.reason.id_for_label }}">修正理由（必須）</label>
                     <div class="form-row__control">{{ form.reason }}{{ form.reason.errors }}</div>

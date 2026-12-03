@@ -17,7 +17,7 @@
             <div><span class="stat-label">未確定</span><span class="stat-value{% if summary.unfinalized_count %} text-danger{% endif %}">{{ summary.unfinalized_count }}<small>人</small></span></div>
         </div>
         <div class="table-wrap" role="region" aria-label="CSVの対象社員" tabindex="0">
-            <table class="data-table">
+            <table class="table data-table">
                 <thead><tr><th scope="col">社員番号</th><th scope="col">氏名</th><th scope="col">部署</th><th scope="col">出力の可否</th></tr></thead>
                 <tbody>
                     {% for row in summary.roster %}
@@ -30,7 +30,7 @@
         <form method="post" novalidate>
             {% csrf_token %}
             {% if summary.confirmation %}<input type="hidden" name="confirmation" value="{{ summary.confirmation }}">{% endif %}
-            {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
+            {% if form.non_field_errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
             <div class="form-row field">
                 <label class="form-row__label" for="{{ form.month.id_for_label }}">{{ form.month.label }}</label>
                 <div class="form-row__control">{{ form.month }}{{ form.month.errors }}</div>

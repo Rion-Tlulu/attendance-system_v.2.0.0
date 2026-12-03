@@ -12,27 +12,27 @@
     </header>
 
     <form method="get" class="card filter-bar" role="search" aria-label="分析する社員を検索">
-        {% if form.errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for name, errors in form.errors.items %}{% for error in errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}<p>前月の集計を表示しています。</p></div></div>{% endif %}
+        {% if form.errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for name, errors in form.errors.items %}{% for error in errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}<p>前月の集計を表示しています。</p></div></div>{% endif %}
         <div class="filter-bar__row">
-            <div class="filter-bar__field filter-bar__field--grow"><label for="a10-q">社員名・社員番号</label><input type="search" id="a10-q" name="q" value="{{ filters.q }}" maxlength="100" autocomplete="off"></div>
+            <div class="filter-bar__field filter-bar__field--grow"><label for="a10-q">社員名・社員番号</label><input class="form-control" type="search" id="a10-q" name="q" value="{{ filters.q }}" maxlength="100" autocomplete="off"></div>
             <div class="filter-bar__field"><label for="a10-department">部署</label>
-                <select id="a10-department" name="department"><option value="">すべて</option>{% for item in departments %}<option value="{{ item }}"{% if filters.department == item %} selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+                <select class="form-select" id="a10-department" name="department"><option value="">すべて</option>{% for item in departments %}<option value="{{ item }}"{% if filters.department == item %} selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
             <div class="filter-bar__field"><label for="a10-active">利用状態</label>
-                <select id="a10-active" name="active"><option value="">すべて</option><option value="active"{% if filters.active == "active" %} selected{% endif %}>利用中</option><option value="inactive"{% if filters.active == "inactive" %} selected{% endif %}>停止中</option></select></div>
+                <select class="form-select" id="a10-active" name="active"><option value="">すべて</option><option value="active"{% if filters.active == "active" %} selected{% endif %}>利用中</option><option value="inactive"{% if filters.active == "inactive" %} selected{% endif %}>停止中</option></select></div>
         </div>
         <div class="filter-bar__row">
             <div class="filter-bar__field"><label for="{{ form.period.id_for_label }}">分析期間</label>{{ form.period }}</div>
             <div class="filter-bar__field analysis-period__custom" data-custom-period><label for="{{ form.start.id_for_label }}">開始日</label>{{ form.start }}<span aria-hidden="true">〜</span><label for="{{ form.end.id_for_label }}">終了日</label>{{ form.end }}</div>
             <p class="analysis-period__range">{{ start|date:"Y/m/d" }}〜{{ end|date:"Y/m/d" }}</p>
             <div class="filter-bar__field"><label for="a10-state">分析状態</label>
-                <select id="a10-state" name="state"><option value="">すべて</option>{% for value, label in states.items %}<option value="{{ value }}"{% if filters.state == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+                <select class="form-select" id="a10-state" name="state"><option value="">すべて</option>{% for value, label in states.items %}<option value="{{ value }}"{% if filters.state == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
             <button type="submit" class="btn btn--md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索</button>
         </div>
     </form>
 
     <section class="card card--flush" aria-label="社員別の分析">
         <div class="table-wrap desktop-only" role="region" aria-label="社員別の分析の一覧表" tabindex="0">
-            <table class="data-table">
+            <table class="table data-table">
                 <thead><tr><th scope="col">社員</th><th scope="col">部署</th><th scope="col">利用状態</th><th scope="col">出勤記録日数</th><th scope="col">実働</th><th scope="col">未完了</th><th scope="col">分析状態</th><th scope="col">操作</th></tr></thead>
                 <tbody>
                     {% for row in page_obj %}

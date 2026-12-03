@@ -18,9 +18,9 @@
             <dt>現在の社員証</dt><dd>{% if card %}発行済み（{{ card.issued_at|date:"Y/m/d" }}）{% else %}なし{% endif %}</dd>
         </dl>
         {% if action != "issue" %}
-        <div class="notice-box notice-box--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>{% if action == "reissue" %}再発行すると、現在の社員証はすぐに使えなくなります。{% else %}失効させた社員証は元に戻せません。使用するには新しく発行します。{% endif %}</p></div>
+        <div class="alert notice-box notice-box--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>{% if action == "reissue" %}再発行すると、現在の社員証はすぐに使えなくなります。{% else %}失効させた社員証は元に戻せません。使用するには新しく発行します。{% endif %}</p></div>
         {% endif %}
-        {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+        {% if form.non_field_errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="card_id" value="{{ card.pk|default:'' }}">
@@ -30,7 +30,7 @@
             </div>
             <label class="check-line check-line--panel">{{ form.confirmed }} <span>{{ form.confirmed.label }}（必須）</span></label>
             {{ form.confirmed.errors }}
-            <button type="submit" class="btn btn--lg btn--block mt-16{% if action == 'revoke' %} btn--danger{% endif %}">{% if action == "issue" %}QRコードを生成する{% else %}{{ action_label }}する{% endif %}</button>
+            <button type="submit" class="btn btn--lg btn--block mt-4{% if action == 'revoke' %} btn--danger{% endif %}">{% if action == "issue" %}QRコードを生成する{% else %}{{ action_label }}する{% endif %}</button>
         </form>
     </section>
 </div>

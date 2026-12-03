@@ -14,7 +14,7 @@
             <input type="hidden" name="code" value="{{ code }}">
             <button type="submit" class="btn btn--lg btn--block"><i class="fa-solid fa-desktop" aria-hidden="true"></i> このPCを打刻端末にする</button>
         </form>
-        <h2 class="section-bar mt-16">別のPCで打刻する場合</h2>
+        <h2 class="section-bar mt-4">別のPCで打刻する場合</h2>
         <dl class="kv-table">
             <dt>端末名</dt><dd>{{ terminal.name }}（{{ terminal.get_kind_display }}）</dd>
             <dt>設定コード</dt><dd><strong class="setup-code">{{ code }}</strong></dd>

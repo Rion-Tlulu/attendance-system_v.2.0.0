@@ -1,6 +1,6 @@
 {# 分析の対象期間。任意期間を選んだときだけ開始日・終了日を使う。 #}
 <form method="get" class="card filter-bar analysis-period" aria-label="分析の対象期間">
-    {% if form.errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for name, errors in form.errors.items %}{% for error in errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}<p>前月の集計を表示しています。</p></div></div>{% endif %}
+    {% if form.errors %}<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for name, errors in form.errors.items %}{% for error in errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}<p>前月の集計を表示しています。</p></div></div>{% endif %}
     <div class="filter-bar__row">
         <div class="filter-bar__field"><label for="{{ form.period.id_for_label }}">対象期間</label>{{ form.period }}</div>
         <div class="filter-bar__field analysis-period__custom" data-custom-period>

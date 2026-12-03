@@ -28,7 +28,7 @@
         <dl class="kv kv--top"><dt>修正理由</dt><dd>{{ correction.reason|linebreaksbr }}</dd></dl>
 
         {% if correction.return_reason %}
-        <div class="notice-box notice-box--warning" role="note">
+        <div class="alert notice-box notice-box--warning" role="note">
             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
             <div><p>差戻し理由</p><p class="notice-box--plain">{{ correction.return_reason|linebreaksbr }}</p></div>
         </div>

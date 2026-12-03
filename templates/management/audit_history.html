@@ -17,26 +17,26 @@
 
     <form method="get" action="{% url 'management:audit_history' %}" class="card filter-bar" role="search" aria-label="履歴を検索">
         {% if audit.errors %}
-        <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in audit.errors %}<p>{{ error }}</p>{% endfor %}</div></div>
+        <div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in audit.errors %}<p>{{ error }}</p>{% endfor %}</div></div>
         {% endif %}
         <div class="filter-bar__row">
             <div class="filter-bar__field">
                 <label for="a05-from">期間：<span class="visually-hidden">開始日</span></label>
-                <input type="date" name="from_date" id="a05-from" value="{{ audit.filters.from_date }}">
+                <input class="form-control" type="date" name="from_date" id="a05-from" value="{{ audit.filters.from_date }}">
                 <span aria-hidden="true">〜</span>
                 <label for="a05-to" class="visually-hidden">期間の終了日</label>
-                <input type="date" name="to_date" id="a05-to" value="{{ audit.filters.to_date }}">
+                <input class="form-control" type="date" name="to_date" id="a05-to" value="{{ audit.filters.to_date }}">
             </div>
             <div class="filter-bar__field filter-bar__field--grow">
                 <label for="a05-q">対象社員・番号：</label>
                 <span class="input-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" name="q" id="a05-q" value="{{ audit.filters.q }}" maxlength="100" placeholder="社員名・番号を入力"></span>
+                    <input class="form-control" type="search" name="q" id="a05-q" value="{{ audit.filters.q }}" maxlength="100" placeholder="社員名・番号を入力"></span>
             </div>
         </div>
         <div class="filter-bar__actions">
             <div class="filter-bar__field">
                 <label for="a05-action">操作種別：</label>
-                <select name="action" id="a05-action">
+                <select class="form-select" name="action" id="a05-action">
                     <option value="">すべて</option>
                     {% for value, label in audit.action_choices %}<option value="{{ value }}" {% if audit.filters.action == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>
@@ -50,7 +50,7 @@
         <section class="card card--flush a05-table-scroll" aria-labelledby="a05-list-title">
             <h2 class="visually-hidden" id="a05-list-title">操作履歴一覧（{{ audit.total_count }}件）</h2>
             <div class="table-wrap table-wrap--fit fit-a05" role="region" aria-label="操作履歴の一覧表（{{ audit.total_count }}件、閲覧専用）" tabindex="0">
-                <table class="data-table">
+                <table class="table data-table">
                     <thead>
                         <tr><th scope="col">日時</th><th scope="col">実行者</th><th scope="col">対象</th><th scope="col">操作</th><th scope="col">変更前</th><th scope="col">変更後</th><th scope="col">詳細</th></tr>
                     </thead>
@@ -103,6 +103,6 @@
     </div>
 </div>
 {% else %}
-<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>操作履歴を表示する権限がありません。</p></div>
+<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>操作履歴を表示する権限がありません。</p></div>
 {% endif %}
 {% endblock %}

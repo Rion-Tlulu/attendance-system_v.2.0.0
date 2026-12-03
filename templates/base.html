@@ -27,7 +27,7 @@
           integrity="sha384-2RNNQHI9yrjVDjr8zReHCzBa25B4jlokRSel4Cnp9s+PCUDvwxBq8ZbIODO51CZL"
           crossorigin="anonymous">
 
-    {# 全画面共通のスタイル（旧 theme.css と旧 refresh.css を統合。構成はファイル冒頭の説明を参照）。 #}
+    {# Bootstrap と Tailwind CSS をまとめた1ファイル。 #}
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
@@ -138,7 +138,7 @@
     </header>
     <div class="unread-bar">
         <p id="notification-panel-summary" class="unread-bar__count"></p>
-        <label class="side-check"><input type="checkbox" id="notification-unread-only" name="notification-filter" value="unread"> 未読のみ</label>
+        <label class="side-check"><input class="form-check-input" type="checkbox" id="notification-unread-only" name="notification-filter" value="unread"> 未読のみ</label>
     </div>
     <p id="notification-panel-status" class="notification-panel__status visually-hidden" role="status"></p>
     <div id="notification-panel-items" class="notification-panel__items"></div>

@@ -23,14 +23,14 @@
                 <div class="filter-bar__row">
                     <div class="filter-bar__field">
                         <label for="a03-department">部署</label>
-                        <select id="a03-department" name="department">
+                        <select class="form-select" id="a03-department" name="department">
                             <option value="">すべての部署</option>
                             {% for department in a03.departments %}<option value="{{ department }}" {% if a03.filters.department == department %}selected{% endif %}>{{ department }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="filter-bar__field">
                         <label for="a03-status">利用状態</label>
-                        <select id="a03-status" name="status">
+                        <select class="form-select" id="a03-status" name="status">
                             <option value="all" {% if a03.filters.status == "all" %}selected{% endif %}>すべて</option>
                             <option value="active" {% if a03.filters.status == "active" %}selected{% endif %}>利用中</option>
                             <option value="inactive" {% if a03.filters.status == "inactive" %}selected{% endif %}>停止中</option>
@@ -38,7 +38,7 @@
                     </div>
                     <div class="filter-bar__field">
                         <label for="a03-role">権限</label>
-                        <select id="a03-role" name="role">
+                        <select class="form-select" id="a03-role" name="role">
                             <option value="all" {% if a03.filters.role == "all" %}selected{% endif %}>すべて</option>
                             <option value="employee" {% if a03.filters.role == "employee" %}selected{% endif %}>一般社員</option>
                             <option value="business_admin" {% if a03.filters.role == "business_admin" %}selected{% endif %}>業務管理者</option>
@@ -46,7 +46,7 @@
                     </div>
                     <div class="filter-bar__field">
                         <label for="a03-qr">QR打刻</label>
-                        <select id="a03-qr" name="qr">
+                        <select class="form-select" id="a03-qr" name="qr">
                             <option value="all" {% if a03.filters.qr == "all" %}selected{% endif %}>すべて</option>
                             <option value="ready" {% if a03.filters.qr == "ready" %}selected{% endif %}>利用可</option>
                             <option value="blocked" {% if a03.filters.qr == "blocked" %}selected{% endif %}>利用不可</option>
@@ -57,7 +57,7 @@
                     <div class="filter-bar__field filter-bar__field--grow">
                         <label for="a03-q" class="visually-hidden">社員名・社員番号</label>
                         <span class="input-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                            <input id="a03-q" name="q" type="search" value="{{ a03.filters.q }}" maxlength="100" autocomplete="off" placeholder="氏名・社員番号で検索"></span>
+                            <input class="form-control" id="a03-q" name="q" type="search" value="{{ a03.filters.q }}" maxlength="100" autocomplete="off" placeholder="氏名・社員番号で検索"></span>
                     </div>
                     <button type="submit" class="btn btn--md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索する</button>
                     <a href="{% url 'management:employees' %}" class="btn btn--md btn--outline"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 条件をクリア</a>
@@ -65,11 +65,11 @@
             </form>
 
             {% if not a03.everyone_has_terminal %}
-            <div class="notice-box notice-box--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>使用中の共用PCがありません。登録するまで、QRコード打刻ができるのは専用PCを割り当てた社員だけです。<a href="{% url 'management:terminal_list' %}">打刻端末管理を開く</a></p></div>
+            <div class="alert notice-box notice-box--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>使用中の共用PCがありません。登録するまで、QRコード打刻ができるのは専用PCを割り当てた社員だけです。<a href="{% url 'management:terminal_list' %}">打刻端末管理を開く</a></p></div>
             {% endif %}
 
             <div class="table-wrap table-wrap--fit fit-a03 desktop-only" role="region" aria-label="社員情報の一覧表" tabindex="0">
-                <table class="data-table">
+                <table class="table data-table">
                     <thead>
                         <tr>
                             <th scope="col">社員番号</th>
@@ -149,6 +149,6 @@
     </div>
 </div>
 {% else %}
-<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>この画面を表示する権限がありません。</p></div>
+<div class="alert notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>この画面を表示する権限がありません。</p></div>
 {% endif %}
 {% endblock %}
