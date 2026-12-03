@@ -165,6 +165,19 @@ def get_work_queryset(employee):
     )
 
 
+def clock_methods(employee, first_day, last_day):
+    """勤務日ごとの打刻方法（通常・QR）。原打刻がない日は含めない。"""
+    labels = dict(ClockEvent.Source.choices)
+    methods = {}
+    for day, source in ClockEvent.objects.filter(
+        work_session__employee=employee, work_session__work_date__range=(first_day, last_day),
+    ).order_by("recorded_at", "pk").values_list("work_session__work_date", "source"):
+        names = methods.setdefault(day, [])
+        if labels[source] not in names:
+            names.append(labels[source])
+    return {day: "・".join(names) for day, names in methods.items()}
+
+
 # ----------------------------------------
 # 日別の表示情報
 # ----------------------------------------

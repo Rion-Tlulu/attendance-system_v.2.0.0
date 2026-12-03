@@ -44,6 +44,14 @@
                             <option value="business_admin" {% if a03.filters.role == "business_admin" %}selected{% endif %}>業務管理者</option>
                         </select>
                     </div>
+                    <div class="filter-bar__field">
+                        <label for="a03-qr">QR打刻</label>
+                        <select id="a03-qr" name="qr">
+                            <option value="all" {% if a03.filters.qr == "all" %}selected{% endif %}>すべて</option>
+                            <option value="ready" {% if a03.filters.qr == "ready" %}selected{% endif %}>利用可</option>
+                            <option value="blocked" {% if a03.filters.qr == "blocked" %}selected{% endif %}>利用不可</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="filter-bar__row">
                     <div class="filter-bar__field filter-bar__field--grow">
@@ -56,6 +64,10 @@
                 </div>
             </form>
 
+            {% if not a03.everyone_has_terminal %}
+            <div class="notice-box notice-box--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>使用中の共用PCがありません。登録するまで、QRコード打刻ができるのは専用PCを割り当てた社員だけです。<a href="{% url 'management:terminal_list' %}">打刻端末管理を開く</a></p></div>
+            {% endif %}
+
             <div class="table-wrap table-wrap--fit fit-a03 desktop-only" role="region" aria-label="社員情報の一覧表" tabindex="0">
                 <table class="data-table">
                     <thead>
@@ -65,6 +77,7 @@
                             <th scope="col">部署</th>
                             <th scope="col">利用状態</th>
                             <th scope="col">権限</th>
+                            <th scope="col">QR打刻</th>
                             <th scope="col">操作</th>
                         </tr>
                     </thead>
@@ -76,10 +89,11 @@
                             <td>{{ row.department }}</td>
                             <td>{% if row.is_active %}<span class="badge badge--sm"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>利用中</span>{% else %}<span class="badge badge--sm badge--danger"><i class="fa-solid fa-circle-pause" aria-hidden="true"></i>停止中</span>{% endif %}</td>
                             <td>{% if row.is_manager %}業務管理者{% else %}一般社員{% endif %}</td>
-                            <td><a href="{{ row.edit_url }}" class="table-link" aria-label="{{ row.employee.display_name }}（{{ row.employee.employee_number }}）の詳細・編集">詳細・編集</a></td>
+                            <td class="qr-cell">{% if row.qr_block %}利用不可<span class="cell-sub">{{ row.qr_block }}</span>{% else %}<span class="badge badge--sm">利用可</span>{% endif %}</td>
+                            <td><a href="{{ row.edit_url }}" class="table-link" aria-label="{{ row.employee.display_name }}（{{ row.employee.employee_number }}）の詳細・編集">詳細</a></td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="6" class="empty-cell">検索条件に一致する社員がいません。</td></tr>
+                        <tr><td colspan="7" class="empty-cell">検索条件に一致する社員がいません。</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -94,6 +108,7 @@
                         <dt>部署</dt><dd>{{ row.department }}</dd>
                         <dt>利用状態</dt><dd>{% if row.is_active %}利用中{% else %}停止中{% endif %}</dd>
                         <dt>権限</dt><dd>{% if row.is_manager %}業務管理者{% else %}一般社員{% endif %}</dd>
+                        <dt>QR打刻</dt><dd>{% if row.qr_block %}利用不可（{{ row.qr_block }}）{% else %}利用可{% endif %}</dd>
                     </dl>
                     <a href="{{ row.edit_url }}" class="btn btn--sm btn--outline" aria-label="{{ row.employee.display_name }}（{{ row.employee.employee_number }}）の詳細">詳細</a>
                 </article>

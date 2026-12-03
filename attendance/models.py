@@ -192,6 +192,10 @@ class ClockEvent(models.Model):
         BREAK_START = "break_start", "休憩開始"
         BREAK_END = "break_end", "休憩終了"
 
+    class Source(models.TextChoices):
+        NORMAL = "normal", "通常"
+        QR = "qr", "QR"
+
     work_session = models.ForeignKey(
         WorkSession,
         on_delete=models.PROTECT,
@@ -218,6 +222,15 @@ class ClockEvent(models.Model):
     )
 
     request_snapshot = models.JSONField(default=dict, editable=False)
+
+    # 22章 F14-05：打刻方法。端末は QR 打刻の場合だけ保持する。
+    source = models.CharField(
+        "打刻方法", max_length=10, choices=Source.choices, default=Source.NORMAL, editable=False,
+    )
+    terminal = models.ForeignKey(
+        "qrclock.ClockTerminal", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="clock_events", verbose_name="打刻端末", editable=False,
+    )
 
     class Meta:
         verbose_name = "原打刻"

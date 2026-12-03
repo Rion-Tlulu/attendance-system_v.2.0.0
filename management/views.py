@@ -26,9 +26,10 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from analysis.aggregate import analyze, summary_lines
 from attendance.forms import MonthSelectForm
 from attendance.models import MonthlyClosing, WorkSession
-from attendance.reporting import build_monthly_report
+from attendance.reporting import build_monthly_report, clock_methods
 from attendance.validation import employed_during_month, month_integrity_issues
 from auditlog.models import AuditLog
 from config.db_errors import (
@@ -41,6 +42,7 @@ from corrections.services import (
     current_values as correction_current_values,
     pending_corrections_by_employee,
 )
+from qrclock.services import QrCardError, issue_card
 
 from .access import business_admin_required
 from .export_batches import export_confirmation, export_issues, export_roster, frozen_dates
@@ -536,9 +538,21 @@ def employee_list(request):
 
     検索・絞り込み・1ページ25人の表示はテンプレートタグ a03_directory が行う。
     """
-    remember_list_query(request, "a03", ("q", "department", "status", "role"))
+    remember_list_query(request, "a03", ("q", "department", "status", "role", "qr"))
 
     return render(request, "management/employee_list.html")
+
+
+def _issue_first_card(employee, actor):
+    """登録した社員の社員証を発行する。失敗しても社員登録は成功のままにし、画面から発行できる。"""
+    try:
+        card, _ = issue_card(employee_id=employee.pk, actor=actor, reason="新規登録に伴う発行")
+    except QrCardError:
+        return None
+    except SAVE_FAILURE_ERRORS:
+        log_save_failure("qr_card", actor_id=actor.pk, employee_id=employee.pk)
+        return None
+    return card
 
 
 @never_cache
@@ -649,6 +663,7 @@ def employee_create(request):
                         "initial_password": password,
                         "expires_at": employee.initial_password_expires_at,
                         "operation_label": "新規社員登録",
+                        "qr_card": _issue_first_card(employee, request.user),
                         "candidate_changed": bool(
                             request.POST.get("displayed_candidate")
                             and request.POST["displayed_candidate"] != number
@@ -1184,6 +1199,15 @@ def employee_month(request, employee_id, year, month):
         elif not csv_issue:
             csv_issue = "表示中に確定版が変わりました。画面を開き直して対象を確認してください。"
 
+    month_end = report.rows[-1].day
+    methods = clock_methods(employee, target_month, month_end)
+    for row in report.rows:
+        row.clock_method = methods.get(row.day, "—")
+    analysis = None
+    analysis_end = min(month_end, timezone.localdate())
+    if target_month <= analysis_end and not (employee.is_staff or employee.is_superuser):
+        analysis = analyze(employee, target_month, analysis_end)
+
     # 04章：日別一覧は1日から月末まで日付の昇順で1ページに表示する（週で分けない）
     previous_month = _adjacent_month_date(target_month, -1)
     next_month = _adjacent_month_date(target_month, 1)
@@ -1209,6 +1233,8 @@ def employee_month(request, employee_id, year, month):
             "completed_day_count": sum(row.work_seconds is not None for row in report.rows),
             "report": report,
             "rows": report.rows,
+            "analysis": analysis,
+            "summary_lines": summary_lines(analysis) if analysis else [],
             "previous_month": previous_month,
             "next_month": next_month,
             "no_record_count": no_record_count,

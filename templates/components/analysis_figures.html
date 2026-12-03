@@ -1,0 +1,35 @@
+{# 月次集計の表（1か月なら前月との比較、複数月なら月ごとの実績） #}
+{% if month_rows %}
+<div class="table-wrap" role="region" aria-label="月次集計の表" tabindex="0">
+    <table class="data-table data-table--center analysis-table">
+        <thead><tr><th scope="col">項目</th><th scope="col">対象月</th><th scope="col">前月</th><th scope="col">前月差</th></tr></thead>
+        <tbody>
+            {% for row in month_rows %}
+            <tr><th scope="row">{{ row.label }}</th><td><strong>{{ row.value }}</strong></td><td>{{ row.previous }}</td><td>{{ row.difference }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if comparison_note %}<p class="small muted">{{ comparison_note }}</p>{% endif %}
+{% elif period_rows %}
+<dl class="kv-table">{% for label, value in totals %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+<div class="table-wrap" role="region" aria-label="月ごとの集計の表" tabindex="0">
+    <table class="data-table data-table--center">
+        <thead><tr><th scope="col">月</th><th scope="col">出勤記録</th><th scope="col">完了勤務</th><th scope="col">実働</th><th scope="col">休憩</th><th scope="col">未完了</th><th scope="col">前月との実働の差</th><th scope="col">参照版</th></tr></thead>
+        <tbody>
+            {% for row in period_rows %}
+            <tr>
+                <th scope="row">{{ row.month.label }}</th>
+                {% if row.month.has_record %}<td>{{ row.month.record_days }}日</td><td>{{ row.month.completed_days }}日</td><td>{{ row.work }}</td><td>{{ row.break }}</td><td>{{ row.month.incomplete_count }}件</td>{% else %}<td colspan="5">記録なし</td>{% endif %}
+                <td{% if row.note %} title="{{ row.note }}"{% endif %}>{{ row.difference }}{% if row.note %}<span class="visually-hidden">（{{ row.note }}）</span>{% endif %}</td>
+                <td>{{ row.month.version_label }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<p class="small muted">前月との差は、終了した月どうしで、両方に完了した勤務がある場合だけ表示します。</p>
+{% else %}
+<p>対象期間は在籍対象外です。</p>
+{% endif %}
+{% if analysis.excluded_count %}<p class="small muted">在籍期間外の勤務記録{{ analysis.excluded_count }}件は、集計に含めていません。</p>{% endif %}

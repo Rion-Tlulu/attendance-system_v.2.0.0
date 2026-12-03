@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}AI勤怠分析一覧 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div>
+            <h1><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i>AI勤怠分析一覧</h1>
+            <p><span class="badge">{{ environment.label }}</span> <span class="badge badge--outline">定型要約（Django）</span></p>
+        </div>
+    </header>
+
+    <form method="get" class="card filter-bar" role="search" aria-label="分析する社員を検索">
+        {% if form.errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for name, errors in form.errors.items %}{% for error in errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}<p>前月の集計を表示しています。</p></div></div>{% endif %}
+        <div class="filter-bar__row">
+            <div class="filter-bar__field filter-bar__field--grow"><label for="a10-q">社員名・社員番号</label><input type="search" id="a10-q" name="q" value="{{ filters.q }}" maxlength="100" autocomplete="off"></div>
+            <div class="filter-bar__field"><label for="a10-department">部署</label>
+                <select id="a10-department" name="department"><option value="">すべて</option>{% for item in departments %}<option value="{{ item }}"{% if filters.department == item %} selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+            <div class="filter-bar__field"><label for="a10-active">利用状態</label>
+                <select id="a10-active" name="active"><option value="">すべて</option><option value="active"{% if filters.active == "active" %} selected{% endif %}>利用中</option><option value="inactive"{% if filters.active == "inactive" %} selected{% endif %}>停止中</option></select></div>
+        </div>
+        <div class="filter-bar__row">
+            <div class="filter-bar__field"><label for="{{ form.period.id_for_label }}">分析期間</label>{{ form.period }}</div>
+            <div class="filter-bar__field analysis-period__custom" data-custom-period><label for="{{ form.start.id_for_label }}">開始日</label>{{ form.start }}<span aria-hidden="true">〜</span><label for="{{ form.end.id_for_label }}">終了日</label>{{ form.end }}</div>
+            <p class="analysis-period__range">{{ start|date:"Y/m/d" }}〜{{ end|date:"Y/m/d" }}</p>
+            <div class="filter-bar__field"><label for="a10-state">分析状態</label>
+                <select id="a10-state" name="state"><option value="">すべて</option>{% for value, label in states.items %}<option value="{{ value }}"{% if filters.state == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+            <button type="submit" class="btn btn--md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索</button>
+        </div>
+    </form>
+
+    <section class="card card--flush" aria-label="社員別の分析">
+        <div class="table-wrap desktop-only" role="region" aria-label="社員別の分析の一覧表" tabindex="0">
+            <table class="data-table">
+                <thead><tr><th scope="col">社員</th><th scope="col">部署</th><th scope="col">利用状態</th><th scope="col">出勤記録日数</th><th scope="col">実働</th><th scope="col">未完了</th><th scope="col">分析状態</th><th scope="col">操作</th></tr></thead>
+                <tbody>
+                    {% for row in page_obj %}
+                    <tr>
+                        <th scope="row"><strong>{{ row.employee.display_name }}</strong><span class="cell-sub">{{ row.employee.employee_number }}</span></th>
+                        <td>{{ row.employee.department|default:"未設定" }}</td>
+                        <td>{% if row.employee.is_active %}<span class="badge badge--sm">利用中</span>{% else %}<span class="badge badge--sm badge--gray">停止中</span>{% endif %}</td>
+                        {% if row.state == "none" %}<td>—</td><td>—</td><td>—</td>{% else %}<td>{{ row.record_days }}日</td><td>{{ row.work }}</td><td>{{ row.incomplete }}件</td>{% endif %}
+                        <td><span class="badge badge--sm{% if row.state == 'provisional' %} badge--yellow{% elif row.state == 'none' %} badge--gray{% endif %}">{{ row.state_label }}</span></td>
+                        <td><a class="btn btn--sm btn--outline" href="{% url 'management:analysis_detail' row.employee.pk %}?{{ period_query }}" aria-label="{{ row.employee.display_name }}（{{ row.employee.employee_number }}）の分析の詳細を見る">詳細を見る</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="8" class="empty-cell">検索条件に一致する社員はいません。</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="mobile-cards">
+            {% for row in page_obj %}
+            <article class="record-card">
+                <dl class="record-list">
+                    <dt>社員</dt><dd>{{ row.employee.display_name }}（{{ row.employee.employee_number }}）</dd>
+                    <dt>部署</dt><dd>{{ row.employee.department|default:"未設定" }}</dd>
+                    <dt>利用状態</dt><dd>{% if row.employee.is_active %}利用中{% else %}停止中{% endif %}</dd>
+                    {% if row.state != "none" %}<dt>出勤記録日数</dt><dd>{{ row.record_days }}日</dd><dt>実働</dt><dd>{{ row.work }}</dd><dt>未完了</dt><dd>{{ row.incomplete }}件</dd>{% endif %}
+                    <dt>分析状態</dt><dd>{{ row.state_label }}</dd>
+                </dl>
+                <div class="record-card__actions"><a class="btn btn--outline btn--block" href="{% url 'management:analysis_detail' row.employee.pk %}?{{ period_query }}" aria-label="{{ row.employee.display_name }}の分析の詳細を見る">詳細を見る</a></div>
+            </article>
+            {% empty %}
+            <p class="muted">検索条件に一致する社員はいません。</p>
+            {% endfor %}
+        </div>
+    </section>
+    <nav class="pagination" aria-label="分析一覧のページ切替">
+        {% if page_obj.has_previous %}<a href="?{{ page_query }}&amp;page={{ page_obj.previous_page_number }}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 前へ</a>{% endif %}
+        <span aria-current="page">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}（該当 {{ page_obj.paginator.count }} 人）</span>
+        {% if page_obj.has_next %}<a href="?{{ page_query }}&amp;page={{ page_obj.next_page_number }}">次へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
+    </nav>
+</div>
+{% endblock %}

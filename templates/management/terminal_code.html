@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}端末の設定コード | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head"><h1>端末の設定コード</h1></header>
+    <section class="card" aria-label="{{ terminal.name }}の設定コード">
+        {% if code %}
+        <h2 class="section-bar">このPCで打刻する場合</h2>
+        <p>次のボタンを押すと登録が完了し、ログアウトします。</p>
+        <form method="post" action="{% url 'qrclock:setup' %}">
+            {% csrf_token %}
+            <input type="hidden" name="code" value="{{ code }}">
+            <button type="submit" class="btn btn--lg btn--block"><i class="fa-solid fa-desktop" aria-hidden="true"></i> このPCを打刻端末にする</button>
+        </form>
+        <h2 class="section-bar mt-16">別のPCで打刻する場合</h2>
+        <dl class="kv-table">
+            <dt>端末名</dt><dd>{{ terminal.name }}（{{ terminal.get_kind_display }}）</dd>
+            <dt>設定コード</dt><dd><strong class="setup-code">{{ code }}</strong></dd>
+            <dt>有効期限</dt><dd>{{ terminal.setup_expires_at|date:"Y/m/d H:i" }}</dd>
+            <dt>設定画面</dt><dd class="setup-url">{{ setup_url }}</dd>
+        </dl>
+        <p>打刻に使うPCのブラウザーで設定画面を開き、設定コードを入力してください。設定コードは1回だけ使えます。この画面を離れると再表示できません。</p>
+        {% else %}
+        <p>この端末は登録済みです。設定コードは再表示できません。必要な場合は、端末管理から設定コードを再発行してください。</p>
+        {% endif %}
+        <a class="btn btn--md btn--block" href="{% url 'management:terminal_list' %}">打刻端末管理へ</a>
+    </section>
+</div>
+{% endblock %}

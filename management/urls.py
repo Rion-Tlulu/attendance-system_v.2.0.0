@@ -10,6 +10,8 @@ from . import export_batches
 from . import role_views
 from . import department_views
 from . import account_views
+from . import qr_views
+from . import analysis_views
 
 app_name = "management"
 
@@ -149,6 +151,25 @@ urlpatterns = [
         views.employee_reset_password,
         name="employee_password_reset",
     ),
+    # 社員証・QRコード（A08）
+    path("employees/<int:employee_id>/qr-card/image/", qr_views.qr_card_image, name="qr_card_image"),
+    path("employees/<int:employee_id>/qr-card/download/", qr_views.qr_card_download, name="qr_card_download"),
+    path("employees/<int:employee_id>/qr-card/print/", qr_views.qr_card_print, name="qr_card_print"),
+    path("employees/<int:employee_id>/qr-card/<str:action>/", qr_views.qr_card_action, name="qr_card_action"),
+    # 打刻端末管理（A09）
+    path("terminals/", qr_views.terminal_list, name="terminal_list"),
+    path("terminals/new/", qr_views.terminal_create, name="terminal_create"),
+    path("terminals/preserve/", qr_views.terminal_preserve, name="terminal_preserve"),
+    path("terminals/<uuid:terminal_id>/<str:action>/", qr_views.terminal_action, name="terminal_action"),
+    # AI勤怠分析（A10〜A13）
+    path("analysis/", analysis_views.analysis_list, name="analysis_list"),
+    path("analysis/history/", analysis_views.analysis_history, name="analysis_history"),
+    path("analysis/settings/", analysis_views.ai_settings, name="ai_settings"),
+    path("analysis/settings/edit/", analysis_views.ai_setting_action, {"action": "edit"}, name="ai_setting_edit"),
+    path("analysis/settings/test/", analysis_views.ai_setting_action, {"action": "test"}, name="ai_connection_test"),
+    path("analysis/employees/<int:employee_id>/", analysis_views.analysis_detail, name="analysis_detail"),
+    path("analysis/employees/<int:employee_id>/run/", analysis_views.analysis_run, name="analysis_run"),
+    path("analysis/employees/<int:employee_id>/reference/", analysis_views.analysis_reference, name="analysis_reference"),
     # 部署関連
     path(
         "departments/",

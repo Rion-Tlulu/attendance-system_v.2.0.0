@@ -11,6 +11,18 @@
     <p class="visually-hidden">勤怠管理システムにログインしてください。</p>
     <p class="auth-card__lead">社員番号とパスワードを入力してください。</p>
 
+    {% if terminal_policy.blocked %}
+    <div class="notice-box notice-box--error" role="alert">
+        <i class="fa-solid fa-ban" aria-hidden="true"></i>
+        <p>この共用端末は現在利用できません。別の有効な端末を使用するか、運用担当へ連絡してください。</p>
+    </div>
+    {% elif terminal_policy.shared %}
+    <div class="notice-box">
+        <i class="fa-solid fa-users" aria-hidden="true"></i>
+        <p>共用PCのため、ログイン情報は保存されません。</p>
+    </div>
+    {% endif %}
+
     {# エラー一覧。JavaScript でログインした場合も同じ枠に表示し、フォーカスを移す。 #}
     <div class="notice-box notice-box--error" role="alert" id="login-form-errors" tabindex="-1"{% if not form.non_field_errors %} hidden{% endif %}>
         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
@@ -53,6 +65,8 @@
 
         {# 11章：パスワード欄の下。初回は初期オフ。チェックして認証に成功すると、アプリが保存する。 #}
         {# このブラウザーに保存した内容がある場合は、サーバーが入力欄とチェックを設定する。 #}
+        {# 共用端末では表示しない（送信されても保存しない）。 #}
+        {% if form.remember_login %}
         <div class="field login-remember">
             <label class="login-remember__label" for="{{ form.remember_login.id_for_label }}">
                 {{ form.remember_login }}
@@ -60,9 +74,15 @@
             </label>
             <p class="field-help" id="remember-login-help">自分専用の PC でのみ使用してください。チェックしてログインすると、このブラウザでは次回から30日間、社員番号とパスワードが入力された状態になります。保存できるのは1件で、別の内容を保存すると上書きします。削除するときは、チェックを外してログインします。共用のパソコンや端末では、ログイン情報を保存しないでください。</p>
         </div>
+        {% endif %}
 
-        <button type="submit" class="btn btn--block auth-submit"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> ログイン</button>
+        <button type="submit" class="btn btn--block auth-submit"{% if terminal_policy.blocked %} disabled{% endif %}><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> ログイン</button>
     </form>
+
+    <a class="btn btn--outline btn--block auth-qr" href="{% url 'qrclock:scan' %}">
+        <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+        <span>QRコード打刻はこちら<small>社員証をかざして出勤・退勤を自動記録</small></span>
+    </a>
   </div>
     <img class="auth-card__illust" src="{% static 'img/deskwork.png' %}" alt="" width="260" height="195">
   </div>

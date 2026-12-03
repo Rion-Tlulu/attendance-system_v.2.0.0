@@ -16,6 +16,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from qrclock import terminals
 from config.db_errors import SAVE_FAILURE_ERRORS, UNCONFIRMED_SAVE_MESSAGE, log_save_failure
 
 from . import saved_login
@@ -42,8 +43,29 @@ class EmployeeLoginView(LoginView):
         """login.js からの送信か（ロック時の応答 accounts/lockout.py でも使う）。"""
         return request.headers.get(cls.SCRIPT_LOGIN_HEADER) == cls.SCRIPT_LOGIN_VALUE
 
+    def dispatch(self, request, *args, **kwargs):
+        # 11章：遷移元ではなく、このブラウザーの端末登録で共用・専用を判定する。
+        self.terminal_policy = terminals.login_policy(request)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(terminal_policy=self.terminal_policy, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if not self.terminal_policy.blocked:
+            return super().post(request, *args, **kwargs)
+        # 無効・照合待ちの共用端末では、認証そのものを行わない。
+        if self.is_script_login(request):
+            return JsonResponse({"ok": False, "errors": [terminals.BLOCKED_MESSAGE]}, status=403)
+        messages.error(request, terminals.BLOCKED_MESSAGE)
+        return HttpResponseRedirect(reverse("accounts:login"))
+
     def get(self, request, *args, **kwargs):
         """このブラウザーに保存した内容があれば、入力欄に表示する。自動ログインはしない。"""
+        if self.terminal_policy.shared or self.terminal_policy.detached:
+            response = super().get(request, *args, **kwargs)
+            terminals.apply_login_policy(request, response, self.terminal_policy)
+            return response
         self.saved_credential, discard = saved_login.load(request)
         response = super().get(request, *args, **kwargs)
         if discard:
@@ -52,6 +74,9 @@ class EmployeeLoginView(LoginView):
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
+        if self.terminal_policy.shared:
+            # 共用端末では保存欄を出さず、送信されても保存しない。
+            del form.fields["remember_login"]
         # 表示（GET）のときだけ。送信された内容を保存した内容に置き換えない。
         credential = getattr(self, "saved_credential", None)
         if credential:
@@ -96,6 +121,7 @@ class EmployeeLoginView(LoginView):
             response = JsonResponse({"ok": True, "redirect": self.get_success_url()})
         else:
             response = super().form_valid(form)
+        terminals.register_login(self.request, self.terminal_policy.terminal)
         self._update_saved_login(response, form, user)
         return response
 
@@ -191,6 +217,15 @@ def account_context(employee):
         "account_active": employee.is_active,
         "password_form": EmployeePasswordChangeForm(user=employee),
     }
+
+
+@never_cache
+@require_GET
+def session_check(request):
+    """共用端末で画面に戻ったとき、ログイン中の利用者が変わっていないかを確認する（app.js）。"""
+    return JsonResponse({
+        "employee_number": request.user.employee_number if request.user.is_authenticated else "",
+    })
 
 
 @never_cache

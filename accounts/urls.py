@@ -16,6 +16,7 @@ urlpatterns = [
         EmployeeLoginView.as_view(),
         name="login",
     ),
+    path("session/", account_views.session_check, name="session_check"),
     path(
         "logout/",
         EmployeeLogoutView.as_view(),

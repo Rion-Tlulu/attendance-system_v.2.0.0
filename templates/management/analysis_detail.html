@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}社員別勤怠分析 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div>
+            <a class="back-link" href="{% url 'management:analysis_list' %}{% if request.session.a10_return_query %}?{{ request.session.a10_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> AI勤怠分析一覧へ</a>
+            <h1>社員別勤怠分析 <span class="badge{% if environment.verification %} badge--yellow{% endif %}">{{ environment.label }}</span></h1>
+            <p class="page-lead">{{ employee.display_name }}（{{ employee.employee_number }}）　{{ employee.department|default:"部署未設定" }}{% if not employee.is_active %} <span class="badge badge--sm badge--gray">停止中</span>{% endif %}</p>
+        </div>
+    </header>
+
+    {% include "components/analysis_period.html" %}
+    {% if analysis.months|length == 1 %}<p class="small muted">参照版：{{ analysis.months.0.version_label }}</p>{% endif %}
+
+    <div class="btn-row">
+        <a class="btn btn--md btn--outline" href="#analysis-chart" data-open-details><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> グラフを表示</a>
+        <a class="btn btn--md btn--outline" href="{% url 'management:analysis_reference' employee.pk %}?{{ period_query }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> 分析用参照情報</a>
+    </div>
+
+    <div class="analysis-grid{% if ai %} analysis-grid--ai{% endif %} mt-16">
+        <section class="card" aria-labelledby="a11-figures-title">
+            <h2 class="section-bar" id="a11-figures-title">月次集計</h2>
+            {% include "components/analysis_figures.html" %}
+            {% if metrics.complete %}
+            <h3>参考値（分析用参照情報に基づく）</h3>
+            <dl class="kv-table">{% for label, value in metrics.rows %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+            <p class="small muted">所定超過の参考時間は、法定時間外労働ではありません。</p>
+            {% else %}
+            <p>出勤率・遅刻・早退・欠勤・残業は判定対象外／情報不足</p>
+            <p class="small muted">分析用参照情報の登録：{{ metrics.registered_days }}日／対象{{ metrics.target_days }}日</p>
+            {% endif %}
+        </section>
+
+        <section class="card" aria-labelledby="a11-summary-title">
+            <h2 class="section-bar" id="a11-summary-title">定型要約（Django）</h2>
+            {% for line in summary_lines %}<p>{{ line }}</p>{% empty %}<p>対象期間に勤務の記録がないため、要約はありません。</p>{% endfor %}
+            <h3 class="section-bar">要確認日</h3>
+            <ul class="check-days">
+                {% for day, reason, ongoing in analysis.check_days %}
+                <li><a class="text-link" href="{% url 'management:employee_month' employee.pk day.year day.month %}#day-{{ day|date:'Y-m-d' }}">{{ day|date:"n月j日" }}</a> <span>{{ reason }}{% if ongoing %}（勤務中の可能性があります）{% endif %}</span></li>
+                {% empty %}
+                <li>要確認日はありません。</li>
+                {% endfor %}
+            </ul>
+            <p class="text-right mt-16"><a class="btn btn--md btn--outline" href="{% url 'management:employee_month' employee.pk end.year end.month %}">月次詳細へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
+        </section>
+
+    {% if ai %}
+    <section class="card analysis-grid__ai" id="ai-summary" tabindex="-1" aria-labelledby="ai-summary-title">
+        <h2 class="section-bar" id="ai-summary-title"><span>Gemini による AI 要約</span>{% if ai.run %}<span class="badge badge--sm{% if ai.run.status != 'succeeded' %} badge--yellow{% endif %}">{{ ai.run.get_status_display }}</span>{% endif %}</h2>
+        {% if ai.refusal %}<p>{{ ai.refusal }}</p>{% endif %}
+        {% if ai.older %}<p role="status">勤怠または確認事項が変わったため、以前の AI 要約は表示していません。もう一度分析してください。</p>{% endif %}
+        {% if ai.error %}<div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>{{ ai.error }}</p></div>{% endif %}
+        {% if ai.run.status == "running" %}<p role="status">分析しています。15秒以内に完了しない場合はタイムアウトします。画面を開き直して確認してください。</p>{% endif %}
+        {% if not ai.refusal and not ai.result and ai.run.status != "running" %}
+        <form method="post" action="{% url 'management:analysis_run' employee.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="period" value="custom">
+            <input type="hidden" name="start" value="{{ start|date:'Y-m-d' }}">
+            <input type="hidden" name="end" value="{{ end|date:'Y-m-d' }}">
+            <button type="submit" class="btn btn--lg btn--block"{% if not analysis.has_record %} disabled{% endif %}><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> {% if ai.error %}再試行{% else %}AIで分析{% endif %}</button>
+        </form>
+        {% endif %}
+        {% if ai.result %}
+        <dl class="kv-table">{% for label, value in ai.result %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+        <p class="small">生成日時 {{ ai.run.completed_at|date:"Y/m/d H:i" }}　モデル {{ ai.run.model }}</p>
+        {% endif %}
+        <p class="small muted">架空データの集計値のみ送信</p>
+    </section>
+    {% endif %}
+    </div>
+
+    {% include "components/analysis_chart.html" %}
+</div>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+{% endblock %}

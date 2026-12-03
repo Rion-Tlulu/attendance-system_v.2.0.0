@@ -1,0 +1,9 @@
+<table class="data-table data-table--compact">
+    <caption>打刻明細（対象月の新しい順に10件まで）</caption>
+    <thead><tr><th scope="col">勤務日</th><th scope="col">種別</th><th scope="col">時刻</th><th scope="col">打刻方法</th></tr></thead>
+    <tbody>
+        {% for event in events %}
+        <tr><td>{{ event.work_session.work_date|date:"n/j（D）" }}</td><td>{{ event.get_kind_display }}</td><td>{{ event.recorded_at|date:"H:i" }}</td><td>{{ event.get_source_display }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>

@@ -1,10 +1,10 @@
 # 勤怠管理システム | Attendance Management System
 
-![バージョン](https://img.shields.io/badge/バージョン-1.5.8-blue)
+![バージョン](https://img.shields.io/badge/バージョン-2.0.0-blue)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
-![Django](https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django)
+![Django](https://img.shields.io/badge/Django-6.1-092E20?logo=django)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite)
-![自動テスト（2026年12月1日開発報告）](https://img.shields.io/badge/自動テスト-508件合格-success)
+![自動テスト（2026年12月3日実行）](https://img.shields.io/badge/自動テスト-555件合格-success)
 
 <p align="center">
   <img src="docs/screenshot/main_visual.png" alt="勤怠管理システムの概要とPC・スマートフォンの画面イメージ" width="100%">
@@ -18,7 +18,7 @@ Djangoを使用して個人開発した、Webベースの勤怠管理システ�
 
 | 項目       | 内容                                |
 | ---------- | ----------------------------------- |
-| バージョン | v1.5.8                              |
+| バージョン | v2.0.0                              |
 | 開発形態   | 個人開発                            |
 | 開発開始日 | 2026年10月15日                      |
 | 開発目的   | 就職活動用ポートフォリオ            |
@@ -77,6 +77,8 @@ PC・タブレット・スマートフォンなど、異なる画面サイズで
 | 勤怠グラフ           | 月次確定・解除         |
 | アプリ内通知         | 日次・月次CSV出力      |
 | パスワード変更       | 権限管理・操作履歴     |
+| 社員証QRコード打刻   | 社員証・打刻端末の管理 |
+| 勤怠状況のAI分析     | 社員別のAI勤怠分析     |
 
 ※業務管理者も一般社員として自身の勤怠を記録できます。どちらの権限でもログイン情報の任意保存・自動入力機能を利用できます。
 
@@ -84,7 +86,7 @@ PC・タブレット・スマートフォンなど、異なる画面サイズで
 
 | 分類           | 使用技術                |
 | -------------- | ----------------------- |
-| バックエンド   | Python / Django 5.2 LTS |
+| バックエンド   | Python / Django 6.1     |
 | フロントエンド | HTML / CSS / JavaScript |
 | テンプレート   | Django Templates        |
 | データベース   | SQLite                  |
@@ -130,7 +132,7 @@ PC・タブレット・スマートフォンなど、異なる画面サイズで
 
 | 検証項目                                           | 結果                         |
 | -------------------------------------------------- | ---------------------------- |
-| 自動テスト（SQLite）                               | 508件すべて合格              |
+| 自動テスト（SQLite）                               | 560件すべて合格              |
 | Django構成・保存テーブルの移行                     | 確認済み                     |
 | ログイン情報の保存・自動入力等                     | Chrome / Edge 各12項目を確認 |
 | JavaScript無効時の保存・自動入力                   | 動作確認済み                 |
@@ -138,7 +140,7 @@ PC・タブレット・スマートフォンなど、異なる画面サイズで
 | 画面幅の検証（前回）                               | 320〜1920px（Edge）          |
 | 文字の重なり・ページ全体の横方向のはみ出し（前回） | 上記の検証範囲で0件          |
 
-検証結果は2026年12月1日更新の要件定義書に基づく開発環境での作業報告です。
+自動テストは、2026年12月3日に開発環境のDjango 6.1.4で実行した結果です。その他の検証結果は、2026年12月1日更新の要件定義書に基づく作業報告です。
 
 最新のブラウザー検証はログイン情報の保存機能に限定しており、ブラウザー独自の認証情報が既に保存されている場合は未検証です。Safari・スマートフォン実機、NVDA・VoiceOver、画面幅・アクセシビリティの再検査、WCAG 2.2 AAへの適合確認は今後の課題です。
 
@@ -168,18 +170,25 @@ python -m pip install -r requirements.txt
 
 ### 環境変数の設定
 
+次のコマンドで秘密鍵を生成します。
+
 ```bash
-cp .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-生成された秘密鍵を、コピーした `.env` ファイル内の `DJANGO_SECRET_KEY` に設定してください。ローカル開発時は `DJANGO_DEBUG=True` にします。
+プロジェクト直下に `.env` ファイルを作成し、次の内容を設定します。`.env` はGitの管理対象外です。
+
+```dotenv
+DJANGO_SECRET_KEY=生成した秘密鍵
+DJANGO_DEBUG=True
+```
 
 ### データベースの初期化・起動
 
 ```bash
 python manage.py migrate
 python manage.py numbering_ledger initialize
+python manage.py create_qr_key
 python manage.py check
 python manage.py runserver
 ```
@@ -190,24 +199,69 @@ python manage.py runserver
 
 ログインして機能を利用するには、承認済みの設定用アカウントで部署・業務管理者2名以上を登録し、各管理者のログインを確認した後、設定用アカウントを停止する準備が別途必要です。
 
-### 既存環境をv1.5.8へ更新する場合
+### 既存環境をv2.0.0へ更新する場合
 
 仮想環境を有効化し、依存ライブラリ（cryptographyを含む）の導入とデータベース移行を実行します。
 
 ```bash
 python -m pip install -r requirements.txt
 python manage.py migrate
-python manage.py showmigrations accounts
+python manage.py create_qr_key
+python manage.py issue_qr_cards --dry-run
+python manage.py issue_qr_cards
 ```
 
-`0005_savedlogin` が適用済みであることを確認してから起動してください。
+更新前にDBをバックアップしてください。`issue_qr_cards` は、社員証の発行履歴がない利用中の全社員（業務管理者を含む）に発行します。再実行しても重複しません。更新後に登録した社員には、登録時に自動で発行します。業務管理者の社員証の再発行は、別の業務管理者の承認を受けて `issue_admin_qr_card` で行います。
+
+QRコード打刻ができる社員は、「社員管理」の「QR打刻」で確認できます。業務管理者の社員証を表示・印刷できるのは、本人と運用担当です。画面で失効できるのは、本人以外の運用担当だけです。
+
+### QRコード打刻の端末
+
+PCの登録は不要です。ログイン画面の「QRコード打刻はこちら」を開くと、そのPCを自動で登録します。開けるPCならどこからでも打刻できるため、社外から接続できる環境では `.env` に `QR_REQUIRE_TERMINAL_REGISTRATION=True` を設定し、登録したPCだけに限定してください。
+
+限定する場合や、共用PC・社員専用PCに決める場合は、次の手順で登録します。
+
+1. `.env` の `OPERATIONS_EMPLOYEE_NUMBERS` に、運用担当にする業務管理者の社員番号を設定して再起動します。
+2. 運用担当がログインし、「端末管理」で端末を登録して設定コードを控えます。
+3. そのPCで打刻する場合は「このPCを打刻端末にする」を押します。別のPCの場合は、そのPCで設定画面を開き、設定コードを入力します。
+4. ログイン画面の「QRコード打刻はこちら」から読み取ります。
+
+カメラは、HTTPSまたは `http://127.0.0.1`・`http://localhost` で開いた場合だけ使えます。
+
+`scripts/backup_sqlite.py` で作ったバックアップを復元すると、QRコード打刻と共用PCは停止した状態で始まります。暗号鍵（`qr-card-keys.json`）と失効記録（`qr-revocations.json`）を用意し、次のコマンドで照合すると再開します。
+
+```bash
+python manage.py reconcile_qr_restore --operator-number 10001 --reason "復元の理由"
+```
+
+### 勤怠状況のAI分析
+
+一般社員は本人の、業務管理者は全社員の集計と定型要約を表示できます。この機能は外部へ送信しません。
+
+Geminiによる要約は、架空データだけの検証環境で使います。`requirements-ai.txt` を導入し、`.env` に次の項目を設定した後、次のコマンドと「AI機能設定」で有効にします。公開用設定（`settings_production`）では常に無効です。
+
+```dotenv
+AI_DATA_MODE=synthetic
+AI_ANALYSIS_ENABLED=True
+GEMINI_API_KEY=取得したAPIキー
+AI_REGION=JP
+AI_DAILY_LIMIT=10
+# Google AI Studio で確認した無料枠の1日の回数
+AI_FREE_TIER_DAILY_LIMIT=0
+# 実行を許可する18歳以上の業務管理者の社員番号（カンマ区切り）
+AI_ALLOWED_EMPLOYEE_NUMBERS=10001
+```
+
+```bash
+python manage.py register_synthetic_employees --operator-number 10001 --confirm-fictional --reason "架空の社員だけのDB"
+```
+
+生成した要約の本文は180日で表示できなくなります。`python manage.py purge_analysis_results` を定期実行すると、DBからも消去します。
 
 ## 09. 今後の開発予定
 
-- QRコード付きデジタル社員証の導入
-- AIを活用した社員別勤怠データの傾向分析
-
-※いずれも未実装です。個人情報の保護や利用目的に配慮しながら、機能の導入を検討します。
+- USB接続のQRコードリーダーへの対応
+- 実機のカメラ・スクリーンリーダーによる検証
 
 ## 10. お問い合わせ
 

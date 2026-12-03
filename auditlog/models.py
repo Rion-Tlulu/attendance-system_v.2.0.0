@@ -99,6 +99,24 @@ class AuditLog(models.Model):
         DEPARTMENT_UPDATE = ("department_update", "部署情報変更")
 
         # --------------------------------------
+        # 社員証QRコード打刻（22章）
+        # --------------------------------------
+
+        QR_CARD_ISSUE = ("qr_card_issue", "社員証の発行")
+        QR_CARD_REVOKE = ("qr_card_revoke", "社員証の失効")
+        QR_CARD_VIEW = ("qr_card_view", "社員証の閲覧・取得")
+        QR_TERMINAL = ("qr_terminal", "打刻端末の管理")
+        QR_CLOCK_REJECT = ("qr_clock_reject", "QR打刻の拒否")
+
+        # --------------------------------------
+        # AI勤怠分析（23章）
+        # --------------------------------------
+
+        ANALYSIS_REFERENCE = ("analysis_reference", "分析用参照情報の登録")
+        AI_ANALYSIS = ("ai_analysis", "AI分析の実行")
+        AI_SETTING = ("ai_setting", "AI機能の設定・接続テスト")
+
+        # --------------------------------------
         # CSV出力
         # --------------------------------------
 

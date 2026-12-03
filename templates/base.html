@@ -32,12 +32,15 @@
     {% block extra_css %}{% endblock %}
 </head>
 
-<body{% if request.user.is_authenticated %} data-authenticated-page{% endif %}>
+<body{% if request.user.is_authenticated %} data-authenticated-page{% endif %}{% if request.user.is_authenticated and request.session.clock_terminal %} data-shared-terminal="{% url 'accounts:session_check' %}" data-employee-number="{{ request.user.employee_number }}"{% endif %}>
 <a class="skip-link" href="#main-content">本文へ移動</a>
 
 {% if request.user.is_authenticated and not request.user.must_change_password %}
 <header class="app-topbar">
-    <a class="brand" href="{% url 'attendance:home' %}"><i class="fa-regular fa-calendar-days brand__icon" aria-hidden="true"></i>勤怠管理システム</a>
+    <a class="brand" href="{% url 'attendance:home' %}">
+    <img src="{% static 'img/favicon-180.png' %}" alt="勤怠管理システムアプリ">
+    勤怠管理システム
+    </a>
 
     <button type="button" class="app-menu-toggle" aria-controls="app-side" aria-expanded="false">
         <i class="fa-solid fa-bars" aria-hidden="true"></i>
@@ -96,7 +99,7 @@
     <main id="main-content" class="app-content">
 {% else %}
 <header class="app-topbar app-topbar--auth">
-    <span class="brand"><i class="fa-regular fa-calendar-days brand__icon" aria-hidden="true"></i>勤怠管理システム</span>
+    <span class="brand"><img src="{% static 'img/favicon-180.png' %}" alt="">勤怠管理システム</span>
     {% if request.user.is_authenticated %}
     <div class="topbar-identity">
         <a class="topbar-link topbar-link--plain topbar-auth-link" href="#contact">問い合わせ先</a>

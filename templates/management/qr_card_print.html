@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}社員証の印刷 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page qr-print">
+    <header class="page-head">
+        <div>
+            <a class="back-link" href="{% url 'management:employee_edit' employee.pk %}#qr-card"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員詳細へ</a>
+            <h1>社員証の印刷</h1>
+        </div>
+        <button type="button" class="btn btn--md" data-print-page><i class="fa-solid fa-print" aria-hidden="true"></i> 印刷する</button>
+    </header>
+    <section class="qr-print__card" aria-label="{{ employee.display_name }}の社員証">
+        <p class="qr-card__badge-title">社員証</p>
+        <div class="qr-print__body">
+            <img src="{{ image }}" width="180" height="180" alt="{{ employee.display_name }}の社員証QRコード">
+            <div>
+                <p class="qr-card__number">社員番号 {{ employee.employee_number }}</p>
+                <p class="qr-card__name">{{ employee.display_name }}</p>
+                <p>{{ employee.department|default:"" }}</p>
+            </div>
+        </div>
+    </section>
+    <p class="small muted qr-print__note">印刷した社員証は、本人を確認して手渡してください。</p>
+</div>
+{% endblock %}

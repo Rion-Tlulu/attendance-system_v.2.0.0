@@ -1,0 +1,3 @@
+# AI分析の検証環境だけで追加する（本番環境には導入しない）
+#   python -m pip install -r requirements.txt -r requirements-ai.txt
+google-genai==3.7.0

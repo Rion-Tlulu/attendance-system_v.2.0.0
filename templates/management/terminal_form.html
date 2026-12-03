@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div>
+            <a class="back-link" href="{% url 'management:terminal_list' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 打刻端末管理へ</a>
+            <h1>{{ title }}</h1>
+        </div>
+    </header>
+    <section class="card" aria-label="{{ title }}">
+        {% if terminal %}
+        <dl class="kv-table">
+            <dt>端末名</dt><dd>{{ terminal.name }}</dd>
+            <dt>区分</dt><dd>{{ terminal.get_kind_display }}</dd>
+            {% if terminal.assigned_employee %}<dt>割当社員</dt><dd>{{ terminal.assigned_employee.display_name }}（{{ terminal.assigned_employee.employee_number }}）</dd>{% endif %}
+        </dl>
+        {% endif %}
+        {% if danger %}<div class="notice-box notice-box--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>無効にした登録は元に戻せません。{% if terminal.is_shared %}この端末ではログインもできなくなります。{% elif terminal.kind == "dedicated" %}このPCは、割当のない通常のPCとして扱います。{% else %}このブラウザーではQRコード打刻ができなくなります。{% endif %}</p></div>{% endif %}
+        {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+        <form method="post" autocomplete="off">
+            {% csrf_token %}
+            {% if terminal_id %}<input type="hidden" name="terminal_id" value="{{ terminal_id }}">{% endif %}
+            {% for field in form %}
+            <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}{{ field.errors }}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn--lg btn--block{% if danger %} btn--danger{% endif %}">{{ submit_label }}</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

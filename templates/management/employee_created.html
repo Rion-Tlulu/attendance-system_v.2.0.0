@@ -28,6 +28,13 @@
         </div>
         <p data-issued-result role="status" aria-live="polite" class="small"></p>
         <dl class="kv kv--lg"><dt>有効期限</dt><dd>{{ expires_at|date:"Y年n月j日 H:i" }}</dd></dl>
+        {% if qr_card %}
+        <p class="text-center">社員証も発行しました。初期パスワードの変更後から、QRコード打刻に使えます。</p>
+        <p><a class="btn btn--md btn--block btn--outline" href="{% url 'management:qr_card_download' employee.pk %}" download><i class="fa-solid fa-qrcode" aria-hidden="true"></i> 社員証のQRコード（PNG）を保存</a></p>
+        {% elif operation_label == "新規社員登録" %}
+        {# 別のタブで発行する。この画面の初期パスワードは、離れると再表示できないため。 #}
+        <p><a class="btn btn--md btn--block btn--outline" href="{% url 'management:qr_card_action' employee.pk 'issue' %}?new=1" target="_blank" rel="noopener"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> QRコードを生成する<span class="visually-hidden">（新しいタブで開きます）</span></a></p>
+        {% endif %}
         <p class="text-center">本人を確認し、個別に渡してください。この画面を離れると初期パスワードは再表示できません。</p>
         <a class="btn btn--md btn--block" href="{% url 'management:employees' %}">社員管理へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
     </section>

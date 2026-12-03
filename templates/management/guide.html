@@ -16,6 +16,8 @@
             <a class="chev-link" href="#employees"><span>社員と部署の登録</span></a>
             <a class="chev-link" href="#review"><span>修正申請の確認</span></a>
             <a class="chev-link" href="#closing"><span>月次確定とCSV出力</span></a>
+            <a class="chev-link" href="#qr"><span>社員証と打刻端末</span></a>
+            <a class="chev-link" href="#analysis"><span>AI勤怠分析</span></a>
             <a class="chev-link" href="#roles"><span>権限の管理</span></a>
             <a class="chev-link" href="#troubleshoot"><span>困ったとき</span></a>
         </div>
@@ -52,6 +54,29 @@
         </ol>
         <p>未完了の記録や審査中の申請があると確定できません。自分の月次は別の管理者が確定します。確定後の訂正は、理由を入力して確定を解除してから行います。解除・再確定すると以前の出力IDは失効するため、CSVを取り直してください。</p>
         <a class="btn" href="{% url 'management:attendance_list' %}">勤怠一覧を開く</a>
+    </section>
+
+    <section id="qr" class="card" aria-labelledby="qr-title">
+        <h2 class="section-bar" id="qr-title">社員証と打刻端末を管理する</h2>
+        <ol>
+            <li><strong>QRコード打刻ができる社員を確認する。</strong>「社員管理」の「QR打刻」で、利用可・利用不可と理由を確認します。</li>
+            <li><strong>社員証を渡す。</strong>社員証は社員登録のときに自動で発行します。対象の社員を開き、「社員証・QRコード」でPNGの保存か印刷をします。</li>
+            <li><strong>紛失したとき。</strong>「再発行」または「失効」を選びます。以前の社員証はすぐに使えなくなります。</li>
+            <li><strong>打刻端末を確認する。</strong>QRコード打刻を開いたPCは自動で登録されます。共用PCや社員専用PCに決める場合だけ、運用担当が「端末管理」で登録し、「このPCを打刻端末にする」を押します。別のPCでは、設定コードを入力します。</li>
+        </ol>
+        <p>業務管理者は、自分の社員証を表示・印刷できます。ほかの業務管理者の社員証と端末の登録は、許可された運用担当が扱います。</p>
+        <a class="btn" href="{% url 'management:terminal_list' %}">端末管理を開く</a>
+    </section>
+
+    <section id="analysis" class="card" aria-labelledby="analysis-title">
+        <h2 class="section-bar" id="analysis-title">社員ごとの勤怠を分析する</h2>
+        <ol>
+            <li><strong>社員と期間を選ぶ。</strong>「AI勤怠分析一覧」で検索し、「詳細を見る」を押します。</li>
+            <li><strong>要確認日を照合する。</strong>日付を選ぶと月次詳細が開きます。</li>
+            <li><strong>参考値を出す場合。</strong>「分析用参照情報」に、確認済みの所定情報を登録します。</li>
+        </ol>
+        <p>通常は、アプリ内の集計と定型要約を表示します。Gemini による要約は、架空データの検証環境で許可された管理者だけが利用できます。</p>
+        <a class="btn" href="{% url 'management:analysis_list' %}">AI勤怠分析一覧を開く</a>
     </section>
 
     <section id="roles" class="card" aria-labelledby="roles-title">

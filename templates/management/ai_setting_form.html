@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div>
+            <a class="back-link" href="{% url 'management:ai_settings' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> AI機能設定へ</a>
+            <h1>{{ title }}</h1>
+        </div>
+    </header>
+    <section class="card" aria-label="{{ title }}">
+        {% if testing %}<p>社員情報を含まない固定文を Gemini に1回送信します。本日の利用枠を1回使います。</p>{% endif %}
+        {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+        <form method="post" autocomplete="off">
+            {% csrf_token %}
+            {% for field in form %}
+            {% if field.name == "enabled" %}<div class="field"><label class="check-line">{{ field }} <span>{{ field.label }}</span></label>{{ field.errors }}</div>
+            {% else %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endif %}
+            {% endfor %}
+            <button type="submit" class="btn btn--lg btn--block">{{ submit_label }}</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

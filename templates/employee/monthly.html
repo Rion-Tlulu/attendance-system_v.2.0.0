@@ -18,6 +18,7 @@
                 </form>
                 {% if report and next_month_query %}<a class="btn btn--md btn--outline" href="{% url 'attendance:monthly' %}?month={{ next_month_query }}">翌月 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
                 {% if report and not is_current_month %}<a class="btn btn--md btn--outline" href="{% url 'attendance:monthly' %}?month={{ current_month_query }}">当月</a>{% endif %}
+                <a class="btn btn--md btn--outline" href="{% url 'attendance:analysis' %}{% if is_current_month %}?period=this_month{% elif report %}?period=custom&amp;start={{ report.month|date:'Y-m-01' }}&amp;end={{ report.month|date:'Y-m-t' }}{% endif %}"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> 勤怠状況のAI分析</a>
             </div>
             {% if form.month.errors or form.non_field_errors %}
             <div class="field-error" role="alert">{{ form.month.errors }}{{ form.non_field_errors }}</div>

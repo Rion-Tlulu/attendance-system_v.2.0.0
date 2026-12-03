@@ -691,3 +691,49 @@ function ignoreSkippedViewTransition(event) {
 }
 window.addEventListener("pageswap", ignoreSkippedViewTransition);
 window.addEventListener("pagereveal", ignoreSkippedViewTransition);
+
+/* ==============================================
+   共用端末：画面に戻ったとき、利用者が変わっていないかを確認する
+   確認が取れるまで画面を隠し、変わっていればログイン画面へ戻す（前の利用者の情報を残さない）。
+============================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  const { sharedTerminal: url, employeeNumber } = document.body.dataset;
+  if (!url) return;
+  const hide = () => document.body.classList.add("session-verifying");
+
+  async function verify() {
+    hide();
+    try {
+      const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json();
+      if (response.ok && data.employee_number === employeeNumber) {
+        document.body.classList.remove("session-verifying");
+        return;
+      }
+    } catch (error) {
+      // 確認できないときも、前の利用者の情報は表示しない。
+    }
+    document.getElementById("main-content")?.replaceChildren();
+    window.location.replace("/accounts/login/");
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") hide();
+    else verify();
+  });
+  window.addEventListener("pageshow", (event) => { if (event.persisted) verify(); });
+});
+
+/* 社員証の印刷 */
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-print-page]")) window.print();
+});
+
+/* 一覧の行の下にある明細を開閉する */
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-toggle-row]");
+  if (!button) return;
+  const open = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(open));
+  document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
+});

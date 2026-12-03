@@ -4003,6 +4003,13 @@ body {
   color: #fff;
 }
 
+/* 濃い背景の上では、重ねたときの文字を淡い緑にする（リンク共通の濃い緑では読めないため） */
+.app-topbar .topbar-link:hover,
+.app-topbar .app-notification-link:hover,
+.app-topbar .topbar-logout__button:hover {
+  color: var(--green-200);
+}
+
 /* 濃い背景の上ではフォーカス枠を明るい色にする */
 .app-topbar a:focus-visible,
 .app-topbar button:focus-visible,
@@ -5050,12 +5057,16 @@ textarea {
 }
 
 .directory-layout {
-  grid-template-columns: minmax(0, 2fr) minmax(240px, 0.85fr);
+  grid-template-columns: minmax(0, 1fr) 240px;
 }
 
 .directory-layout .data-table th,
 .directory-layout .data-table td {
   white-space: nowrap;
+}
+
+.directory-layout .data-table .qr-cell {
+  white-space: normal;
 }
 
 /* ---------- 操作履歴（A05）・見出しのイラスト ---------- */
@@ -5835,8 +5846,10 @@ html {
   font-size: 20px;
 }
 
-.brand__icon {
-  font-size: 22px;
+.brand img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
 }
 
 .topbar-identity__role {
@@ -6960,8 +6973,9 @@ summary {
     font-size: 16px;
   }
 
-  .brand__icon {
-    font-size: 18px;
+  .brand img {
+    width: 28px;
+    height: 28px;
   }
 }
 
@@ -7027,7 +7041,7 @@ summary {
 
 /* 幅 360px 以下：システム名と利用者名が途中で切れないようにする */
 @media (max-width: 360px) {
-  .app-topbar:not(.app-topbar--auth) .brand__icon {
+  .app-topbar:not(.app-topbar--auth) .brand img {
     display: none;
   }
 
@@ -7065,4 +7079,353 @@ summary {
 /* 修正申請の表：「修正前」の時刻は、列に入らない場合「〜」の前後で折り返す */
 .data-table td.op-row__before {
   white-space: normal;
+}
+
+/* ==========================================================================
+   v2.0.0：社員証QRコード打刻・AI勤怠分析
+   ========================================================================== */
+
+/* C01 ログイン：QRコード打刻への入口 */
+.auth-qr {
+  margin-top: 10px;
+  font-size: 18px;
+}
+
+.auth-qr>i {
+  font-size: 30px;
+}
+
+.auth-qr>span {
+  text-align: left;
+}
+
+.auth-qr small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* C04 QRコード打刻・C05 打刻結果・端末の設定 */
+.auth-card.qr-scan {
+  width: min(100%, 860px);
+  text-align: center;
+}
+
+.qr-scan h1 i {
+  margin-right: 12px;
+  color: var(--green-800);
+}
+
+.qr-scan__lead {
+  font-size: 18px;
+}
+
+.qr-scan__notice {
+  text-align: left;
+}
+
+.qr-scan__view {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 620px);
+  aspect-ratio: 16 / 8;
+  margin: 0 auto 12px;
+  border-radius: var(--radius);
+  background: #3f423f;
+}
+
+.qr-scan__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qr-scan__frame {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  height: 84%;
+  aspect-ratio: 1;
+  border: 4px solid #fff;
+  border-radius: var(--radius);
+  outline: 3px solid var(--green-700);
+  translate: -50% 0;
+}
+
+.qr-scan__status {
+  margin-bottom: 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.qr-scan__status::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--gray-text);
+}
+
+.qr-scan--ready .qr-scan__status::before {
+  background: var(--green-700);
+}
+
+.qr-scan__auto {
+  margin-bottom: 4px;
+}
+
+.qr-result__icon {
+  margin: 12px 0;
+  color: var(--green-800);
+  font-size: 96px;
+}
+
+.qr-result__message {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.qr-result__time {
+  display: block;
+  font-size: 56px;
+  line-height: 1.2;
+}
+
+.qr-result__employee,
+.qr-result__greeting {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* 共用PCで画面へ戻ったとき、ログイン状態を確かめるまで内容を見せない */
+.session-verifying .app-frame,
+.session-verifying .app-topbar {
+  visibility: hidden;
+}
+
+/* A08 社員証・A09 端末の設定コード */
+.qr-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.qr-card__badge {
+  overflow: hidden;
+  flex: 0 1 250px;
+  padding-bottom: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: center;
+}
+
+.qr-card__badge p {
+  margin: 0;
+}
+
+.qr-card__badge .qr-card__badge-title,
+.qr-print__card .qr-card__badge-title {
+  margin: 0 0 10px;
+  padding: 4px;
+  background: var(--green-900);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+
+.qr-card__name {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.qr-card__image {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.qr-card__actions {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.qr-print__card {
+  overflow: hidden;
+  width: min(100%, 380px);
+  margin-bottom: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+.qr-print__body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+
+.setup-code {
+  font-size: 24px;
+  letter-spacing: 0.06em;
+}
+
+.setup-url {
+  overflow-wrap: anywhere;
+}
+
+/* A01 打刻明細 */
+.row-toggle {
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  background: none;
+  color: var(--green-800);
+  cursor: pointer;
+}
+
+.row-toggle[aria-expanded="true"] i {
+  rotate: 90deg;
+}
+
+/* A04：打刻方法の列を加えた表が、右の列に収まるようにする */
+.month-panels #monthly-records .data-table th,
+.month-panels #monthly-records .data-table td {
+  padding-right: 3px;
+  padding-left: 3px;
+}
+
+/* AI勤怠分析 */
+.analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.analysis-grid>.card {
+  margin: 0;
+}
+
+.analysis-grid .table-wrap {
+  margin-bottom: 12px;
+}
+
+.analysis-grid--ai {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.analysis-grid__ai {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.analysis-grid+.card,
+.analysis-grid+.notice-box {
+  margin-top: 16px;
+}
+
+.analysis-period__range {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* 開始日・終了日は「任意期間」を選んだときだけ表示する */
+form:has(select[name="period"] option:checked:not([value="custom"])) .analysis-period__custom {
+  display: none;
+}
+
+.check-days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-days li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 6px 0;
+}
+
+.check-days a {
+  min-width: 5em;
+}
+
+.reference-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+.reference-form__wide {
+  grid-column: 1 / -1;
+}
+
+.weekday-checks,
+.weekday-checks>div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.data-table.analysis-table th,
+.data-table.analysis-table td {
+  padding-right: 5px;
+  padding-left: 5px;
+  white-space: nowrap;
+}
+
+.quota-count strong {
+  font-size: 32px;
+}
+
+.quota-bar {
+  width: 100%;
+  height: 14px;
+  accent-color: var(--green-700);
+}
+
+@media (max-width: 860px) {
+
+  .analysis-grid,
+  .analysis-grid--ai,
+  .reference-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .analysis-grid__ai {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .analysis-period__custom {
+    flex-wrap: wrap;
+  }
+
+  .qr-scan__view {
+    aspect-ratio: 1;
+  }
+
+  .qr-result__icon {
+    font-size: 72px;
+  }
+}
+
+/* 社員証の印刷：社員証だけを印刷する */
+@media print {
+  body:has(.qr-print) :is(.app-topbar, .app-side, .page-head, .qr-print__note, .flash-messages, footer) {
+    display: none;
+  }
+
+  .qr-print__card {
+    width: 85.6mm;
+    print-color-adjust: exact;
+  }
 }

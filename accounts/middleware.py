@@ -15,6 +15,7 @@ class InitialPasswordRequiredMiddleware(MiddlewareMixin):
         {
             "accounts:password_change",
             "accounts:logout",
+            "accounts:session_check",
         }
     )
 

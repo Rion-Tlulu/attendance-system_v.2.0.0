@@ -218,6 +218,12 @@ AUDIT_TARGET_LABELS = {
     "Department": "部署",
     "DepartmentRegistration": "部署登録",
     "MonthlyClosing": "月次確定",
+    "ClockTerminal": "打刻端末",
+    "EmployeeQrCard": "社員証",
+    "AnalysisReference": "分析用参照情報",
+    "AnalysisRun": "AI分析",
+    "AiSetting": "AI機能設定",
+    "SyntheticEmployee": "架空社員の登録",
 }
 
 AUDIT_FIELD_LABELS = {
@@ -250,6 +256,16 @@ AUDIT_FIELD_LABELS = {
     "numbers": "社員番号の発行記録", "departments": "部署", "registrations": "部署登録の記録",
     "operations": "操作の記録", "department_audits": "部署の操作履歴", "ledger_path": "保全記録の保存先",
     "schema": "記録の形式", "signature": "署名", "payload": "記録内容", "value": "値",
+    # QRコード打刻
+    "clock_method": "打刻方法", "terminal": "打刻端末", "recorded": "打刻の記録", "card_status": "社員証の状態",
+    "terminal_kind": "端末の区分", "terminal_status": "端末の状態", "setup_code_renewed": "設定コードの再発行",
+    "route": "発行方法",
+    # AI勤怠分析
+    "is_workday": "所定出勤日", "scheduled_start": "所定始業", "scheduled_end": "所定終業",
+    "scheduled_seconds": "所定労働時間", "absence": "欠勤の確認", "is_exempt": "遅刻・早退の免除",
+    "approved_overtime_seconds": "承認済み残業",
+    "ai_status": "AI分析の結果", "model": "モデル", "error": "エラー", "connection_test": "接続テスト",
+    "enabled": "AI分析", "daily_limit": "日次上限",
 }
 
 # 値が固定の語（英字の内部値）を項目ごとに日本語へ置き換える。
@@ -262,6 +278,14 @@ AUDIT_VALUE_LABELS = {
     "scope": {"all": "全社員", "department": "部署別", "employee": "社員を指定"},
     "desired_role": {"admin": "業務管理者", "employee": "一般社員"},
     "expected_role": {"admin": "業務管理者", "employee": "一般社員"},
+    "clock_method": {"normal": "通常", "qr": "QR"},
+    "card_status": {"none": "未発行", "issued": "発行済み", "revoked": "失効", "active": "発行済み"},
+    "terminal_kind": {"shared": "共用PC", "dedicated": "社員専用PC", "open": "自動登録"},
+    "terminal_status": {"pending": "設定待ち", "active": "有効", "disabled": "無効"},
+    "route": {"issue_admin_qr_card": "業務管理者向けの運用コマンド", "issue_qr_cards": "一括発行の運用コマンド"},
+    "ai_status": {"succeeded": "生成済み", "failed": "失敗", "timeout": "タイムアウト", "discarded": "破棄"},
+    "connection_test": {"succeeded": "成功", "failed": "失敗"},
+    "absence": {"confirmed": "確認済みの欠勤"},
 }
 
 AUDIT_STATUS_LABELS = {
@@ -279,6 +303,9 @@ def _audit_label(key):
     """項目名を日本語にする。登録のない内部名は、英字のまま見せずに「その他の項目」とする。"""
     if key in AUDIT_FIELD_LABELS:
         return AUDIT_FIELD_LABELS[key]
+    day = parse_date(key) if len(key) == 10 and key[:4].isdigit() else None
+    if day:
+        return day.strftime("%Y/%m/%d")
     return f"その他の項目（{key}）"
 
 

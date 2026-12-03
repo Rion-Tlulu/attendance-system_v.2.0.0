@@ -48,7 +48,7 @@
             <canvas data-f11-canvas role="img" aria-label="{{ chart.month }}の{{ chart.title }}を示す棒グラフ。数値は表でも確認できます。"></canvas>
         </div>
         <p class="f11-chart__note">
-            {% if chart.kind == "work_hours" %}記録なし・未完了の日は、棒を表示しません。{% else %}現在も未完了の勤務を勤務日ごとに数えています。{% endif %}
+            {% if chart.note %}{{ chart.note }}{% elif chart.kind == "work_hours" %}記録なし・未完了の日は、棒を表示しません。{% else %}現在も未完了の勤務を勤務日ごとに数えています。{% endif %}
         </p>
         <div class="f11-chart__foot">
             {% if total_label %}<p class="f11-chart__total">{{ total_label }}<span>{{ total_value }}</span></p>{% else %}<span></span>{% endif %}

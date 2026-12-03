@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}打刻端末の設定 | 勤怠管理{% endblock %}
+
+{% block content %}
+<section class="auth-card qr-setup" aria-labelledby="setup-title">
+    <h1 id="setup-title"><i class="fa-solid fa-desktop" aria-hidden="true"></i>打刻端末の設定</h1>
+    <p>運用担当が発行した設定コードを入力すると、このブラウザーをQRコード打刻の端末として登録します。設定コードは1回だけ使えます。</p>
+    {% if form.non_field_errors %}
+    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <div class="field">
+            <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+            {{ form.code }}
+            {% if form.code.errors %}<div class="field-error" role="alert">{% for error in form.code.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        </div>
+        <button type="submit" class="btn btn--block">この端末を登録する</button>
+    </form>
+    <p class="mt-16"><a class="text-link" href="{% url 'accounts:login' %}">ログイン画面へ戻る</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}QRコード打刻 | 勤怠管理{% endblock %}
+
+{% block content %}
+<section class="auth-card qr-scan" aria-labelledby="qr-title"{% if operation %} data-qr-scan data-punch-url="{% url 'qrclock:punch' %}" data-login-url="{% url 'accounts:login' %}" data-operation-id="{{ operation.pk }}"{% endif %}>
+    <div data-qr-panel="scan">
+        <h1 id="qr-title"><i class="fa-solid fa-qrcode" aria-hidden="true"></i>QRコード打刻</h1>
+        {% if operation %}
+        {% csrf_token %}
+        <p class="qr-scan__lead">社員証のQRコードを枠内にかざしてください。</p>
+
+        {# カメラの状態に応じた案内。JavaScript で1つだけ表示する。 #}
+        <div class="notice-box notice-box--warning qr-scan__notice" data-qr-notice role="alert" tabindex="-1" hidden>
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <div>
+                <p><strong data-qr-notice-title></strong></p>
+                <p data-qr-notice-text></p>
+                <p data-qr-retry hidden><a class="btn btn--md" href="{% url 'qrclock:scan' %}"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> もう一度読み取る</a></p>
+            </div>
+        </div>
+
+        <div class="qr-scan__view" data-qr-view>
+            <video class="qr-scan__video" data-qr-video muted playsinline aria-label="社員証を読み取るカメラの映像"></video>
+            <span class="qr-scan__frame" aria-hidden="true"></span>
+        </div>
+        <p class="qr-scan__status" role="status" data-qr-status>カメラを準備しています</p>
+        <p class="qr-scan__auto"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 出勤・退勤は自動で判定します。</p>
+        <p class="small muted">カメラ画像は保存・送信されません。</p>
+        <noscript><p class="notice-box notice-box--warning">QRコード打刻には JavaScript が必要です。通常ログインで打刻してください。</p></noscript>
+        {% else %}
+        <div class="notice-box notice-box--warning qr-scan__notice" role="alert">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <p>{{ unavailable_message }}</p>
+        </div>
+        {% if can_setup %}
+        <p class="small"><a class="text-link" href="{% url 'management:terminal_create' %}">運用担当の方は、ログインしてこのPCを登録する</a></p>
+        <p class="small"><a class="text-link" href="{% url 'qrclock:setup' %}">運用担当から設定コードを受け取った場合は、この端末を登録する</a></p>
+        {% endif %}
+        {% endif %}
+        <a class="btn btn--outline btn--block" href="{% url 'accounts:login' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 通常ログインへ戻る</a>
+    </div>
+
+    {# C05：保存に成功した直後だけ表示する。再読み込みや「戻る」では表示しない。 #}
+    {% if operation %}
+    <div class="qr-result" data-qr-panel="result" hidden>
+        <h1 tabindex="-1" data-qr-result-title><i class="fa-solid fa-qrcode" aria-hidden="true"></i>QRコード打刻結果</h1>
+        <i class="fa-solid fa-circle-check qr-result__icon" aria-hidden="true"></i>
+        <div role="status">
+            <p class="qr-result__message"><span data-qr-result-message></span><time class="qr-result__time" data-qr-result-time></time></p>
+            <p class="qr-result__employee">社員番号 <span data-qr-result-number></span>　<span data-qr-result-name></span></p>
+            <p class="qr-result__greeting" data-qr-result-greeting></p>
+        </div>
+        <p>10秒後にログイン画面に戻ります。</p>
+        <a class="btn btn--block" href="{% url 'accounts:login' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> ログイン画面へ戻る</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% if operation %}
+<script src="{% static 'vendor/jsqr/jsQR.js' %}" defer></script>
+<script src="{% static 'js/qr-scan.js' %}" defer></script>
+{% endif %}
+{% endblock %}

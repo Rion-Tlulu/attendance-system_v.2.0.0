@@ -3,6 +3,7 @@
 from urllib.parse import urlencode
 
 from django import template
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
@@ -10,6 +11,8 @@ from django.db.models import Q
 from django.urls import reverse
 
 from management.models import EmploymentInfo
+from qrclock.models import ClockTerminal, EmployeeQrCard
+from qrclock.services import clock_block_reason
 
 register = template.Library()
 
@@ -19,7 +22,7 @@ def _page_query(filters, page):
 
     values = {"page": page}
 
-    for name in ("q", "department", "status", "role"):
+    for name in ("q", "department", "status", "role", "qr"):
         value = filters.get(name, "")
 
         if value and value != "all":
@@ -28,7 +31,7 @@ def _page_query(filters, page):
     return urlencode(values)
 
 
-def _employee_row(employee):
+def _employee_row(employee, card_holders):
     """社員1人分の表示情報。"""
 
     try:
@@ -52,6 +55,7 @@ def _employee_row(employee):
         "leave_date": leave_date,
         "is_manager": bool(employee.is_business_admin),
         "is_active": bool(employee.is_active),
+        "qr_block": clock_block_reason(employee, has_card=employee.pk in card_holders),
         "edit_url": reverse(
             "management:employee_edit",
             args=[employee.pk],
@@ -87,6 +91,7 @@ def a03_directory(context):
         "department": (request.GET.get("department", "").strip()[:100]),
         "status": (request.GET.get("status", "all")),
         "role": (request.GET.get("role", "all")),
+        "qr": (request.GET.get("qr", "all")),
     }
 
     if filters["status"] not in (
@@ -102,6 +107,9 @@ def a03_directory(context):
         "business_admin",
     ):
         filters["role"] = "all"
+
+    if filters["qr"] not in ("all", "ready", "blocked"):
+        filters["qr"] = "all"
 
     Employee = get_user_model()
 
@@ -137,6 +145,18 @@ def a03_directory(context):
     elif filters["role"] == "employee":
         queryset = queryset.filter(is_business_admin=False)
 
+    # QRコード打刻を使えるかの検索
+    card_holders = set(
+        EmployeeQrCard.objects.filter(status=EmployeeQrCard.Status.ACTIVE)
+        .values_list("employee_id", flat=True)
+    )
+    if filters["qr"] != "all":
+        queryset = queryset.filter(pk__in=[
+            employee.pk for employee in queryset
+            if bool(clock_block_reason(employee, has_card=employee.pk in card_holders))
+            == (filters["qr"] == "blocked")
+        ])
+
     total_count = queryset.count()
     active_count = queryset.filter(is_active=True).count()
 
@@ -162,7 +182,7 @@ def a03_directory(context):
 
     page_obj = paginator.get_page(request.GET.get("page"))
 
-    rows = [_employee_row(employee) for employee in page_obj.object_list]
+    rows = [_employee_row(employee, card_holders) for employee in page_obj.object_list]
 
     previous_query = ""
     next_query = ""
@@ -193,6 +213,9 @@ def a03_directory(context):
         "active_admin_total": Employee.objects.filter(
             is_active=True, is_business_admin=True, is_staff=False, is_superuser=False,
         ).count(),
+        "everyone_has_terminal": not settings.QR_REQUIRE_TERMINAL_REGISTRATION or ClockTerminal.objects.filter(
+            kind=ClockTerminal.Kind.SHARED, status=ClockTerminal.Status.ACTIVE,
+        ).exists(),
         "previous_query": previous_query,
         "next_query": next_query,
     }

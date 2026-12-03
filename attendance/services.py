@@ -63,8 +63,10 @@ def record_clock_action(
     expected_work_date=None,
     expected_session_id=None,
     expected_version=None,
+    source=ClockEvent.Source.NORMAL,
+    terminal=None,
 ) -> ClockResult:
-    """4種類の打刻を安全に保存する。"""
+    """4種類の打刻を安全に保存する。source と terminal は打刻方法の記録に使う（22章）。"""
 
     Employee = get_user_model()
 
@@ -344,6 +346,8 @@ def record_clock_action(
         recorded_at=now,
         operation_id=operation_id,
         request_snapshot=request_snapshot,
+        source=source,
+        terminal=terminal,
     )
 
     sync_incomplete_occurrences(session, now=now)
@@ -361,9 +365,11 @@ def record_clock_action(
             "status": session.status,
             "version": session.version,
             "recorded_at": now.isoformat(),
+            "clock_method": source,
         },
         details={
             "operation_id": str(operation_id),
+            **({"terminal": terminal.name} if terminal else {}),
         },
     )
 

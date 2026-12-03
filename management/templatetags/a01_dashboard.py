@@ -13,7 +13,8 @@ from urllib.parse import urlencode
 from django import template
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q, Window
+from django.db.models.functions import RowNumber
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
@@ -21,7 +22,7 @@ from attendance.chart_data import (
     build_incomplete_count_chart,
 )
 from attendance.forms import OUT_OF_RANGE_MONTH_MESSAGE, is_supported_month
-from attendance.models import MonthlyClosing, WorkSession
+from attendance.models import ClockEvent, MonthlyClosing, WorkSession
 from corrections.services import pending_corrections_by_employee
 
 register = template.Library()
@@ -122,6 +123,20 @@ def _query_for_page(filters, page_number):
             params[name] = value
 
     return urlencode(params)
+
+
+def _add_recent_events(rows, first_day, end_day, limit=10):
+    """表示中の社員に、対象月の原打刻を新しい順に limit 件まで付ける。"""
+    events = {row["employee"].pk: [] for row in rows}
+    for event in ClockEvent.objects.filter(
+        work_session__employee_id__in=events,
+        work_session__work_date__gte=first_day, work_session__work_date__lt=end_day,
+    ).annotate(rank=Window(
+        RowNumber(), partition_by=F("work_session__employee_id"), order_by=("-recorded_at", "-pk"),
+    )).filter(rank__lte=limit).select_related("work_session").order_by("-recorded_at", "-pk"):
+        events[event.work_session.employee_id].append(event)
+    for row in rows:
+        row["events"] = events[row["employee"].pk]
 
 
 @register.simple_tag(takes_context=True)
@@ -409,6 +424,7 @@ def a01_snapshot(context):
     paginator = Paginator(rows, 25)
 
     page_obj = paginator.get_page(request.GET.get("page"))
+    _add_recent_events(page_obj.object_list, target_month, end_month)
 
     # ------------------------------------------
     # テンプレートへの戻り値

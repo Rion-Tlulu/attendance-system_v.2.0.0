@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static qr_card %}
 
 {% block title %}{% if creating %}社員登録{% else %}社員詳細{% endif %} | 勤怠管理{% endblock %}
 
@@ -111,6 +111,8 @@
         </a>
         {% endif %}
     </section>
+
+    {% qr_card_section employee %}
 
     <section class="card" id="department-change" tabindex="-1" aria-labelledby="department-change-title">
         <h2 class="section-bar" id="department-change-title">氏名の変更・部署異動</h2>

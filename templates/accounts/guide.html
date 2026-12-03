@@ -14,7 +14,9 @@
     <nav class="card" aria-label="ガイドの目次">
         <div class="inline-actions">
             <a class="chev-link" href="#clocking"><span>打刻の方法</span></a>
+            <a class="chev-link" href="#qr"><span>QRコード打刻</span></a>
             <a class="chev-link" href="#monthly"><span>自分の勤怠</span></a>
+            <a class="chev-link" href="#analysis"><span>勤怠状況のAI分析</span></a>
             <a class="chev-link" href="#correction"><span>修正申請</span></a>
             <a class="chev-link" href="#security"><span>パスワードと安全な利用</span></a>
             <a class="chev-link" href="#troubleshoot"><span>困ったとき</span></a>
@@ -32,6 +34,16 @@
         <a class="btn" href="{% url 'attendance:home' %}">打刻ホームを開く</a>
     </section>
 
+    <section id="qr" class="card" aria-labelledby="qr-title">
+        <h2 class="section-bar" id="qr-title">社員証のQRコードで打刻する</h2>
+        <ol>
+            <li><strong>ログイン画面で選ぶ。</strong>「QRコード打刻はこちら」を押し、カメラの使用を許可します。</li>
+            <li><strong>社員証をかざす。</strong>勤務の状態から、出勤・退勤を自動で記録します。</li>
+            <li><strong>結果を確認する。</strong>種別と時刻を確認します。10秒後にログイン画面へ戻ります。</li>
+        </ol>
+        <p>休憩の開始と終了は、ログインして打刻ホームで記録します。カメラを使えないときも、通常ログインで打刻できます。社員証をなくした場合は、すぐに管理者へ連絡してください。</p>
+    </section>
+
     <section id="monthly" class="card" aria-labelledby="monthly-title">
         <h2 class="section-bar" id="monthly-title">自分の勤怠を確認する</h2>
         <ol>
@@ -41,6 +53,17 @@
         </ol>
         <p>実働時間は、退勤日時から出勤日時と休憩時間を差し引いて計算します。未完了の勤務は月の実働合計に含まれません。「記録なし」は欠勤を意味するものではありません。</p>
         <a class="btn" href="{% url 'attendance:monthly' %}">自分の勤怠を開く</a>
+    </section>
+
+    <section id="analysis" class="card" aria-labelledby="analysis-title">
+        <h2 class="section-bar" id="analysis-title">勤怠状況のAI分析を見る</h2>
+        <ol>
+            <li><strong>「自分の勤怠」から開く。</strong>「勤怠状況のAI分析」を押します。</li>
+            <li><strong>期間を選ぶ。</strong>今月・前月・過去1年間などを選んで「表示」を押します。</li>
+            <li><strong>要確認日を開く。</strong>日付を選ぶと日別詳細が開き、必要な場合は修正を申請できます。</li>
+        </ol>
+        <p>表示するのは自分の勤怠記録の集計だけです。遅刻・早退・欠勤・残業は判定しません。</p>
+        <a class="btn" href="{% url 'attendance:analysis' %}">勤怠状況のAI分析を開く</a>
     </section>
 
     <section id="correction" class="card" aria-labelledby="correction-title">

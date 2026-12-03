@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}AI機能設定 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head"><h1><i class="fa-solid fa-gear" aria-hidden="true"></i>AI機能設定 <span class="badge{% if environment.verification %} badge--yellow{% endif %}">{{ environment.label }}</span></h1></header>
+    {% if not environment.verification %}
+    <section class="card" aria-labelledby="gemini-off-title">
+        <h2 class="section-bar" id="gemini-off-title">Gemini 無効</h2>
+        <p>Gemini への送信は無効です。勤怠の集計と定型要約（Django）は、AI勤怠分析で利用できます。</p>
+        <dl class="kv-table"><dt>外部送信</dt><dd>無効</dd><dt>接続テスト</dt><dd>利用不可</dd></dl>
+        <p><a class="text-link" href="{% url 'management:analysis_list' %}">AI勤怠分析一覧へ</a></p>
+    </section>
+    {% else %}
+    <div class="analysis-grid">
+        <section class="card" aria-labelledby="gemini-state-title">
+            <h2 class="section-bar" id="gemini-state-title">Gemini 接続状態</h2>
+            <dl class="kv-table">
+                <dt>状態</dt><dd>{% if config.enabled %}有効{% else %}無効{% endif %}</dd>
+                <dt>接続状態</dt><dd>{% if not latest %}未確認{% elif latest.error %}前回は失敗{% else %}正常{% endif %}</dd>
+                <dt>モデル</dt><dd>{{ config.model }}</dd>
+                <dt>直近エラー</dt><dd>{{ latest_error|default:"なし" }}</dd>
+            </dl>
+            {% if refusal %}<p class="notice-box notice-box--warning">{{ refusal }}</p>{% endif %}
+            {% if not sdk_installed %}<p class="notice-box notice-box--warning">Google Gen AI SDK が導入されていません。requirements-ai.txt を導入してください。</p>{% endif %}
+        </section>
+        <section class="card" aria-labelledby="quota-title">
+            <h2 class="section-bar" id="quota-title">日次利用枠</h2>
+            <p class="quota-count"><strong>{{ sent }}</strong> / {{ config.limit }} 回</p>
+            <progress class="quota-bar" value="{{ sent }}" max="{{ config.limit|default:1 }}" aria-label="本日の利用回数">{{ sent }} / {{ config.limit }}</progress>
+            {% if held %}<p>送信を確認できていない枠：{{ held }}回</p>{% endif %}
+            <p class="small muted">米国太平洋時間の午前0時に更新</p>
+        </section>
+    </div>
+    <div class="notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>操作には運用権限と再認証が必要です。接続テストは利用枠に計上されます。</p></div>
+    {% if can_operate %}
+    <div class="btn-row">
+        <a class="btn btn--lg btn--outline" href="{% url 'management:ai_connection_test' %}">接続テスト</a>
+        <a class="btn btn--lg" href="{% url 'management:ai_setting_edit' %}">設定を変更</a>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

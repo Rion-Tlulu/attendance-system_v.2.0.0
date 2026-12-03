@@ -108,7 +108,7 @@
                 <tbody>
                     {% for row in a01.page_obj %}
                     <tr>
-                        <td>{{ row.employee_number }}</td>
+                        <td>{% if row.events %}<button type="button" class="row-toggle" data-toggle-row aria-expanded="false" aria-controls="a01-events-{{ row.employee.pk }}" aria-label="{{ row.display_name }}の打刻明細"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button> {% endif %}{{ row.employee_number }}</td>
                         <th scope="row" class="name-cell"><strong>{{ row.display_name|default:"氏名未設定" }}</strong>{% if row.identity_frozen %}<span class="cell-sub">確定時の情報</span>{% endif %}</th>
                         <td>{{ row.department }}</td>
                         <td>{% if row.employee.is_active %}<span class="status-mark status-mark--ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>利用中</span>{% else %}<span class="status-mark status-mark--stop"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i>停止中</span>{% endif %}</td>
@@ -118,6 +118,11 @@
                         <td>{% if row.finalized %}<span class="status-mark status-mark--ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>確定済</span>{% else %}<span class="status-mark"><i class="fa-regular fa-clock" aria-hidden="true"></i>未確定</span>{% endif %}</td>
                         <td>{% if row.detail_url %}<a href="{{ row.detail_url }}?back={{ a01.current_query|urlencode }}" class="table-link" aria-label="{{ row.display_name }}（{{ row.employee_number }}）の月次詳細">詳細</a>{% else %}—{% endif %}</td>
                     </tr>
+                    {% if row.events %}
+                    <tr id="a01-events-{{ row.employee.pk }}" class="row-detail" hidden>
+                        <td colspan="9">{% include "management/_clock_events.html" with events=row.events only %}</td>
+                    </tr>
+                    {% endif %}
                     {% empty %}
                     <tr><td colspan="9" class="empty-cell">検索条件に一致する社員はいません。</td></tr>
                     {% endfor %}
@@ -137,6 +142,7 @@
                     <dt>申請待ち</dt><dd>{{ row.pending }}件</dd>
                     <dt>月次</dt><dd>{% if row.finalized %}確定済み{% else %}未確定{% endif %}</dd>
                 </dl>
+                {% if row.events %}<details class="accordion"><summary>打刻明細</summary><div class="accordion__body">{% include "management/_clock_events.html" with events=row.events only %}</div></details>{% endif %}
                 {% if row.detail_url %}<div class="record-card__actions"><a href="{{ row.detail_url }}?back={{ a01.current_query|urlencode }}" class="btn btn--outline btn--block" aria-label="{{ row.display_name }}（{{ row.employee_number }}）の月次詳細">詳細</a></div>{% endif %}
             </article>
             {% empty %}

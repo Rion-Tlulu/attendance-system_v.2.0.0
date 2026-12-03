@@ -51,6 +51,18 @@
 
     <div class="month-panels">
       <div class="month-panels__stack">
+        {% if analysis %}
+        <section class="card" aria-labelledby="month-analysis-title">
+            <h2 class="card-title" id="month-analysis-title"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>定型要約（Django）</h2>
+            {% for line in summary_lines %}<p>{{ line }}</p>{% empty %}<p>対象月に勤務の記録がないため、要約はありません。</p>{% endfor %}
+            {% if analysis.check_days %}
+            <ul class="check-days" aria-label="要確認日">
+                {% for day, reason, ongoing in analysis.check_days %}<li><a class="text-link" href="#day-{{ day|date:'Y-m-d' }}">{{ day|date:"n月j日" }}</a> <span>{{ reason }}{% if ongoing %}（勤務中の可能性があります）{% endif %}</span></li>{% endfor %}
+            </ul>
+            {% endif %}
+            <a class="btn btn--md btn--block mt-16" href="{% url 'management:analysis_detail' employee.pk %}?period=custom&amp;start={{ analysis.start|date:'Y-m-d' }}&amp;end={{ analysis.end|date:'Y-m-d' }}"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> 社員別勤怠分析を開く</a>
+        </section>
+        {% endif %}
         <section class="card" aria-labelledby="monthly-closing-title">
             <h2 class="card-title" id="monthly-closing-title"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>月次確定前の確認</h2>
 
@@ -137,7 +149,7 @@
             <table class="data-table data-table--center">
                 <thead>
                     <tr>
-                        <th scope="col">日付</th><th scope="col">出勤</th><th scope="col">退勤</th><th scope="col">休憩</th><th scope="col">実働</th><th scope="col">記録状態</th><th scope="col">申請状態</th>
+                        <th scope="col">日付</th><th scope="col">出勤</th><th scope="col">退勤</th><th scope="col">休憩</th><th scope="col">実働</th><th scope="col">打刻方法</th><th scope="col">記録状態</th><th scope="col">申請状態</th>
                         {% if not employee.is_active %}<th scope="col">訂正</th>{% endif %}
                     </tr>
                 </thead>
@@ -145,13 +157,13 @@
                     {% for row in rows %}
                     <tr id="day-{{ row.day|date:'Y-m-d' }}" data-day-anchor="{{ row.day|date:'Y-m-d' }}">
                         <th scope="row">{{ row.day_label }}</th>
-                        <td>{{ row.clock_in }}</td><td>{{ row.clock_out }}</td><td>{{ row.break_display }}</td><td>{{ row.work_display }}</td>
+                        <td>{{ row.clock_in }}</td><td>{{ row.clock_out }}</td><td>{{ row.break_display }}</td><td>{{ row.work_display }}</td><td>{{ row.clock_method }}</td>
                         <td>{% if row.record_key == "recorded" %}<span class="status-mark status-mark--ok"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>{{ row.record_label }}</span>{% elif row.record_key == "incomplete" %}<span class="status-mark status-mark--stop"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ row.record_label }}</span>{% else %}{{ row.record_label }}{% endif %}</td>
                         <td>{{ row.correction_label }}</td>
                         {% if not employee.is_active %}<td><a class="table-link" href="{% url 'management:proxy_correction' employee.pk row.day.year row.day.month row.day.day %}">代理で修正を申請</a></td>{% endif %}
                     </tr>
                     {% empty %}
-                    <tr><td colspan="{% if employee.is_active %}7{% else %}8{% endif %}" class="empty-cell">表示できる記録がありません。</td></tr>
+                    <tr><td colspan="{% if employee.is_active %}8{% else %}9{% endif %}" class="empty-cell">表示できる記録がありません。</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -165,6 +177,7 @@
                     <div><dt>退勤</dt><dd>{{ row.clock_out }}</dd></div>
                     <div><dt>休憩</dt><dd>{{ row.break_display }}</dd></div>
                     <div><dt>実働</dt><dd>{{ row.work_display }}</dd></div>
+                    <div><dt>打刻方法</dt><dd>{{ row.clock_method }}</dd></div>
                     <div><dt>申請</dt><dd>{{ row.correction_label }}</dd></div>
                 </dl>
                 {% if not employee.is_active %}<div class="record-card__actions"><a class="btn btn--sm btn--outline btn--block" href="{% url 'management:proxy_correction' employee.pk row.day.year row.day.month row.day.day %}">代理で修正を申請</a></div>{% endif %}

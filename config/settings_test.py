@@ -22,6 +22,15 @@ _TEST_ROOT = Path(_TEST_DIRECTORY.name)
 DATABASES["default"]["NAME"] = _TEST_ROOT / "unused.sqlite3"
 DATABASES["default"]["TEST"] = {"NAME": str(_TEST_ROOT / "test_attendance.sqlite3")}
 NUMBERING_LEDGER_PATH = _TEST_ROOT / "numbering-ledger.json"
+# 手元の .env の値に左右されないよう、外部連携は無効にしてからテストする。
+AI_DATA_MODE = "off"
+AI_ANALYSIS_ENABLED = False
+GEMINI_API_KEY = ""
+OPERATIONS_EMPLOYEE_NUMBERS = frozenset()
+QR_REQUIRE_TERMINAL_REGISTRATION = False
+AI_ALLOWED_EMPLOYEE_NUMBERS = frozenset()
+QR_CARD_KEY_PATH = _TEST_ROOT / "qr-card-keys.json"
+QR_REVOCATION_LEDGER_PATH = _TEST_ROOT / "qr-revocations.json"
 
 # テストでは検証の速さを優先する（本番の PBKDF2 は重く、ユーザー作成のたびに時間がかかる）。
 # パスワードのハッシュ化そのものを検証するテストは、使用中のハッシャー名ではなく

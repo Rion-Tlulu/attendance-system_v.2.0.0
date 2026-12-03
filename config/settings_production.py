@@ -128,6 +128,17 @@ if DATABASES["default"]["OPTIONS"].get("transaction_mode") != "IMMEDIATE":
 
 
 # ==========================================
+# 勤怠状況のAI分析
+# ==========================================
+
+# 本番では Gemini への送信・接続テストを必ず無効にする。環境変数の誤設定でも有効にならない。
+AI_PRODUCTION = True
+AI_DATA_MODE = "off"
+AI_ANALYSIS_ENABLED = False
+GEMINI_API_KEY = ""
+
+
+# ==========================================
 # HTTPS
 # ==========================================
 

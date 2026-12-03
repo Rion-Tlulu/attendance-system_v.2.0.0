@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}社員証の{{ action_label }} | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div>
+            <a class="back-link" href="{% url 'management:employee_edit' employee.pk %}#qr-card"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員詳細へ</a>
+            <h1><i class="fa-solid fa-qrcode" aria-hidden="true"></i>社員証の{{ action_label }}</h1>
+        </div>
+    </header>
+    <section class="card" aria-label="対象の社員と内容の確認">
+        <dl class="kv-table">
+            <dt>社員番号</dt><dd>{{ employee.employee_number }}</dd>
+            <dt>氏名</dt><dd>{{ employee.display_name }}</dd>
+            <dt>部署</dt><dd>{{ employee.department|default:"未設定" }}</dd>
+            <dt>現在の社員証</dt><dd>{% if card %}発行済み（{{ card.issued_at|date:"Y/m/d" }}）{% else %}なし{% endif %}</dd>
+        </dl>
+        {% if action != "issue" %}
+        <div class="notice-box notice-box--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>{% if action == "reissue" %}再発行すると、現在の社員証はすぐに使えなくなります。{% else %}失効させた社員証は元に戻せません。使用するには新しく発行します。{% endif %}</p></div>
+        {% endif %}
+        {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="card_id" value="{{ card.pk|default:'' }}">
+            <div class="field">
+                <label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}（必須）</label>
+                {{ form.reason }}{{ form.reason.errors }}
+            </div>
+            <label class="check-line check-line--panel">{{ form.confirmed }} <span>{{ form.confirmed.label }}（必須）</span></label>
+            {{ form.confirmed.errors }}
+            <button type="submit" class="btn btn--lg btn--block mt-16{% if action == 'revoke' %} btn--danger{% endif %}">{% if action == "issue" %}QRコードを生成する{% else %}{{ action_label }}する{% endif %}</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

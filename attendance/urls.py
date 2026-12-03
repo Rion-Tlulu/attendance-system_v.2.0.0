@@ -1,5 +1,7 @@
 from django.urls import path
 
+from analysis.views import my_analysis
+
 from . import views
 
 app_name = "attendance"
@@ -29,4 +31,6 @@ urlpatterns = [
         views.daily_attendance,
         name="daily",
     ),
+    # 勤怠状況のAI分析（本人の集計と定型要約）
+    path("analysis/", my_analysis, name="analysis"),
 ]

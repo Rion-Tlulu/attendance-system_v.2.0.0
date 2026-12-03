@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}打刻端末管理 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <h1><i class="fa-solid fa-desktop" aria-hidden="true"></i>打刻端末管理</h1>
+        {% if can_operate %}<a class="btn btn--md" href="{% url 'management:terminal_create' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 端末を登録</a>{% endif %}
+    </header>
+
+    {% if not can_operate %}
+    <div class="notice-box"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>登録と無効化は、許可された運用担当だけが行えます。この画面では状態を確認できます。</p></div>
+    {% endif %}
+    {% if not key_ready %}
+    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>社員証QRコードの暗号鍵がないため、社員証を発行できません。運用担当は README の準備手順を確認してください。</p></div>
+    {% endif %}
+    {% if not ready %}
+    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-ban" aria-hidden="true"></i><p>失効記録との照合が終わっていないため、QRコード打刻と共用PCのログインを停止しています。運用担当は README の復元手順で照合してください。</p></div>
+    {% endif %}
+    {% if unpreserved %}
+    <div class="notice-box notice-box--warning" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <div>
+            <p>無効化・失効の一部を、失効記録に保存できていません。端末と社員証は使えない状態のままです。</p>
+            {% if can_operate %}<form method="post" action="{% url 'management:terminal_preserve' %}">{% csrf_token %}<button type="submit" class="btn btn--sm">失効記録の保存を再試行</button></form>{% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <section class="card card--flush" aria-label="登録した打刻端末">
+        <div class="table-wrap desktop-only" role="region" aria-label="打刻端末の一覧表" tabindex="0">
+            <table class="data-table">
+                <thead><tr><th scope="col">端末名</th><th scope="col">区分</th><th scope="col">割当社員</th><th scope="col">登録日時</th><th scope="col">状態</th><th scope="col">最終通信</th><th scope="col">失効理由</th>{% if can_operate %}<th scope="col">操作</th>{% endif %}</tr></thead>
+                <tbody>
+                    {% for item in terminals %}
+                    <tr>
+                        <th scope="row">{{ item.name }}</th>
+                        <td>{{ item.get_kind_display }}</td>
+                        <td>{{ item.assigned_employee.display_name|default:"—" }}</td>
+                        <td>{{ item.created_at|date:"Y/m/d H:i" }}</td>
+                        <td>{% include "management/_terminal_status.html" %}</td>
+                        <td>{{ item.last_seen_at|date:"Y/m/d H:i"|default:"—" }}</td>
+                        <td>{{ item.disable_reason|default:"—" }}</td>
+                        {% if can_operate %}<td>{% include "management/_terminal_actions.html" %}</td>{% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="{% if can_operate %}8{% else %}7{% endif %}" class="empty-cell">登録した端末はありません。</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="mobile-cards">
+            {% for item in terminals %}
+            <article class="record-card">
+                <dl class="record-list">
+                    <dt>端末名</dt><dd>{{ item.name }}</dd>
+                    <dt>区分</dt><dd>{{ item.get_kind_display }}</dd>
+                    <dt>割当社員</dt><dd>{{ item.assigned_employee.display_name|default:"—" }}</dd>
+                    <dt>登録日時</dt><dd>{{ item.created_at|date:"Y/m/d H:i" }}</dd>
+                    <dt>状態</dt><dd>{% include "management/_terminal_status.html" %}</dd>
+                    <dt>最終通信</dt><dd>{{ item.last_seen_at|date:"Y/m/d H:i"|default:"—" }}</dd>
+                    {% if item.disable_reason %}<dt>失効理由</dt><dd>{{ item.disable_reason }}</dd>{% endif %}
+                </dl>
+                {% if can_operate and item.status != "disabled" %}<div class="record-card__actions">{% include "management/_terminal_actions.html" %}</div>{% endif %}
+            </article>
+            {% empty %}
+            <p class="muted">登録した端末はありません。</p>
+            {% endfor %}
+        </div>
+    </section>
+    <p class="small muted">QRコード打刻を開いたPCは自動で登録されます。共用PCとして使う場合や、使える社員を1人に限る場合だけ「端末を登録」を使います。</p>
+    <p class="small muted">PCの交換や割当社員の変更は、現在の登録を無効にしてから新しく登録します。</p>
+</div>
+{% endblock %}

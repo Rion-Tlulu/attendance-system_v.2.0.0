@@ -152,6 +152,25 @@ def check_integrity(db_path):
         return count
 
 
+def hold_qr_clock(connection):
+    """バックアップ側だけに、QR打刻の停止を設定する（要件定義書 11章）。
+
+    復元した DB は、バックアップ後に無効化した端末・社員証をまだ有効と扱ってしまう。
+    manage.py reconcile_qr_restore で照合するまで、QR打刻と共用端末を止めておく。
+    """
+
+    with connection:
+        exists = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'qrclock_qrsystemstate'"
+        ).fetchone()
+        if exists:
+            connection.execute(
+                "INSERT INTO qrclock_qrsystemstate (id, on_hold, changed_at) "
+                "VALUES (1, 1, datetime('now')) "
+                "ON CONFLICT (id) DO UPDATE SET on_hold = 1, changed_at = excluded.changed_at"
+            )
+
+
 # ==========================================
 # バックアップ処理
 # ==========================================
@@ -194,6 +213,7 @@ def create_backup():
                     pages=128,
                     sleep=0.25,
                 )
+                hold_qr_clock(destination)
 
         table_count = check_integrity(
             destination_path

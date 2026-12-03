@@ -63,6 +63,10 @@ INSTALLED_APPS = [
     "corrections",
     # 管理者向けの拡張機能
     "management",
+    # 社員証QRコード打刻
+    "qrclock",
+    # 社員ごとの勤怠状況AI分析
+    "analysis",
     # 監査ログ
     "auditlog",
     # 通知関連
@@ -77,6 +81,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.audit_context.AuditActorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "qrclock.middleware.SharedTerminalSessionMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 
     "accounts.middleware.InitialPasswordRequiredMiddleware",
@@ -140,6 +145,72 @@ DATABASES = {
 
 NUMBERING_LEDGER_PATH = Path(
     os.getenv("NUMBERING_LEDGER_PATH", str(BASE_DIR / ".local" / "numbering-ledger.json"))
+)
+
+
+# ==========================================
+# 社員証QRコード打刻（22章）
+# ==========================================
+
+# 社員証の識別子を暗号化する鍵と、端末・社員証の失効記録。どちらも DB の外に置く。
+QR_CARD_KEY_PATH = Path(
+    os.getenv("QR_CARD_KEY_PATH", str(BASE_DIR / ".local" / "qr-card-keys.json"))
+)
+QR_REVOCATION_LEDGER_PATH = Path(
+    os.getenv("QR_REVOCATION_LEDGER_PATH", str(BASE_DIR / ".local" / "qr-revocations.json"))
+)
+
+# True にすると、運用担当が登録した端末だけで QRコード打刻を使える。
+# 既定では登録を求めず、どの PC でも QR画面を開いたときに自動で登録する。
+QR_REQUIRE_TERMINAL_REGISTRATION = (
+    os.getenv("QR_REQUIRE_TERMINAL_REGISTRATION", "False").strip().lower() == "true"
+)
+
+# 端末管理（A09）と AI機能設定（A13）を変更できる運用担当の社員番号（カンマ区切り）。
+# 業務管理者の権限も必要。未設定なら、だれも変更できない。
+OPERATIONS_EMPLOYEE_NUMBERS = frozenset(
+    number.strip()
+    for number in os.getenv("OPERATIONS_EMPLOYEE_NUMBERS", "").split(",")
+    if number.strip()
+)
+
+
+# ==========================================
+# 勤怠状況のAI分析（23章）
+# ==========================================
+
+# Gemini は架空データ専用の検証環境だけで使う。既定は無効で、集計と定型要約だけを表示する。
+# 本番（settings_production）では、環境変数にかかわらず無効にする。
+AI_PRODUCTION = False
+AI_DATA_MODE = os.getenv("AI_DATA_MODE", "off").strip().lower()
+AI_ANALYSIS_ENABLED = os.getenv("AI_ANALYSIS_ENABLED", "False").strip().lower() == "true"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL_ALLOWLIST = ("gemini-3.5-flash-lite", "gemini-3.6-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", GEMINI_MODEL_ALLOWLIST[0]).strip()
+GEMINI_BASE_URL = ""  # テストで模擬APIに接続するときだけ使う
+AI_REGION = os.getenv("AI_REGION", "").strip().upper()
+
+if AI_DATA_MODE not in {"off", "synthetic"}:
+    raise ImproperlyConfigured("AI_DATA_MODE は off または synthetic を指定してください。")
+
+
+def _non_negative_int(name, default):
+    value = os.getenv(name, "").strip() or str(default)
+    if not value.isascii() or not value.isdecimal():
+        raise ImproperlyConfigured(f"{name} は0以上の整数を指定してください。")
+    return int(value)
+
+
+AI_DAILY_LIMIT = _non_negative_int("AI_DAILY_LIMIT", 10)
+# Google AI Studio で確認した、無料枠の1日の上限。未確認（0）のままでは送信しない。
+AI_FREE_TIER_DAILY_LIMIT = _non_negative_int("AI_FREE_TIER_DAILY_LIMIT", 0)
+# 生成結果を残す日数（最長180日）。
+AI_RESULT_RETENTION_DAYS = min(180, _non_negative_int("AI_RESULT_RETENTION_DAYS", 180))
+# AI分析の実行を許可した、18歳以上の業務管理者の社員番号（カンマ区切り）。
+AI_ALLOWED_EMPLOYEE_NUMBERS = frozenset(
+    number.strip()
+    for number in os.getenv("AI_ALLOWED_EMPLOYEE_NUMBERS", "").split(",")
+    if number.strip()
 )
 
 

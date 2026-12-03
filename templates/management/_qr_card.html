@@ -1,0 +1,36 @@
+{% if not hidden %}
+<section class="card" id="qr-card" tabindex="-1" aria-labelledby="qr-card-title">
+    <h2 class="section-bar" id="qr-card-title"><span><i class="fa-regular fa-id-card" aria-hidden="true"></i> 社員証・QRコード</span></h2>
+    {% if not can_view %}
+    <p>業務管理者の社員証は、対象者以外の業務管理者の承認を受けて、運用担当が管理します。{% if card %}（発行済み）{% endif %}</p>
+    {% elif card and can_hold %}
+    <div class="qr-card">
+        <div class="qr-card__badge">
+            <p class="qr-card__badge-title">社員証</p>
+            <p class="qr-card__number">社員番号 {{ employee.employee_number }}</p>
+            <p class="qr-card__name">{{ employee.display_name }}</p>
+            <p>{{ employee.department|default:"" }}</p>
+        </div>
+        <img class="qr-card__image" src="{% url 'management:qr_card_image' employee.pk %}" width="150" height="150" alt="{{ employee.display_name }}の社員証QRコード">
+        <div class="qr-card__actions">
+            <p><span class="badge">発行済み</span> 発行日 {{ card.issued_at|date:"Y/m/d" }}</p>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:qr_card_download' employee.pk %}" download><i class="fa-solid fa-download" aria-hidden="true"></i> PNGを保存</a>
+                <a class="btn btn--md" href="{% url 'management:qr_card_print' employee.pk %}"><i class="fa-solid fa-print" aria-hidden="true"></i> 印刷</a>
+                {% if not employee.is_business_admin %}<a class="btn btn--md" href="{% url 'management:qr_card_action' employee.pk 'reissue' %}"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 再発行</a>{% endif %}
+                {% if can_manage %}<a class="btn btn--md btn--danger" href="{% url 'management:qr_card_action' employee.pk 'revoke' %}"><i class="fa-solid fa-xmark" aria-hidden="true"></i> 失効</a>{% endif %}
+            </div>
+            <p class="small muted"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {% if can_manage %}再発行すると旧社員証は失効します。{% else %}自分の社員証の失効は、別の運用担当が行います。{% endif %}</p>
+        </div>
+    </div>
+    {% elif not can_hold %}
+    <p>{% if employee.is_active %}退社日を過ぎているため、社員証は使用・発行できません。{% else %}停止中の社員には、社員証を発行できません。{% endif %}</p>
+    {% elif employee.is_business_admin %}
+    <p>社員証は未発行です。運用担当が運用コマンドで発行します。</p>
+    {% else %}
+    <p>{% if had_card %}社員証は失効しています。使用するには新しく発行してください。{% else %}社員証は未発行です。{% endif %}</p>
+    <p><a class="btn btn--md" href="{% url 'management:qr_card_action' employee.pk 'issue' %}"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> QRコードを生成する</a></p>
+    {% endif %}
+    <p class="text-right"><a class="chev-link" href="{% url 'management:terminal_list' %}"><span>打刻端末管理へ</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
+</section>
+{% endif %}
