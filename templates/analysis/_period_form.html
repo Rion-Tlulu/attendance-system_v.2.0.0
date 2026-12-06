@@ -19,7 +19,7 @@
 </form>
 {% if period_error %}<div class="alert alert-warning" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>{{ period_error }}（{{ period.label }}を表示しています）</p></div>{% endif %}
 <p class="analysis-range">
-    <span class="analysis-range__dates"><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ period.range_label }}（{{ period.days }}日間）</span>
+    <span class="analysis-range__dates"><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ period.range_label }}<span class="analysis-range__days">（{{ period.days }}日間）</span></span>
     {% if analysis.provisional %}<span class="badge text-bg-warning">{% if analysis.months|length > 1 %}暫定を含む{% else %}暫定{% endif %}</span>{% else %}<span class="badge text-bg-primary">確定版</span>{% endif %}
     <span class="analysis-range__ref">参照版：{{ analysis.reference_label }}</span>
 </p>

@@ -153,16 +153,16 @@
     <section class="card" aria-labelledby="qr-history-title">
         <h2 class="section-bar" id="qr-history-title"><span><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> 発行履歴</span></h2>
         <div class="table-responsive table-wrap" role="region" aria-label="QR 社員証の発行履歴" tabindex="0">
-            <table class="table data-table">
+            <table class="table data-table stack-table">
                 <thead><tr><th scope="col">発行日時</th><th scope="col">発行元</th><th scope="col">状態</th><th scope="col">失効日時</th><th scope="col">失効理由</th></tr></thead>
                 <tbody>
                     {% for item in history %}
                     <tr>
-                        <td>{{ item.issued_at|date:"Y/m/d H:i" }}</td>
-                        <td>{{ item.get_source_display }}{% if item.issued_by %}（{{ item.issued_by.display_name }}）{% endif %}</td>
-                        <td>{% if item.status == "active" %}<span class="badge badge-sm text-bg-primary">発行済み</span>{% else %}<span class="badge badge-sm bg-secondary-subtle text-secondary-emphasis">失効</span>{% endif %}</td>
-                        <td>{{ item.revoked_at|date:"Y/m/d H:i"|default:"―" }}</td>
-                        <td>{{ item.revoke_reason|default:"―" }}</td>
+                        <td data-label="発行日時">{{ item.issued_at|date:"Y/m/d H:i" }}</td>
+                        <td data-label="発行元">{{ item.get_source_display }}{% if item.issued_by %}（{{ item.issued_by.display_name }}）{% endif %}</td>
+                        <td data-label="状態">{% if item.status == "active" %}<span class="badge badge-sm text-bg-primary">発行済み</span>{% else %}<span class="badge badge-sm bg-secondary-subtle text-secondary-emphasis">失効</span>{% endif %}</td>
+                        <td data-label="失効日時">{{ item.revoked_at|date:"Y/m/d H:i"|default:"―" }}</td>
+                        <td data-label="失効理由">{{ item.revoke_reason|default:"―" }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

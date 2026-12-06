@@ -20,14 +20,14 @@
         <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in audit.errors %}<p>{{ error }}</p>{% endfor %}</div></div>
         {% endif %}
         <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-2 tw:gap-x-3">
-            <div class="filter-bar__field">
+            <div class="filter-bar__field a05-period">
                 <label for="a05-from">期間：<span class="visually-hidden">開始日</span></label>
                 <input class="form-control" type="date" name="from_date" id="a05-from" value="{{ audit.filters.from_date }}">
                 <span aria-hidden="true">〜</span>
                 <label for="a05-to" class="visually-hidden">期間の終了日</label>
                 <input class="form-control" type="date" name="to_date" id="a05-to" value="{{ audit.filters.to_date }}">
             </div>
-            <div class="filter-bar__field filter-bar__field--grow">
+            <div class="filter-bar__field filter-bar__field--grow a05-search">
                 <label for="a05-q">対象社員・番号：</label>
                 <span class="input-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                     <input class="form-control" type="search" name="q" id="a05-q" value="{{ audit.filters.q }}" maxlength="100" placeholder="社員名・番号を入力"></span>
@@ -50,20 +50,20 @@
         <section class="card card--flush a05-table-scroll" aria-labelledby="a05-list-title">
             <h2 class="visually-hidden" id="a05-list-title">操作履歴一覧（{{ audit.total_count }}件）</h2>
             <div class="table-responsive table-wrap table-wrap--fit fit-a05" role="region" aria-label="操作履歴の一覧表（{{ audit.total_count }}件、閲覧専用）" tabindex="0">
-                <table class="table table-hover data-table">
+                <table class="table table-hover data-table stack-table">
                     <thead>
                         <tr><th scope="col">日時</th><th scope="col">実行者</th><th scope="col">対象</th><th scope="col">操作</th><th scope="col">変更前</th><th scope="col">変更後</th><th scope="col">詳細</th></tr>
                     </thead>
                     <tbody>
                         {% for row in audit.rows %}
                         <tr{% if audit.selected_log and audit.selected_log.pk == row.id or not audit.selected_log and forloop.first %} class="is-selected"{% endif %}>
-                            <td><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"n/j H:i" }}</time></td>
-                            <td>{{ row.actor_name }}</td>
-                            <td>{% if row.target_number != "—" %}{{ row.target_number }}{% else %}{{ row.target_name }}{% endif %}</td>
-                            <td>{{ row.action_label }}</td>
-                            <td class="cell-clip">{% with items=row.before_data|audit_rows %}{% for label, value in items %}{{ label }} {{ value }}{% if not forloop.last %}／{% endif %}{% empty %}—{% endfor %}{% endwith %}</td>
-                            <td class="cell-clip">{% with items=row.after_data|audit_rows %}{% for label, value in items %}{{ label }} {{ value }}{% if not forloop.last %}／{% endif %}{% empty %}—{% endfor %}{% endwith %}</td>
-                            <td><a class="table-link" href="{{ row.detail_url }}" aria-label="{{ row.occurred_at|date:'n月j日 H:i' }}の{{ row.action_label }}の詳細">詳細</a></td>
+                            <td data-label="日時"><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"n/j H:i" }}</time></td>
+                            <td data-label="実行者">{{ row.actor_name }}</td>
+                            <td data-label="対象">{% if row.target_number != "—" %}{{ row.target_number }}{% else %}{{ row.target_name }}{% endif %}</td>
+                            <td data-label="操作" class="a05-action-cell">{{ row.action_label }}</td>
+                            <td data-label="変更前" class="cell-clip">{% with items=row.before_data|audit_rows %}{% for label, value in items %}{{ label }} {{ value }}{% if not forloop.last %}／{% endif %}{% empty %}—{% endfor %}{% endwith %}</td>
+                            <td data-label="変更後" class="cell-clip">{% with items=row.after_data|audit_rows %}{% for label, value in items %}{{ label }} {{ value }}{% if not forloop.last %}／{% endif %}{% empty %}—{% endfor %}{% endwith %}</td>
+                            <td class="stack-table__action"><a class="table-link" href="{{ row.detail_url }}" aria-label="{{ row.occurred_at|date:'n月j日 H:i' }}の{{ row.action_label }}の詳細">詳細</a></td>
                         </tr>
                         {% empty %}
                         <tr><td colspan="7" class="empty-cell">条件に一致する操作履歴がありません。</td></tr>

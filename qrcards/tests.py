@@ -16,7 +16,7 @@ from attendance.models import ClockEvent, WorkSession
 from attendance.services import record_clock_action
 from auditlog.models import AuditLog
 
-from . import crypto, devices, ledger
+from . import clocking, crypto, devices, ledger
 from . import services as qr_services
 from .models import ClockDevice, QrCard, QrScanOperation
 
@@ -66,6 +66,16 @@ class QrTestCase(TestCase):
         WorkSession.objects.filter(employee=employee, clock_in_at__isnull=False).update(clock_in_at=past)
 
 
+class QrGreetingTests(TestCase):
+    def test_greeting_changes_with_kind_and_time(self):
+        from datetime import time
+        self.assertTrue(clocking.greeting(ClockEvent.Kind.CLOCK_IN, time(8, 30)).startswith("おはようございます。"))
+        self.assertTrue(clocking.greeting(ClockEvent.Kind.CLOCK_IN, time(13, 0)).startswith("こんにちは。"))
+        self.assertTrue(clocking.greeting(ClockEvent.Kind.CLOCK_IN, time(22, 0)).startswith("こんばんは。"))
+        self.assertEqual(clocking.greeting(ClockEvent.Kind.CLOCK_OUT, time(18, 0)),
+                         "お疲れさまでした。気をつけてお帰りください。")
+
+
 class QrClockingTests(QrTestCase):
     def setUp(self):
         super().setUp()
@@ -87,7 +97,11 @@ class QrClockingTests(QrTestCase):
         # C05 は一度だけ表示し、再読み込みではログイン画面へ戻す。
         result = self.client.get(reverse("qrcards:result"))
         self.assertContains(result, "出勤を記録しました", count=1)
-        self.assertNotContains(result, "佐藤")
+        # 本人確認のため氏名とあいさつを表示する。社員番号・QR の値は表示しない。
+        self.assertContains(result, "佐藤 花<span class=\"qr-result__honorific\">さん</span>", html=False)
+        self.assertContains(result, "本日もよろしくお願いいたします。")
+        self.assertNotContains(result, "10001")
+        self.assertNotContains(result, self.token)
         # 結果の受け渡し用の値（種別|時刻）を共通の通知欄に出さない。JavaScript 有効時は meta refresh を使わない。
         self.assertNotContains(result, "記録しました|")
         self.assertNotContains(result, "flash-messages")

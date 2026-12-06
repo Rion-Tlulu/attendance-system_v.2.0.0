@@ -38,6 +38,20 @@ LOCKED_MESSAGE = (
 KIND_LABELS = {ClockEvent.Kind.CLOCK_IN: "出勤", ClockEvent.Kind.CLOCK_OUT: "退勤"}
 
 
+def greeting(kind, local_time):
+    """C05 に表示するあいさつ（出勤は時間帯で変える。退勤はねぎらい）。"""
+    if kind == ClockEvent.Kind.CLOCK_OUT:
+        return "お疲れさまでした。気をつけてお帰りください。"
+    hour = local_time.hour
+    if 4 <= hour < 11:
+        opening = "おはようございます。"
+    elif 11 <= hour < 17:
+        opening = "こんにちは。"
+    else:
+        opening = "こんばんは。"
+    return f"{opening}本日もよろしくお願いいたします。"
+
+
 def _hash(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
@@ -142,6 +156,8 @@ class ScanOutcome:
     # 打刻しなかった場合に、再読取用の新しい操作 ID（結果が不明なときは発行しない）。
     retry_operation_id: str = ""
     replay: bool = False
+    # C05 で氏名とあいさつを表示するための社員 ID（氏名そのものは受け渡さず、表示時に引く）。
+    employee_id: int | None = None
     extra: dict = field(default_factory=dict)
 
 
@@ -203,6 +219,7 @@ def process_scan(request, *, token, registration, operation_id, qr_value):
             return ScanOutcome(
                 ok=True, message=result.get("message", ""), kind=result.get("kind", ""),
                 kind_label=result.get("kind_label", ""), time_label=result.get("time", ""), replay=True,
+                employee_id=result.get("employee_id"),
             )
         return _reject("この読取操作は使用済みです。もう一度読み取ってください。",
                        count_failure=True, reason_code="used_operation", **common)
@@ -281,12 +298,12 @@ def process_scan(request, *, token, registration, operation_id, qr_value):
             locked_op.card_lookup_hash = value_hash
             locked_op.result = {
                 "ok": True, "kind": result.event.kind, "kind_label": kind_label,
-                "time": local.strftime("%H:%M"), "message": message,
+                "time": local.strftime("%H:%M"), "message": message, "employee_id": employee.pk,
             }
             locked_op.save(update_fields=["status", "processed_at", "card_lookup_hash", "result"])
             outcome = ScanOutcome(
                 ok=True, message=message, kind=result.event.kind, kind_label=kind_label,
-                time_label=local.strftime("%H:%M"),
+                time_label=local.strftime("%H:%M"), employee_id=employee.pk,
             )
             _audit_scan(employee=employee, outcome=outcome, operation=locked_op,
                         registration=registration, reason_code="recorded")

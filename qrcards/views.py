@@ -4,8 +4,10 @@
 """
 
 import uuid
+from datetime import time
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -104,8 +106,10 @@ def submit(request):
     )
     if outcome.ok:
         prefix = "保存済みの" if outcome.replay else ""
+        # 受け渡すのは「種別|時刻|種別コード|社員 ID」だけ（氏名は C05 の表示時に DB から引く）。
         messages.success(
-            request, f"{prefix}{outcome.kind_label}を記録しました|{outcome.time_label}",
+            request,
+            f"{prefix}{outcome.kind_label}を記録しました|{outcome.time_label}|{outcome.kind}|{outcome.employee_id or ''}",
             extra_tags=RESULT_TAG,
         )
         if _is_script(request):
@@ -137,11 +141,25 @@ def result(request):
             found = str(message)
     if found is None:
         return redirect("accounts:login")
-    label, _, time_label = found.partition("|")
+    label, time_label, kind, employee_id = (found.split("|") + ["", "", "", ""])[:4]
+    employee = (
+        get_user_model().objects.filter(pk=employee_id, is_active=True).first()
+        if employee_id.isdigit() else None
+    )
+    greeting_text = ""
+    hour, _, minute = time_label.partition(":")
+    if employee is not None and hour.isdigit() and minute.isdigit():
+        # 時刻の形が想定外（HH:MM 以外）のときは、あいさつを出さずに結果だけを表示する。
+        greeting_text = clocking.greeting(kind, time(int(hour) % 24, int(minute) % 60))
     response = render(request, "qrcards/result.html", {
         "result_label": label, "time_label": time_label,
+        # 本人確認のため氏名とあいさつを表示する（例：山田 太郎さん。おはようございます。…）。
+        "employee_name": employee.display_name if employee else "",
+        "greeting": greeting_text,
+        # 文の途中で改行しないよう、あいさつは文ごとに分けて表示する。
+        "greeting_lines": [f"{part}。" for part in greeting_text.split("。") if part],
         "return_seconds": 10, "login_url": reverse("accounts:login"),
-        # C05 は種別・時刻だけを表示する（結果を受け渡したメッセージを共通の通知欄に重ねて出さない）。
+        # C05 は結果を本文に表示するため、結果を受け渡したメッセージを共通の通知欄に重ねて出さない。
         "suppress_messages": True,
     })
     return _no_store(response)

@@ -383,8 +383,8 @@ def check_accessible_names(page, results, role):
                f"打刻ボタンの読み上げ名に操作名を含む（{'、'.join(texts)}）")
     else:
         expect(page.get_by_role("search", name="勤怠一覧の検索").count() == 1, "A01 の検索フォームに名前がある")
-        if page.viewport_size["width"] < 768:
-            # 10章：スマートフォンでは社員単位のカード（項目名付きの定義リスト）に切り替える。
+        if page.viewport_size["width"] <= 768:
+            # 10章：スマートフォン（幅 768px 以下）では社員単位のカード（項目名付きの定義リスト）に切り替える。
             cards = page.locator(".mobile-cards .record-card")
             expect(cards.count() >= 1 and cards.first.is_visible()
                    and cards.first.locator("dt").count() >= 1,

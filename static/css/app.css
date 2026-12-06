@@ -15,8 +15,8 @@
 
    修正するときの注意
    - 色は第2部の変数（var(--tw-color-green-800) など）で指定する。
-   - 主な画面幅の区切りは 400・600・860・1180px（tw:phone-sm: / tw:phone: / tw:tablet: / tw:laptop:）。
-     860px 以下はメニューが引き出し式、600px 以下は表の多くがカード表示になる。
+   - 主な画面幅の区切りは 400・768・860・1180px（tw:phone-sm: / tw:phone: / tw:tablet: / tw:laptop:）。
+     860px 以下はメニューが引き出し式、768px 以下はスマートフォン扱いで、表の多くがカード表示になる。
    - 画面幅向け（@media）の指定は、同じセレクターの無条件の指定より後に書く。前に書くと打ち消される
      （config/test_static_assets.py が確認する）。
    - 第3部・第4部では !important を使わない。優先させたい場合は、同じクラスを重ねて詳細度を上げる
@@ -1011,6 +1011,8 @@ details.card>summary::-webkit-details-marker {
   display: flex;
   align-items: center;
   font-weight: 700;
+  /* 長い項目名（所定超過参考時間など）が列に収まらないときは、語句の途中でも折り返して値に重ならないようにする */
+  overflow-wrap: anywhere;
 }
 
 .kv-table>dd, .kv-table>.kv__value {
@@ -3623,11 +3625,11 @@ input[type="checkbox"], input[type="radio"] {
 }
 
 /* ==========================================================================
-   スマートフォン（600px 以下）：表を1件ずつのカード・ブロックに切り替える
+   スマートフォン（768px 以下）：表を1件ずつのカード・ブロックに切り替える
    タブレット縦（601〜860px）は、メニューだけ折りたたみ、表はそのまま使う。
    ========================================================================== */
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .mobile-cards {
     display: block;
   }
@@ -3921,7 +3923,7 @@ input[type="checkbox"], input[type="radio"] {
   margin-left: 24px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .kind-tag {
     font-size: 14px;
     white-space: normal;
@@ -3929,7 +3931,7 @@ input[type="checkbox"], input[type="radio"] {
 }
 
 /* 通知一覧：既読・対応状況の列幅をそろえ、区切り線の位置を全件で一致させる（PC 幅） */
-@media (min-width: 601px) {
+@media (min-width: 769px) {
   .notice-list-item__state {
     box-sizing: content-box;
     width: 7.5rem;
@@ -4503,7 +4505,7 @@ input.form-control, .form-select, textarea.form-control {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .stat-cards {
     grid-template-columns: minmax(0,1fr);
   }
@@ -4663,7 +4665,7 @@ input.form-control, .form-select, textarea.form-control {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .review-info {
     grid-template-columns: minmax(0,1fr);
   }
@@ -4842,7 +4844,7 @@ input.form-control, .form-select, textarea.form-control {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .summary-hero__stats, .check-strip {
     grid-template-columns: minmax(0,1fr);
   }
@@ -4940,8 +4942,9 @@ input.form-control, .form-select, textarea.form-control {
   gap: 4px;
 }
 
+/* A03：登録の案内は幅を固定し、残りをすべて社員一覧の表に回す（表が枠からはみ出さないように） */
 .directory-layout {
-  grid-template-columns: minmax(0,2fr) minmax(240px,0.85fr);
+  grid-template-columns: minmax(0,1fr) 260px;
 }
 
 .directory-layout .data-table th, .directory-layout .data-table td {
@@ -4956,6 +4959,38 @@ input.form-control, .form-select, textarea.form-control {
 
 .split-view--wide-list {
   grid-template-columns: minmax(0,1.7fr) minmax(300px,1fr);
+}
+
+/* 幅 1440px 以下の PC（左メニューあり）：社員一覧（A03）・操作履歴（A05）の表が枠からはみ出して途中で切れないよう、文字を少し小さくし、一覧の幅を広げる */
+@media (max-width: 1440px) {
+  .directory-layout .data-table, .a05-table-scroll .data-table {
+    font-size: 15px;
+  }
+
+  .split-view--wide-list {
+    grid-template-columns: minmax(0,2fr) minmax(280px,1fr);
+  }
+}
+
+/* A03：幅 1280px 以下では、社員一覧と登録の案内を縦に並べる */
+@media (max-width: 1280px) {
+  .directory-layout {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+/* 左メニューを常に表示する狭い PC・タブレット横向き（幅 861〜1180px）：左メニューを少し細くして、表に幅を回す */
+@media (min-width: 861px) and (max-width: 1180px) {
+  .app-frame {
+    grid-template-columns: 240px minmax(0,1fr);
+  }
+}
+
+/* 幅 861〜1023px：列の多い表（A01 の勤怠一覧）が枠に収まるよう、状態の印はアイコンを省いて文字だけにする（意味は文字で伝わる） */
+@media (min-width: 861px) and (max-width: 1023px) {
+  .data-table .status-mark i {
+    display: none;
+  }
 }
 
 .data-table tr.is-selected {
@@ -5022,6 +5057,12 @@ input.form-control, .form-select, textarea.form-control {
 
 .a05-table-scroll .cell-clip {
   max-width: 9em;
+}
+
+/* 操作の列は長い名前（例：業務管理者権限の付与）を折り返して、列が広がりすぎないようにする */
+.a05-table-scroll .data-table td.a05-action-cell {
+  min-width: 6em;
+  white-space: normal;
 }
 
 /* ---------- 打刻ホーム（E01） ---------- */
@@ -5160,6 +5201,51 @@ input.form-control, .form-select, textarea.form-control {
   gap: 8px;
 }
 
+/* 前月・年月選択・表示・翌月・当月：折り返さず1行に並べる。入らない分は年月の入力欄を縮める */
+.month-switch {
+  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.month-switch > .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.month-switch__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.month-switch .month-nav__form {
+  flex: 0 1 auto;
+  min-width: 0px;
+}
+
+.month-switch .month-nav__form .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* A05：社員の検索欄は、入力できる幅が取れないときは次の行に送る */
+.a05-search {
+  min-width: 20rem;
+}
+
+/* A04：対象月の欄の中で前月・年月・翌月を1行に並べる */
+.month-switch--inline {
+  margin-bottom: 0px;
+  gap: 6px;
+}
+
+.month-switch--inline .month-input {
+  flex: 0 1 auto;
+}
+
 .month-nav__form .month-input {
   min-width: 0px;
   border-radius: var(--tw-radius-sm);
@@ -5254,7 +5340,7 @@ input.form-control, .form-select, textarea.form-control {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .mini-stats {
     grid-template-columns: minmax(0,1fr);
   }
@@ -5488,7 +5574,7 @@ input.form-control, .form-select, textarea.form-control {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .month-bar-card__form, .month-bar-card__form .filter-bar__field {
     width: 100%;
   }
@@ -5499,7 +5585,7 @@ input.form-control, .form-select, textarea.form-control {
   }
 }
 
-@media (min-width: 601px) {
+@media (min-width: 769px) {
   .month-bar-card__form .month-input {
     width: 170px;
   }
@@ -6359,8 +6445,9 @@ input.form-control, .form-select {
 }
 
 /* A04：左に「確定前の確認」と「CSV出力」、右に日別勤怠一覧 */
+/* A04：右の列（日別勤怠一覧の表）を広めに取り、表が枠からはみ出さないようにする */
 .month-panels {
-  grid-template-columns: minmax(0,1fr) minmax(0,1.15fr);
+  grid-template-columns: minmax(0,1fr) minmax(0,1.4fr);
 }
 
 .month-panels__stack>.card:last-child, .month-panels>#monthly-records {
@@ -6390,7 +6477,8 @@ input.form-control, .form-select {
   }
 }
 
-@media (max-width: 1180px) {
+/* A04：幅 1280px 以下では、日別勤怠一覧を下に回して表を全幅で表示する（表が枠からはみ出さないように） */
+@media (max-width: 1280px) {
   .month-panels {
     grid-template-columns: minmax(0,1fr);
   }
@@ -6482,6 +6570,18 @@ input.form-control, .form-select {
   color: var(--tw-color-muted);
   font-size: 13px;
   line-height: 1.5;
+}
+
+/* A03 の「QR 打刻」列：理由の文は折り返して、列が横に広がり表が枠からはみ出さないようにする */
+.data-table .qr-status__reason {
+  min-width: 9em;
+  white-space: normal;
+}
+
+/* 表の見出し：<wbr> を入れた長い見出し（勤務記録日数など）だけ、その位置で2行に折り返して列を狭くする（語の途中では折り返さない） */
+.data-table thead th:has(wbr) {
+  white-space: normal;
+  word-break: keep-all;
 }
 
 .qr-note {
@@ -7060,6 +7160,32 @@ input.form-control, .form-select {
   font-size: 32px;
 }
 
+/* 打刻した社員の氏名とあいさつ（本人確認と声かけ） */
+.qr-result__name {
+  margin-top: 14px;
+  margin-bottom: 0px;
+  color: var(--tw-color-green-900);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.qr-result__honorific {
+  margin-left: 2px;
+  font-size: 20px;
+}
+
+.qr-result__greeting {
+  margin-top: 4px;
+  margin-bottom: 0px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.qr-result__line {
+  display: inline-block;
+}
+
 .auth-card .qr-result__title {
   justify-content: center;
   margin-top: 12px;
@@ -7080,7 +7206,8 @@ input.form-control, .form-select {
   font-size: 16px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1180px) {
+  /* A08：幅 1180px 以下では、操作ボタンの列を社員証・QR コードの下に回す（ボタンが縦に潰れないように） */
   .qr-manage__body {
     grid-template-columns: minmax(0, 1fr) 168px;
   }
@@ -7092,7 +7219,7 @@ input.form-control, .form-select {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .qr-manage__body {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -7190,6 +7317,10 @@ input.form-control, .form-select {
 .analysis-range__dates {
   font-size: 17px;
   font-weight: 700;
+}
+
+.analysis-range__days {
+  white-space: nowrap;
 }
 
 .analysis-range__ref {
@@ -7420,10 +7551,34 @@ input.form-control, .form-select {
   gap: 8px 16px;
 }
 
-@media (max-width: 600px) {
-  .analysis-period,
+@media (max-width: 768px) {
   .analysis-search {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 期間の選択と「表示」は1行に並べ、任意期間の開始日・終了日は次の行に並べる */
+  .analysis-period {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+
+  .analysis-period > .field:first-of-type {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+
+  .analysis-period > .btn {
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 46px;
+  }
+
+  .analysis-period__custom + .analysis-period__custom {
+    grid-column: 2 / 4;
+  }
+
+  .analysis-range__dates {
+    font-size: 16px;
   }
 }
 
@@ -7464,10 +7619,6 @@ h1, h2, h3, summary {
     grid-template-columns: minmax(0,1fr);
   }
 
-  /* A03：社員一覧と登録の案内を縦に並べる */
-  .directory-layout {
-    grid-template-columns: minmax(0,1fr);
-  }
 }
 
 @media (max-width: 860px) {
@@ -7511,7 +7662,7 @@ h1, h2, h3, summary {
 }
 
 /* A04：ノート PC の幅では、日別勤怠一覧の列を広く取る */
-@media (min-width: 1181px) and (max-width: 1500px) {
+@media (min-width: 1281px) and (max-width: 1600px) {
   .month-panels {
     grid-template-columns: minmax(300px,1fr) minmax(0,2fr);
   }
@@ -7539,7 +7690,7 @@ h1, h2, h3, summary {
 }
 
 /* スマートフォン：本文は 16px のまま、見出しと集計の数値を小さくし、左右の余白を詰める */
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .app-content {
     padding-inline: 12px;
     padding-top: 12px;
@@ -7637,7 +7788,7 @@ h1, h2, h3, summary {
 }
 
 /* タブレットと、メニューを開いた小さめの PC：表の余白をさらに詰める */
-@media (min-width: 601px) and (max-width: 1180px) {
+@media (min-width: 769px) and (max-width: 1180px) {
   .data-table th, .data-table td {
     padding-right: 4px;
     padding-left: 4px;
@@ -7649,6 +7800,14 @@ h1, h2, h3, summary {
   }
 }
 
+/* 幅 861〜1023px（左メニューを表示したまま最も狭くなる幅）：列の多い表が枠に収まるよう、余白をもう一段詰める */
+@media (min-width: 861px) and (max-width: 1023px) {
+  .data-table th, .data-table td {
+    padding-right: 3px;
+    padding-left: 3px;
+  }
+}
+
 /* ノート PC：操作履歴の一覧は、省略して表示する列の幅を狭める（全文は右の詳細で確認できる） */
 @media (min-width: 1181px) and (max-width: 1440px) {
   .a05-table-scroll .cell-clip {
@@ -7656,7 +7815,7 @@ h1, h2, h3, summary {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .data-table th, .data-table td {
     padding-right: 5px;
     padding-left: 5px;
@@ -7828,7 +7987,7 @@ h1, h2, h3, summary {
 
 /* タブレット縦（601〜860px）：システム名をヘッダー1段目の左右中央・上下中央に置く
    （メニューボタンや通知・ログアウトと重ならないよう、両側を同じ幅だけ空ける） */
-@media (min-width: 601px) and (max-width: 860px) {
+@media (min-width: 769px) and (max-width: 860px) {
   .app-topbar:not(.app-topbar--auth) .brand {
     max-width: calc(100% - 280px);
     align-self: center;
@@ -7838,13 +7997,99 @@ h1, h2, h3, summary {
   }
 }
 
+@media (max-width: 1180px) {
+  /* 列の多い表（端末・AI 分析履歴・参照情報）：タブレット・左メニュー表示中の狭い PC（幅 1180px 以下）でも1行を1つのまとまりにする（下のスマートフォン向けの .stack-table と同じ指定） */
+  .stack-table--md, .stack-table--md tbody, .stack-table--md tr {
+    display: block;
+  }
+
+  .stack-table--md thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .stack-table--md tbody tr {
+    padding-block: 8px;
+    border-top-style: solid;
+    border-top-width: 1px;
+    border-top-color: var(--tw-color-line);
+  }
+
+  .stack-table--md tbody tr:first-child {
+    border-top-width: 0px;
+  }
+
+  .data-table.stack-table--md td, .data-table.stack-table--md th {
+    position: relative;
+    display: block;
+    border-top-width: 0px;
+    padding-block: 3px;
+    padding-right: 14px;
+    padding-left: 14px;
+    font-size: 15px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* 列名は左に浮かせ、2行になってもセルの高さが追従するようにする */
+  .data-table.stack-table--md td[data-label] {
+    display: flow-root;
+    padding-left: 116px;
+  }
+
+  .data-table.stack-table--md td[data-label]::before {
+    content: attr(data-label);
+    float: left;
+    width: 94px;
+    margin-left: -102px;
+    color: var(--tw-color-muted);
+    font-size: 13px;
+    line-height: 1.9;
+  }
+
+  .data-table.stack-table--md .stack-table__head {
+    padding-block: 2px 6px;
+    font-size: 16px;
+  }
+
+  .data-table.stack-table--md .stack-table__action {
+    padding-top: 6px;
+  }
+
+  /* 変更前・変更後は3行まで（全文は「詳細」で確認できる） */
+  .data-table.stack-table--md .cell-clip {
+    display: -webkit-box;
+    max-width: none;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+
+  .data-table.stack-table--md tr.is-selected {
+    background-color: #eef4ff;
+    box-shadow: inset 4px 0 0 var(--tw-color-link);
+  }
+
+  .data-table.stack-table--md tr.is-selected td:first-child {
+    box-shadow: none;
+  }
+
+  .data-table.stack-table--md .empty-cell {
+    padding: 24px 14px;
+    text-align: center;
+  }
+}
+
 /* --------------------------------------------------------------------------
    スマートフォン表示の読みやすさ（v2.0.0）
-   - 項目名は標準の太さ・やや小さめの灰色、値は太字にして、強弱を「項目名＜値」の1段階にそろえる
+   - 項目名は標準の太さ・やや小さめの灰色にする。集計の値は太字、カードの値は標準の太さで大きめにして、強弱を「項目名＜値」の1段階にそろえる（太さは 400・700 だけ：09章）
    - 集計（E02・A04）は「項目名…値」の1行にまとめ、縦に長くしない
    - 日別・社員別のカードは、項目を2列に並べる（項目名を上、値を下）
    -------------------------------------------------------------------------- */
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   /* E02 の集計：3つのカードを1枚の一覧にまとめ、1項目1行にする */
   .mini-stats {
     gap: 0px;
@@ -7873,6 +8118,7 @@ h1, h2, h3, summary {
     border-top-color: var(--tw-color-line);
   }
 
+  /* 項目名は標準の太さ（400）、値は太字（700）で少し大きく。読み込む太さは 400・700 だけ（09章） */
   .mini-stats dt, .summary-hero__stats dt {
     font-size: 15px;
     font-weight: 400;
@@ -7880,7 +8126,7 @@ h1, h2, h3, summary {
 
   .mini-stats dd, .mini-stats>div>dd, .summary-hero__stats dd {
     margin: 0px;
-    font-size: 20px;
+    font-size: 18px;
     white-space: nowrap;
   }
 
@@ -7931,8 +8177,14 @@ h1, h2, h3, summary {
     font-weight: 400;
   }
 
+  /* 値は標準の太さ（400）のまま、大きさと濃い色で項目名と区別する（太字が並んで重く見えないように） */
   .record-card__grid dd {
     font-size: 16px;
+    font-weight: 400;
+  }
+
+  .record-card__grid dd.text-danger {
+    font-weight: 700;
   }
 
   /* A01 の社員カード：見出しに氏名と利用状態を置く */
@@ -7990,6 +8242,178 @@ h1, h2, h3, summary {
     justify-content: center;
   }
 
+  /* E02 の月の切り替え：前月・翌月は矢印だけにして（読み上げは「前月」「翌月」のまま）1行に収める */
+  .month-switch {
+    gap: 6px;
+  }
+
+  .month-switch__step {
+    min-width: 40px;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+
+  .month-switch__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .month-switch .month-nav__form {
+    flex: 1 1 auto;
+    gap: 6px;
+  }
+
+  .month-switch .month-nav__form .month-input {
+    width: 100%;
+    min-width: 0px;
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+
+  .month-switch .btn {
+    padding-inline: 10px;
+  }
+
+  /* A04：「対象月 ＜ 年月 ＞」を1行、「対象社員」の選択と「表示」を横に並べる */
+  .month-bar-card__form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 8px;
+  }
+
+  .month-bar-card__form .month-bar-card__month, .month-bar-card__form .errorlist {
+    grid-column: 1 / -1;
+  }
+
+  .month-bar-card__form .month-bar-card__month {
+    flex-wrap: nowrap;
+  }
+
+  .month-switch--inline {
+    flex: 1 1 0%;
+    min-width: 0px;
+  }
+
+  .month-switch--inline .month-input {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+
+  .month-bar-card__submit {
+    min-height: 46px;
+  }
+
+  /* A05 の期間：開始日〜終了日を1行に並べる */
+  .a05-period {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: 6px;
+  }
+
+  .a05-period > label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .a05-period input {
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+
+  .a05-search {
+    min-width: 0px;
+  }
+
+  /* 横に長い表（操作履歴・端末・AI 分析履歴・参照情報・発行履歴・CSV の対象）：
+     横スクロールで右の列が見えなくならないよう、1行を1つのまとまりにして、各値の左に列名を添える */
+  .stack-table, .stack-table tbody, .stack-table tr {
+    display: block;
+  }
+
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .stack-table tbody tr {
+    padding-block: 8px;
+    border-top-style: solid;
+    border-top-width: 1px;
+    border-top-color: var(--tw-color-line);
+  }
+
+  .stack-table tbody tr:first-child {
+    border-top-width: 0px;
+  }
+
+  .data-table.stack-table td, .data-table.stack-table th {
+    position: relative;
+    display: block;
+    border-top-width: 0px;
+    padding-block: 3px;
+    padding-right: 14px;
+    padding-left: 14px;
+    font-size: 15px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* 列名は左に浮かせ、2行になってもセルの高さが追従するようにする */
+  .data-table.stack-table td[data-label] {
+    display: flow-root;
+    padding-left: 116px;
+  }
+
+  .data-table.stack-table td[data-label]::before {
+    content: attr(data-label);
+    float: left;
+    width: 94px;
+    margin-left: -102px;
+    color: var(--tw-color-muted);
+    font-size: 13px;
+    line-height: 1.9;
+  }
+
+  .data-table.stack-table .stack-table__head {
+    padding-block: 2px 6px;
+    font-size: 16px;
+  }
+
+  .data-table.stack-table .stack-table__action {
+    padding-top: 6px;
+  }
+
+  /* 変更前・変更後は3行まで（全文は「詳細」で確認できる） */
+  .data-table.stack-table .cell-clip {
+    display: -webkit-box;
+    max-width: none;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+
+  .data-table.stack-table tr.is-selected {
+    background-color: #eef4ff;
+    box-shadow: inset 4px 0 0 var(--tw-color-link);
+  }
+
+  .data-table.stack-table tr.is-selected td:first-child {
+    box-shadow: none;
+  }
+
+  .data-table.stack-table .empty-cell {
+    padding: 24px 14px;
+    text-align: center;
+  }
+
   /* E04・A11 の集計表：文字を小さくしすぎない */
   .analysis-table {
     font-size: 15px;
@@ -8032,6 +8456,73 @@ h1, h2, h3, summary {
   /* 項目名と値の表は、項目名を左の細い列にして縦に長くしない */
   .kv-table {
     grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
+  }
+
+  /* A01 の社員カード：6項目を3列×2行にして縦に長くしない */
+  .a01-card .record-card__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .a01-card .record-card__grid>div {
+    border-left-style: solid;
+    border-left-width: 1px;
+    border-left-color: var(--tw-color-line);
+    padding-inline: 10px;
+  }
+
+  .a01-card .record-card__grid>div:nth-child(3n+1) {
+    border-left-width: 0px;
+  }
+}
+
+@media (max-width: 360px) {
+  /* A04・A11 のグラフの数値表：左右の余白を詰めて、枠の中に収める */
+  .f11-chart__table th, .f11-chart__table td {
+    padding-inline: 12px;
+  }
+
+  /* C05：「退勤を記録しました」などを1行に収め、あいさつ・案内も読みやすい大きさにする */
+  .auth-card .qr-result__title {
+    font-size: 24px;
+  }
+
+  .qr-result__greeting {
+    font-size: 16px;
+  }
+
+  .qr-result__return {
+    font-size: 14px;
+  }
+
+  /* E02・A04 の見出し横のボタン：カードの外にはみ出さないよう文字と余白を詰める */
+  .card-head__links {
+    gap: 6px;
+  }
+
+  .card-head__links .btn {
+    min-width: 0px;
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+
+  /* 月の切り替え：狭い画面でも年月が読めるよう、すき間とボタンの余白を詰める */
+  .month-switch, .month-switch .month-nav__form {
+    gap: 4px;
+  }
+
+  .month-switch__step {
+    min-width: 34px;
+    padding-inline: 6px;
+  }
+
+  .month-switch .btn {
+    padding-inline: 7px;
+  }
+
+  .month-switch .month-nav__form .month-input, .month-switch--inline .month-input {
+    padding-inline: 5px;
+    font-size: 14px;
   }
 }
 
@@ -8737,7 +9228,7 @@ h1, h2, h3, summary {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .tw\:phone\:hidden {
     display: none;
   }

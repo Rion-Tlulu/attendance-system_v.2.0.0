@@ -36,19 +36,19 @@
 
     <section class="card" aria-label="AI 分析の実行履歴">
         <div class="table-responsive table-wrap" role="region" aria-label="AI 分析の実行履歴の一覧表" tabindex="0">
-            <table class="table data-table">
+            <table class="table data-table stack-table stack-table--md">
                 <thead><tr><th scope="col">実行日時</th><th scope="col">対象社員</th><th scope="col">分析期間</th><th scope="col">実行者</th><th scope="col">結果</th><th scope="col">モデル</th><th scope="col">参照版</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
                 <tbody>
                     {% for row in rows %}{% with run=row.run %}
                     <tr>
-                        <td>{{ run.accepted_at|date:"Y/m/d H:i" }}</td>
-                        <td>{{ run.employee.display_name }}</td>
-                        <td>{{ run.period_start|date:"Y/m/d" }}〜{{ run.period_end|date:"m/d" }}</td>
-                        <td>{{ run.actor.display_name }}</td>
-                        <td><span class="ai-state ai-state--{{ run.status }}">{{ run.get_status_display }}</span></td>
-                        <td>{{ run.model_name }}</td>
-                        <td>{{ run.get_audience_display }}{% if row.past %}<span class="analysis-table__sub">（過去の結果）</span>{% endif %}</td>
-                        <td>{% if row.visible %}<a class="text-link" href="{% url 'management:analysis_detail' run.employee_id %}?period=custom&start={{ run.period_start|date:'Y-m-d' }}&end={{ run.period_end|date:'Y-m-d' }}">分析詳細へ</a>{% else %}—{% endif %}</td>
+                        <td data-label="実行日時">{{ run.accepted_at|date:"Y/m/d H:i" }}</td>
+                        <td data-label="対象社員">{{ run.employee.display_name }}</td>
+                        <td data-label="分析期間">{{ run.period_start|date:"Y/m/d" }}〜{{ run.period_end|date:"m/d" }}</td>
+                        <td data-label="実行者">{{ run.actor.display_name }}</td>
+                        <td data-label="結果"><span class="ai-state ai-state--{{ run.status }}">{{ run.get_status_display }}</span></td>
+                        <td data-label="モデル">{{ run.model_name }}</td>
+                        <td data-label="参照版">{{ run.get_audience_display }}{% if row.past %}<span class="analysis-table__sub">（過去の結果）</span>{% endif %}</td>
+                        <td class="stack-table__action">{% if row.visible %}<a class="text-link" href="{% url 'management:analysis_detail' run.employee_id %}?period=custom&start={{ run.period_start|date:'Y-m-d' }}&end={{ run.period_end|date:'Y-m-d' }}">分析詳細へ</a>{% else %}—{% endif %}</td>
                     </tr>
                     {% if row.visible and run.status == "succeeded" and run.result %}
                     <tr class="analysis-history__result"><td colspan="8"><details><summary>要約を表示</summary><dl class="kv-table">{% for key, label in ai_fields %}<dt>{{ label }}</dt><dd>{% for name, value in run.result.items %}{% if name == key %}{{ value }}{% endif %}{% endfor %}</dd>{% endfor %}</dl></details></td></tr>

@@ -17,11 +17,11 @@
             <div><span class="stat-label">未確定</span><span class="stat-value{% if summary.unfinalized_count %} text-danger fw-bold{% endif %}">{{ summary.unfinalized_count }}<small>人</small></span></div>
         </div>
         <div class="table-responsive table-wrap" role="region" aria-label="CSVの対象社員" tabindex="0">
-            <table class="table table-hover data-table">
+            <table class="table table-hover data-table stack-table">
                 <thead><tr><th scope="col">社員番号</th><th scope="col">氏名</th><th scope="col">部署</th><th scope="col">出力の可否</th></tr></thead>
                 <tbody>
                     {% for row in summary.roster %}
-                    <tr><td>{{ row.employee_number }}</td><td>{{ row.name }}</td><td>{{ row.department|default:"部署未設定" }}</td><td>{{ row.issue|default:"出力可" }}</td></tr>
+                    <tr><td data-label="社員番号">{{ row.employee_number }}</td><td data-label="氏名">{{ row.name }}</td><td data-label="部署">{{ row.department|default:"部署未設定" }}</td><td data-label="出力の可否">{{ row.issue|default:"出力可" }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

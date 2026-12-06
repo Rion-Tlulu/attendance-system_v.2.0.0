@@ -15,9 +15,14 @@
     {# 対象月・対象社員・前月／翌月・確定状態を1本のバーにまとめる #}
     <div class="card month-bar-card">
         <form method="get" class="month-bar-card__form" aria-label="対象社員・対象月の切替">
-            <div class="filter-bar__field">
+            <div class="filter-bar__field month-bar-card__month">
                 <label for="{{ selector_form.month.id_for_label }}">対象月</label>
-                {{ selector_form.month }}
+                {# 前月・年月・翌月は折り返さず1行に並べる（スマホでは矢印だけにする） #}
+                <div class="month-switch month-switch--inline">
+                    {% if previous_month %}<a class="btn btn-sm btn-outline-secondary month-switch__step" href="{% url 'management:employee_month' employee.pk previous_month.year previous_month.month %}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span class="month-switch__text">前月</span></a>{% endif %}
+                    {{ selector_form.month }}
+                    {% if next_month %}<a class="btn btn-sm btn-outline-secondary month-switch__step" href="{% url 'management:employee_month' employee.pk next_month.year next_month.month %}"><span class="month-switch__text">翌月</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
+                </div>
             </div>
             <div class="filter-bar__field">
                 <label for="month-employee">対象社員</label>
@@ -25,13 +30,9 @@
                     {% for item in month_employees %}<option value="{{ item.pk }}" {% if item.pk == employee.pk %}selected{% endif %}>{{ item.employee_number }} {{ item.display_name }}{% if item.department %}（{{ item.department }}）{% endif %}{% if not item.is_active %}・停止中{% endif %}</option>{% endfor %}
                 </select>
             </div>
-            <button type="submit" class="btn btn-sm btn-outline-secondary">表示</button>
+            <button type="submit" class="btn btn-sm btn-outline-secondary month-bar-card__submit">表示</button>
             {{ selector_form.month.errors }}
         </form>
-        <nav class="tw:flex tw:gap-2.5" aria-label="表示する月の切替">
-            {% if previous_month %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'management:employee_month' employee.pk previous_month.year previous_month.month %}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 前月</a>{% endif %}
-            {% if next_month %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'management:employee_month' employee.pk next_month.year next_month.month %}">翌月 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
-        </nav>
         <p class="month-bar-card__state">確定状態：{% if report.is_finalized %}<span class="badge text-bg-primary"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>確定済み</span>{% else %}<span class="badge badge-outline"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>未確定</span>{% endif %}</p>
     </div>
 
@@ -140,7 +141,7 @@
             <table class="table table-hover data-table data-table--center">
                 <thead>
                     <tr>
-                        <th scope="col">日付</th><th scope="col">出勤</th><th scope="col">退勤</th><th scope="col">休憩</th><th scope="col">実働</th><th scope="col">打刻方法</th><th scope="col">記録状態</th><th scope="col">申請状態</th>
+                        <th scope="col">日付</th><th scope="col">出勤</th><th scope="col">退勤</th><th scope="col">休憩</th><th scope="col">実働</th><th scope="col">打刻<wbr>方法</th><th scope="col">記録<wbr>状態</th><th scope="col">申請<wbr>状態</th>
                         {% if not employee.is_active %}<th scope="col">訂正</th>{% endif %}
                     </tr>
                 </thead>

@@ -27,7 +27,7 @@ class InitialSetupProcedureTests(TestCase):
         """手順1：README.md「初期セットアップ」に記載した shell のコードと同じ内容。"""
         Employee = get_user_model()
         setup = Employee.objects.create_user(
-            employee_number="setup01",
+            employee_number="00001",
             password="Setup_2026!abcd",
             last_name="初期設定用",
             first_name="管理者",
@@ -65,7 +65,7 @@ class InitialSetupProcedureTests(TestCase):
 
         # 手順2：ログインして A07 で最初の部署を登録する
         response = self.client.post(reverse("accounts:login"), {
-            "username": "setup01", "password": "Setup_2026!abcd",
+            "username": "00001", "password": "Setup_2026!abcd",
         })
         self.assertRedirects(response, reverse("attendance:home"), fetch_redirect_response=False)
         response = self.client.post(reverse("management:department_create"), {

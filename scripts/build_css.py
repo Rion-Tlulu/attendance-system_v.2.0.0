@@ -40,7 +40,7 @@ BINARIES = {
 VARIANTS = """
 @custom-variant laptop (@media (max-width: 1180px));
 @custom-variant tablet (@media (max-width: 860px));
-@custom-variant phone (@media (max-width: 600px));
+@custom-variant phone (@media (max-width: 768px));
 @custom-variant phone-sm (@media (max-width: 400px));
 """
 

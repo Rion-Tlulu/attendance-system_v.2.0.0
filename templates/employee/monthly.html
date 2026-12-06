@@ -9,15 +9,16 @@
 
     <div class="e02-top">
         <div class="e02-top__main">
-            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mb-2.5">
-                {% if report and previous_month_query %}<a class="btn btn-md btn-outline-secondary" href="{% url 'attendance:monthly' %}?month={{ previous_month_query }}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 前月</a>{% endif %}
+            {# 前月・年月選択・表示・翌月・当月は折り返さず1行に並べる（スマートフォンでは前月・翌月を矢印だけにする） #}
+            <div class="month-switch">
+                {% if report and previous_month_query %}<a class="btn btn-md btn-outline-secondary month-switch__step" href="{% url 'attendance:monthly' %}?month={{ previous_month_query }}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span class="month-switch__text">前月</span></a>{% endif %}
                 <form method="get" action="{% url 'attendance:monthly' %}" class="month-nav__form" aria-label="表示する月">
                     <label for="{{ form.month.id_for_label }}" class="visually-hidden">対象月</label>
                     {{ form.month }}
                     <button type="submit" class="btn btn-sm btn-outline-secondary">表示</button>
                 </form>
-                {% if report and next_month_query %}<a class="btn btn-md btn-outline-secondary" href="{% url 'attendance:monthly' %}?month={{ next_month_query }}">翌月 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
-                {% if report and not is_current_month %}<a class="btn btn-md btn-outline-secondary" href="{% url 'attendance:monthly' %}?month={{ current_month_query }}">当月</a>{% endif %}
+                {% if report and next_month_query %}<a class="btn btn-md btn-outline-secondary month-switch__step" href="{% url 'attendance:monthly' %}?month={{ next_month_query }}"><span class="month-switch__text">翌月</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
+                {% if report and not is_current_month %}<a class="btn btn-md btn-outline-secondary month-switch__today" href="{% url 'attendance:monthly' %}?month={{ current_month_query }}">当月</a>{% endif %}
             </div>
             {% if form.month.errors or form.non_field_errors %}
             <div class="field-error" role="alert">{{ form.month.errors }}{{ form.non_field_errors }}</div>

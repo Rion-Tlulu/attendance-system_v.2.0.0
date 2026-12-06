@@ -43,7 +43,7 @@
 
     <section class="card" aria-label="登録済みの端末">
         <div class="table-responsive table-wrap" role="region" aria-label="登録済みの端末の一覧表" tabindex="0">
-            <table class="table data-table">
+            <table class="table data-table stack-table stack-table--md">
                 <thead><tr>
                     <th scope="col">端末名</th><th scope="col">区分</th><th scope="col">割当社員</th><th scope="col">登録日時</th>
                     <th scope="col">状態</th><th scope="col">最終通信</th><th scope="col">失効理由</th>
@@ -52,15 +52,15 @@
                 <tbody>
                     {% for device in devices %}
                     <tr>
-                        <th scope="row">{{ device.name }}</th>
-                        <td>{{ device.get_kind_display }}</td>
-                        <td>{% if device.assigned_employee %}{{ device.assigned_employee.display_name }}（{{ device.assigned_employee.employee_number }}）{% else %}―{% endif %}</td>
-                        <td>{{ device.registered_at|date:"Y/m/d H:i" }}</td>
-                        <td><span class="device-status device-status--{{ device.status }}">{{ device.get_status_display }}</span></td>
-                        <td>{{ device.last_seen_at|date:"Y/m/d H:i"|default:"―" }}</td>
-                        <td>{{ device.disabled_reason|default:"―" }}</td>
+                        <th scope="row" class="stack-table__head">{{ device.name }}</th>
+                        <td data-label="区分">{{ device.get_kind_display }}</td>
+                        <td data-label="割当社員">{% if device.assigned_employee %}{{ device.assigned_employee.display_name }}（{{ device.assigned_employee.employee_number }}）{% else %}―{% endif %}</td>
+                        <td data-label="登録日時">{{ device.registered_at|date:"Y/m/d H:i" }}</td>
+                        <td data-label="状態"><span class="device-status device-status--{{ device.status }}">{{ device.get_status_display }}</span></td>
+                        <td data-label="最終通信">{{ device.last_seen_at|date:"Y/m/d H:i"|default:"―" }}</td>
+                        <td data-label="失効理由">{{ device.disabled_reason|default:"―" }}</td>
                         {% if is_operations %}
-                        <td>
+                        <td class="stack-table__action">
                             {% if device.status != "disabled" %}
                             <details class="device-actions">
                                 <summary class="btn btn-sm btn-outline-secondary">操作</summary>

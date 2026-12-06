@@ -1,5 +1,9 @@
 
+import re
+
 from django import forms
+from django.contrib.auth.signals import user_login_failed
+from django.core.validators import RegexValidator
 from django.contrib.auth.forms import (
     AuthenticationForm,
     PasswordChangeForm,
@@ -16,15 +20,22 @@ class EmployeeAuthenticationForm(AuthenticationForm):
         "inactive": LOGIN_ERROR_MESSAGE,
     }
 
+    # 社員番号は半角数字だけを受け付ける（画面では数字キーボードを出し、数字以外は入力時に取り除く。login.js）。
+    EMPLOYEE_NUMBER_FORMAT_MESSAGE = "半角数字で入力してください。"
+    EMPLOYEE_NUMBER_PATTERN = re.compile(r"\A[0-9]+\Z")
+
     username = forms.CharField(
         label="社員番号",
         max_length=20,
+        validators=[RegexValidator(EMPLOYEE_NUMBER_PATTERN, EMPLOYEE_NUMBER_FORMAT_MESSAGE)],
         widget=forms.TextInput(
             attrs={
                 # 保存と入力はアプリで行う（accounts/saved_login.py）。
                 # ブラウザーの自動入力は使わない指定（従わないブラウザーもある）。
                 "autocomplete": "off",
-                "inputmode": "text",
+                "inputmode": "numeric",
+                "pattern": "[0-9]*",
+                "data-digits-only": "",
                 "aria-describedby": "username-help",
                 "autofocus": True,
             }
@@ -54,6 +65,16 @@ class EmployeeAuthenticationForm(AuthenticationForm):
             }
         ),
     )
+
+
+    def clean(self):
+        # 半角数字以外の社員番号は認証せずに断るが、これまでどおり認証失敗として
+        # 監査履歴と django-axes の試行回数に残す（値は「（未登録の入力）」に置き換えて記録される）。
+        entered = (self.data.get(self.add_prefix("username")) or "").strip()
+        if entered and "username" in self.errors and not self.EMPLOYEE_NUMBER_PATTERN.fullmatch(entered):
+            user_login_failed.send(sender=__name__, credentials={"username": entered}, request=self.request)
+            return self.cleaned_data
+        return super().clean()
 
 
 class EmployeePasswordChangeForm(PasswordChangeForm):
