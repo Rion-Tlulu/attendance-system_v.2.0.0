@@ -46,7 +46,10 @@
     <section class="card" aria-labelledby="e02-records-title">
         <header class="card-head">
             <h2 class="card-title" id="e02-records-title"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>日別勤怠一覧</h2>
-            <a class="btn btn-md btn-outline-secondary" href="#e02-chart" data-open-details><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> グラフを表示</a>
+            <div class="card-head__links">
+                <a class="btn btn-md btn-outline-secondary" href="#e02-chart" data-open-details><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> グラフを表示</a>
+                {% if analysis_url %}<a class="btn btn-md btn-outline-secondary" href="{{ analysis_url }}"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> 自分の勤怠分析</a>{% endif %}
+            </div>
         </header>
 
         <div id="employee-month-records" aria-label="日別の勤務記録">
@@ -93,20 +96,19 @@
             <div class="mobile-cards e02-mobile-list">
                 {% for row in rows %}
                 <article class="record-card" data-day-anchor="{{ row.day|date:'Y-m-d' }}">
-                    <h3 class="record-card__head"><a href="{% url 'attendance:daily' row.day.year row.day.month row.day.day %}" aria-label="{{ row.day_label }}の日別詳細">{{ row.day|date:"n/j" }}（{{ row.day|date:"D" }}） <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></h3>
+                    <h3 class="record-card__head"><a href="{% url 'attendance:daily' row.day.year row.day.month row.day.day %}" aria-label="{{ row.day_label }}の日別詳細">{{ row.day|date:"n/j" }}（{{ row.day|date:"D" }}） <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% if row.record_key == "no_record" or row.record_key == "out_of_employment" %}<span class="badge badge-sm bg-secondary-subtle text-secondary-emphasis">{{ row.record_label }}</span>{% endif %}</h3>
+                    {% if row.record_key == "no_record" or row.record_key == "out_of_employment" %}
+                    {% if row.correction_id %}<dl class="record-card__grid"><div><dt>申請</dt><dd>{{ row.correction_label }}</dd></div></dl>{% endif %}
+                    {% else %}
                     <dl class="record-card__grid">
-                        {% if row.record_key == "no_record" or row.record_key == "out_of_employment" %}
-                        <div><dt>記録</dt><dd>{{ row.record_label }}</dd></div>
-                        <div><dt>申請</dt><dd>{{ row.correction_label|default:"なし" }}</dd></div>
-                        {% else %}
                         <div><dt>出勤</dt><dd>{{ row.clock_in }}</dd></div>
                         <div><dt>退勤</dt><dd>{{ row.clock_out }}</dd></div>
                         <div><dt>休憩</dt><dd>{{ row.break_display }}</dd></div>
                         <div><dt>実働</dt><dd>{{ row.work_display }}</dd></div>
                         <div><dt>記録</dt><dd>{% if row.record_key == "incomplete" %}未完了{% else %}完了{% endif %}</dd></div>
                         <div><dt>申請</dt><dd>{{ row.correction_label|default:"なし" }}</dd></div>
-                        {% endif %}
                     </dl>
+                    {% endif %}
                 </article>
                 {% empty %}
                 <p>対象の勤務記録がありません。</p>

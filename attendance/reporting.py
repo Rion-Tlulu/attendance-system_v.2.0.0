@@ -162,7 +162,27 @@ def get_work_queryset(employee):
             queryset=CorrectionRequest.objects.order_by("-created_at", "-pk"),
             to_attr="report_corrections",
         ),
+        # 打刻方法（通常／QR）の表示用。出勤・退勤の原打刻だけを読む（22章 F14-05）。
+        Prefetch(
+            "clock_events",
+            queryset=ClockEvent.objects.filter(
+                kind__in=[ClockEvent.Kind.CLOCK_IN, ClockEvent.Kind.CLOCK_OUT],
+            ).only("pk", "work_session_id", "kind", "method").order_by("recorded_at", "pk"),
+            to_attr="report_clock_events",
+        ),
     )
+
+
+def clock_method_label(events):
+    """出勤・退勤の原打刻の打刻方法（通常／QR／通常・QR）。原打刻がなければ「—」。"""
+
+    methods = {event.method for event in events or []}
+    if not methods:
+        return "—"
+    labels = [
+        label for value, label in ClockEvent.Method.choices if value in methods
+    ]
+    return "・".join(labels)
 
 
 # ----------------------------------------
@@ -196,6 +216,9 @@ class DailyRow:
 
     # 最新の修正申請（A04 から申請の詳細と差戻し理由を開くため）
     correction_id: int | None = None
+
+    # 打刻方法（22章 F14-05。A01・A04 の明細で通常と QR を区別する）
+    method_label: str = "—"
 
 
 OUT_OF_EMPLOYMENT_KEY = "out_of_employment"
@@ -285,6 +308,7 @@ def build_daily_row(day, session, is_finalized=False, corrections=None):
         closing_label=("確定済み" if is_finalized else "未確定"),
         has_pending=has_pending,
         correction_id=latest.pk if latest else None,
+        method_label=clock_method_label(getattr(session, "report_clock_events", None)),
     )
 
 

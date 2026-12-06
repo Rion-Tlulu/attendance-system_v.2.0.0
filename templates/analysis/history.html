@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}AI 分析履歴 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div><h1><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> AI 分析履歴</h1></div>
+        {% if not production %}<span class="env-badge env-badge--verify">検証環境・架空データ</span>{% endif %}
+    </header>
+
+    {% if production %}
+    <section class="card analysis-disabled" aria-label="AI 分析履歴の状態">
+        <p><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> 本番環境では AI 分析履歴を利用できません。勤怠の集計と定型要約は「AI 勤怠分析一覧」から確認できます。</p>
+        <a class="text-link" href="{% url 'management:analysis_list' %}">AI 勤怠分析一覧へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+    </section>
+    {% else %}
+    <section class="card search-card" aria-label="履歴の絞り込み">
+        <form method="get" class="search-grid" role="search" aria-label="AI 分析履歴を絞り込む">
+            <div class="field">
+                <label for="a12-employee">対象社員</label>
+                <select class="form-select" id="a12-employee" name="employee">
+                    <option value="">すべて</option>
+                    {% for item in employees %}<option value="{{ item.pk }}" {% if employee_id == item.pk|stringformat:"d" %}selected{% endif %}>{{ item.display_name }}（{{ item.employee_number }}）</option>{% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="a12-status">結果</label>
+                <select class="form-select" id="a12-status" name="status">
+                    <option value="">すべて</option>
+                    {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索</button>
+        </form>
+    </section>
+
+    <section class="card" aria-label="AI 分析の実行履歴">
+        <div class="table-responsive table-wrap" role="region" aria-label="AI 分析の実行履歴の一覧表" tabindex="0">
+            <table class="table data-table">
+                <thead><tr><th scope="col">実行日時</th><th scope="col">対象社員</th><th scope="col">分析期間</th><th scope="col">実行者</th><th scope="col">結果</th><th scope="col">モデル</th><th scope="col">参照版</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
+                <tbody>
+                    {% for row in rows %}{% with run=row.run %}
+                    <tr>
+                        <td>{{ run.accepted_at|date:"Y/m/d H:i" }}</td>
+                        <td>{{ run.employee.display_name }}</td>
+                        <td>{{ run.period_start|date:"Y/m/d" }}〜{{ run.period_end|date:"m/d" }}</td>
+                        <td>{{ run.actor.display_name }}</td>
+                        <td><span class="ai-state ai-state--{{ run.status }}">{{ run.get_status_display }}</span></td>
+                        <td>{{ run.model_name }}</td>
+                        <td>{{ run.get_audience_display }}{% if row.past %}<span class="analysis-table__sub">（過去の結果）</span>{% endif %}</td>
+                        <td>{% if row.visible %}<a class="text-link" href="{% url 'management:analysis_detail' run.employee_id %}?period=custom&start={{ run.period_start|date:'Y-m-d' }}&end={{ run.period_end|date:'Y-m-d' }}">分析詳細へ</a>{% else %}—{% endif %}</td>
+                    </tr>
+                    {% if row.visible and run.status == "succeeded" and run.result %}
+                    <tr class="analysis-history__result"><td colspan="8"><details><summary>要約を表示</summary><dl class="kv-table">{% for key, label in ai_fields %}<dt>{{ label }}</dt><dd>{% for name, value in run.result.items %}{% if name == key %}{{ value }}{% endif %}{% endfor %}</dd>{% endfor %}</dl></details></td></tr>
+                    {% endif %}
+                    {% endwith %}{% empty %}
+                    <tr><td colspan="8" class="empty-cell">AI 分析の履歴はありません。</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="qr-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 過去の参照版で生成された結果には「過去の結果」と表示します。生成結果の本文は {{ retention_days }} 日後に削除します。API キーや送受信の本文は記録しません。</p>
+        {% if page.has_other_pages %}
+        <nav class="pagination" aria-label="ページ">
+            {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?employee={{ employee_id }}&status={{ status }}&page={{ page.previous_page_number }}">前へ</a>{% endif %}
+            <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?employee={{ employee_id }}&status={{ status }}&page={{ page.next_page_number }}">次へ</a>{% endif %}
+        </nav>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

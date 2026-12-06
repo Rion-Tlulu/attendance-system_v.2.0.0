@@ -21,7 +21,7 @@ MANAGEMENT_MENU = [
         ("社員管理", "management:employees", {
             "management:employees", "management:employee_create", "management:employee_edit",
             "management:employment_edit", "management:employee_password_reset",
-            "management:employee_status",
+            "management:employee_status", "management:qr_card", "management:qr_card_print",
         }, "fa-regular fa-user"),
         ("部署登録", "management:department_list", {
             "management:department_list", "management:department_create",
@@ -31,9 +31,21 @@ MANAGEMENT_MENU = [
     ]),
     ("運用メニュー", "fa-solid fa-clock-rotate-left", [
         ("操作履歴", "management:audit_history", {"management:audit_history", "management:audit_detail"}, "fa-regular fa-file-lines"),
+        ("端末管理", "management:device_list", {
+            "management:device_list", "management:device_register",
+            "management:device_reassign",
+        }, "fa-solid fa-desktop"),
         ("アカウントと使い方", "management:account", {
             "management:account", "management:guide", "management:password_change",
         }, "fa-regular fa-circle-question"),
+    ]),
+    # 23章：AI 分析アイコン（fa-solid fa-magnifying-glass-chart）と文字ラベルを併用する。
+    ("AI 勤怠分析", "fa-solid fa-magnifying-glass-chart", [
+        ("AI 勤怠分析一覧", "management:analysis_list", {
+            "management:analysis_list", "management:analysis_detail", "management:analysis_references",
+        }, "fa-solid fa-magnifying-glass-chart"),
+        ("AI 分析履歴", "management:analysis_history", {"management:analysis_history"}, "fa-solid fa-clock-rotate-left"),
+        ("AI 機能設定", "management:analysis_settings", {"management:analysis_settings"}, "fa-solid fa-sliders"),
     ]),
 ]
 
@@ -43,6 +55,7 @@ EMPLOYEE_MENU = [
     ]),
     ("勤怠メニュー", "fa-regular fa-calendar-days", [
         ("自分の勤怠", "attendance:monthly", {"attendance:monthly", "attendance:daily", "corrections:*"}, "fa-regular fa-file-lines"),
+        ("自分の勤怠分析", "attendance:analysis", {"attendance:analysis"}, "fa-solid fa-magnifying-glass-chart"),
     ]),
     ("アカウントメニュー", "fa-solid fa-gear", [
         ("アカウントと使い方", "accounts:overview", {"accounts:*"}, "fa-regular fa-circle-question"),

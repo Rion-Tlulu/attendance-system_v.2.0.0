@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}AI 機能設定 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div><h1><i class="fa-solid fa-sliders" aria-hidden="true"></i> AI 機能設定</h1></div>
+        {% if production %}<span class="env-badge">本番環境</span>{% elif config.env_allows %}<span class="env-badge env-badge--verify">検証環境・架空データ</span>{% else %}<span class="env-badge">開発環境</span>{% endif %}
+    </header>
+
+    {% if production or not config.env_allows %}
+    <section class="card analysis-disabled" aria-labelledby="gemini-off-title">
+        <div class="analysis-disabled__head">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+            <div>
+                <h2 id="gemini-off-title">Gemini 無効</h2>
+                <p>勤怠集計と定型要約は Django で処理します。Gemini への外部送信は無効です。</p>
+            </div>
+        </div>
+        <dl class="kv-table">
+            <dt>社員別勤怠分析</dt><dd>利用可能</dd>
+            <dt>Gemini 接続テスト</dt><dd>利用不可</dd>
+            {% if not production %}<dt>無効の理由</dt><dd>{% for reason in config.reasons %}<p>{{ reason }}</p>{% endfor %}</dd>{% endif %}
+        </dl>
+        <a class="text-link" href="{% url 'management:analysis_list' %}">AI 勤怠分析一覧へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+    </section>
+    {% else %}
+    <div class="analysis-settings-grid">
+        <section class="card" aria-labelledby="gemini-state-title">
+            <h2 class="section-bar" id="gemini-state-title"><span>Gemini 接続状態</span></h2>
+            <dl class="kv-table">
+                <dt>状態</dt><dd>{% if config.enabled %}<span class="ai-state ai-state--succeeded">有効</span>{% else %}<span class="ai-state ai-state--failed">無効</span>{% endif %}</dd>
+                <dt>接続状態</dt><dd>{% if config.stored.last_test_ok is None %}未確認{% elif config.stored.last_test_ok %}正常（{{ config.stored.last_test_at|date:"Y/m/d H:i" }}）{% else %}失敗（{{ config.stored.last_test_at|date:"Y/m/d H:i" }}）{% endif %}</dd>
+                <dt>モデル</dt><dd>{{ config.model }}</dd>
+                <dt>直近エラー</dt><dd>{% if config.stored.last_error %}{{ config.stored.last_error }}（{{ config.stored.last_error_at|date:"Y/m/d H:i" }}）{% else %}なし{% endif %}</dd>
+            </dl>
+            {% if config.reasons %}<div class="alert alert-warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><div>{% for reason in config.reasons %}<p>{{ reason }}</p>{% endfor %}</div></div>{% endif %}
+        </section>
+        <section class="card" aria-labelledby="quota-title">
+            <h2 class="section-bar" id="quota-title"><span>日次利用枠</span></h2>
+            <p class="quota-count"><strong>{{ usage.sent }}</strong> / {{ config.daily_limit }} 回</p>
+            <progress class="quota-bar" max="{{ config.daily_limit|default:1 }}" value="{{ usage.sent }}">{{ usage.sent }} / {{ config.daily_limit }}</progress>
+            <p class="qr-note">送信有無が不明 {{ usage.unknown }} 件・処理中 {{ usage.reserved }} 件も上限の判定に含めます。米国太平洋時間の午前 0 時に更新します。</p>
+        </section>
+    </div>
+
+    <section class="card" aria-labelledby="ai-change-title">
+        <h2 class="section-bar" id="ai-change-title"><span>設定の変更・接続テスト</span></h2>
+        <p class="qr-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 操作には運用権限と再認証が必要です。接続テストは固定文だけを送信し、利用枠に計上されます。</p>
+        {% if operations %}
+        <form method="post" class="qr-form" autocomplete="off">
+            {% csrf_token %}
+            <label class="form-check qr-form__wide"><input class="form-check-input" type="checkbox" name="enabled" {% if config.stored.enabled %}checked{% endif %}> AI 分析を使う（環境変数で許可されている範囲内）</label>
+            <div class="field">
+                <label for="ai-model">モデル</label>
+                <select class="form-select" id="ai-model" name="model_name">{% for model in allowed_models %}<option value="{{ model }}" {% if config.model == model %}selected{% endif %}>{{ model }}</option>{% endfor %}</select>
+            </div>
+            <div class="field"><label for="ai-limit">日次上限（1〜{{ config.env_limit }} 回）</label><input class="form-control" id="ai-limit" name="daily_limit" type="number" min="1" max="{{ config.env_limit }}" value="{{ config.stored.daily_limit|default:config.env_limit }}"></div>
+            <div class="field"><label for="ai-reason">理由</label><input class="form-control" id="ai-reason" name="reason" maxlength="500" required></div>
+            <div class="field"><label for="ai-password">あなたのパスワード（再認証）</label><input class="form-control" id="ai-password" name="password" type="password" required autocomplete="current-password"></div>
+            <div class="btn-row qr-form__wide">
+                <button type="submit" class="btn btn-outline-primary btn-md" name="action" value="test"><i class="fa-solid fa-plug" aria-hidden="true"></i> 接続テスト</button>
+                <button type="submit" class="btn btn-primary btn-md" name="action" value="save">設定を変更</button>
+            </div>
+        </form>
+        {% else %}
+        <p class="qr-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> 設定の変更・接続テストは運用担当だけが行えます。</p>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

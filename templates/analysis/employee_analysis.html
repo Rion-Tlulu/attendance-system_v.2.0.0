@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}自分の勤怠分析 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div>
+            <nav class="breadcrumb" aria-label="現在地"><a href="{% url 'attendance:monthly' %}">自分の勤怠</a><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span aria-current="page">自分の勤怠分析</span></nav>
+            <h1><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> 自分の勤怠分析</h1>
+            <p class="page-lead">自分の勤怠を期間を指定して確認できます。</p>
+        </div>
+        {% if verification and ai_config.env_allows %}<span class="env-badge env-badge--verify">検証環境・架空データ</span>{% endif %}
+    </header>
+
+    <section class="card search-card" aria-label="対象期間">
+        {% include "analysis/_period_form.html" %}
+    </section>
+
+    <div class="analysis-grid">
+        {% include "analysis/_metrics.html" with note="集計は本人の勤怠記録に基づきます。確定済みの月は確定版、未確定の月は現在の記録を使います。" %}
+        <div class="analysis-grid__side">
+            {% url 'attendance:monthly' as monthly_url %}
+            {% include "analysis/_summary.html" with back_url=monthly_url back_label="自分の勤怠へ戻る" %}
+            {% url 'attendance:analysis_generate' as generate_url %}
+            {% include "analysis/_ai.html" with generate_url=generate_url %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+{% endblock %}

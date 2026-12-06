@@ -212,6 +212,9 @@ AUDIT_TARGET_LABELS = {
     "Department": "部署",
     "DepartmentRegistration": "部署登録",
     "MonthlyClosing": "月次確定",
+    "QrCard": "QR 社員証",
+    "QrScanOperation": "QR 打刻",
+    "ClockDevice": "打刻端末",
 }
 
 AUDIT_FIELD_LABELS = {
@@ -244,18 +247,41 @@ AUDIT_FIELD_LABELS = {
     "numbers": "社員番号の発行記録", "departments": "部署", "registrations": "部署登録の記録",
     "operations": "操作の記録", "department_audits": "部署の操作履歴", "ledger_path": "保全記録の保存先",
     "schema": "記録の形式", "signature": "署名", "payload": "記録内容", "value": "値",
+    # QR 社員証・QR 打刻・打刻端末（22章。QR の値・画像・暗号鍵は記録しない）
+    "method": "打刻方法", "device_registered": "登録端末からの打刻", "device_id": "端末の内部ID",
+    "card_id": "社員証の内部ID", "source": "発行元", "automatic": "自動処理",
+    "approver_id": "承認者の内部ID", "approval_reason": "承認の理由", "valid_minutes": "承認の有効時間（分）",
+    "result": "結果", "ok": "成功", "operation_id": "操作ID", "reassigned": "交換・再割当",
+    "name": "端末名", "assigned_employee_id": "割当社員の内部ID", "auth_generation": "認証世代",
 }
 
 # 値が固定の語（英字の内部値）を項目ごとに日本語へ置き換える。
 AUDIT_VALUE_LABELS = {
     "kind": {
         "clock_in": "出勤", "clock_out": "退勤", "break_start": "休憩開始", "break_end": "休憩終了",
+        "shared": "共用 PC", "dedicated": "社員専用 PC",
     },
     "format": {"daily": "日次明細", "monthly": "月次集計"},
     "downloaded": {"daily": "日次明細", "monthly": "月次集計"},
     "scope": {"all": "全社員", "department": "部署別", "employee": "社員を指定"},
     "desired_role": {"admin": "業務管理者", "employee": "一般社員"},
     "expected_role": {"admin": "業務管理者", "employee": "一般社員"},
+    "method": {"normal": "通常", "qr": "QR"},
+    "source": {
+        "auto_create": "社員登録時の自動発行", "migration": "移行時の自動発行",
+        "initial_retry": "初回発行の再試行", "reissue": "再発行",
+        "reactivation": "再有効化後の発行", "operations": "承認を得た業務管理者による発行",
+    },
+    "result": {
+        "recorded": "記録", "locked": "試行制限中", "unknown_operation": "操作IDが無効",
+        "used_operation": "使用済みの操作ID", "expired": "期限切れ", "device_invalid": "無効な登録",
+        "device_generation": "端末の認証世代が古い", "shared_entry": "共用専用入口での未登録",
+        "suspended": "QR 打刻の停止中", "malformed": "QR の形式が不正", "card_invalid": "無効な QR",
+        "employee_inactive": "利用停止・対象外", "retired": "退社日経過",
+        "initial_password": "初回パスワード未変更", "dedicated_mismatch": "専用 PC の割当社員と不一致",
+        "business_rule": "確定済み・審査中などで打刻できない", "state": "休憩中・退勤済み・60 秒以内のため打刻しない",
+        "rejected": "拒否",
+    },
 }
 
 AUDIT_STATUS_LABELS = {
@@ -263,6 +289,7 @@ AUDIT_STATUS_LABELS = {
     "withdrawn": "取り下げ済み", "finalized": "確定済み", "reopened": "確定解除",
     "completed": "完了", "working": "勤務中", "on_break": "休憩中", "no_record": "記録なし",
     "unlocked": "確定解除", "open": "未確定",
+    "active": "有効", "revoked": "失効", "disabled": "無効",
 }
 
 # 状態を表す項目（値を AUDIT_STATUS_LABELS で日本語にする）

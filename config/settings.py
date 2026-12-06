@@ -67,6 +67,10 @@ INSTALLED_APPS = [
     "auditlog",
     # 通知関連
     "notifications.apps.NotificationsConfig",
+    # QR 社員証・QR 打刻・打刻端末（22章）
+    "qrcards.apps.QrcardsConfig",
+    # 社員別勤怠分析・Gemini 連携（23章）
+    "analysis.apps.AnalysisConfig",
 ]
 
 MIDDLEWARE = [
@@ -77,6 +81,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.audit_context.AuditActorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # 無効化された共用端末のセッションを失効させる（11・22章）。
+    "qrcards.middleware.SharedDeviceSessionMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 
     "accounts.middleware.InitialPasswordRequiredMiddleware",
@@ -243,3 +249,56 @@ AXES_SENSITIVE_PARAMETERS = ["username"]
 # U07：ロック中は日本語の共通案内を表示する（既定の英文テキストを使わない）。
 # ログイン画面の login.js には同じ案内を JSON で返す（accounts/lockout.py）。
 AXES_LOCKOUT_CALLABLE = "accounts.lockout.lockout_response"
+
+
+# ---------------------------------------------------------------------------
+# QR 社員証・QR 打刻（要件定義書 22章）
+# ---------------------------------------------------------------------------
+
+
+def _comma_list(name):
+    return [value.strip() for value in os.environ.get(name, "").split(",") if value.strip()]
+
+
+# QR 社員証の暗号鍵（Fernet 鍵。先頭が現在の鍵、2つ目以降は読み取り専用の旧鍵）。
+# DB・Git とは別に、環境変数（開発では .env）で渡す。未設定なら QR の発行・表示・打刻を止める。
+#   生成：python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+QR_CARD_ENCRYPTION_KEYS = _comma_list("QR_CARD_ENCRYPTION_KEY")
+
+# QR 社員証の失効・端末の無効化を DB の外に残す台帳（復元対象外。11章）。
+QR_LEDGER_PATH = Path(
+    os.getenv("QR_LEDGER_PATH", str(BASE_DIR / ".local" / "qr-ledger.json"))
+)
+
+# 失敗回数の制限（既定は連続 5 回で 15 分）。
+QR_FAILURE_LIMIT = int(os.getenv("QR_FAILURE_LIMIT", "5"))
+QR_LOCKOUT_MINUTES = int(os.getenv("QR_LOCKOUT_MINUTES", "15"))
+
+# 打刻端末の登録・無効化、AI 機能設定の変更ができる運用担当（社員番号のカンマ区切り）。
+# 有効な業務管理者であることも必要。
+OPERATIONS_STAFF_NUMBERS = _comma_list("OPERATIONS_STAFF_NUMBERS")
+
+
+# ---------------------------------------------------------------------------
+# 社員別勤怠分析・Gemini 連携（要件定義書 23章）
+#
+# 本番（settings_production）は常に無効。架空データ専用の開発・検証環境でだけ、
+# AI_ANALYSIS_ENABLED=True と AI_DATA_MODE=synthetic を両方指定したときに Gemini を呼び出す。
+# ---------------------------------------------------------------------------
+
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+# 許可リスト。指定値が許可リストにない場合は呼び出さない。
+GEMINI_ALLOWED_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+AI_ANALYSIS_ENABLED = os.environ.get("AI_ANALYSIS_ENABLED", "False").lower() == "true"
+AI_DATA_MODE = os.environ.get("AI_DATA_MODE", "off").strip().lower() or "off"
+# 開発・検証の日次上限（既定 10 回）。確認した無料枠の日次上限の小さい方を使う。
+AI_DAILY_LIMIT = int(os.environ.get("AI_DAILY_LIMIT", "10"))
+# Google AI Studio で確認した無料枠の日次上限。未設定（確認できない）なら呼び出さない。
+AI_FREE_TIER_DAILY_LIMIT = int(os.environ.get("AI_FREE_TIER_DAILY_LIMIT", "0") or 0)
+# 生成を許可した利用者（18歳以上の確認済み。社員番号のカンマ区切り）。
+AI_ALLOWED_USERS = _comma_list("AI_ALLOWED_USERS")
+# 生成結果の保有期間（日）。
+AI_RESULT_RETENTION_DAYS = int(os.environ.get("AI_RESULT_RETENTION_DAYS", "180"))
+# 環境の区分（画面の表示に使う）。本番では production。
+APP_ENVIRONMENT = os.environ.get("APP_ENVIRONMENT", "development")

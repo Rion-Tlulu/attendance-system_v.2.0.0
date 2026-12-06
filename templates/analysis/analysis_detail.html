@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}社員別勤怠分析（{{ employee.display_name }}） | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div>
+            <nav class="breadcrumb" aria-label="現在地"><a href="{% url 'management:analysis_list' %}{% if return_query %}?{{ return_query }}{% endif %}">AI 勤怠分析一覧</a><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span aria-current="page">社員別勤怠分析</span></nav>
+            <h1><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> 社員別勤怠分析</h1>
+            <p class="analysis-person">{{ employee.display_name }}<span>{{ employee.employee_number }}</span><span>{{ employee.department|default:"未設定" }}</span>{% if not employee.is_active %}<span class="badge bg-secondary-subtle text-secondary-emphasis">停止中</span>{% endif %}</p>
+        </div>
+        {% if verification and ai_config.env_allows %}<span class="env-badge env-badge--verify">検証環境・架空データ</span>{% else %}<span class="env-badge">定型要約（Django）</span>{% endif %}
+    </header>
+
+    <section class="card search-card" aria-label="対象期間">
+        {% include "analysis/_period_form.html" %}
+        <div class="btn-row">
+            <a class="btn btn-outline-primary btn-md" href="{% url 'management:analysis_references' employee.pk %}?{{ period_query }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> 分析用参照情報</a>
+        </div>
+    </section>
+
+    <div class="analysis-grid">
+        <div>
+            {% include "analysis/_metrics.html" %}
+            <section class="card analysis-card" aria-labelledby="analysis-reference-title">
+                <h2 class="section-bar" id="analysis-reference-title"><span><i class="fa-regular fa-clipboard" aria-hidden="true"></i> 所定情報に基づく参考値</span></h2>
+                {% with ref=analysis.references %}
+                {% if ref.count %}
+                <dl class="kv-table">
+                    <dt>所定出勤日数</dt><dd>{{ ref.scheduled_days }}日</dd>
+                    <dt>出勤率</dt><dd>{% if ref.attendance_rate is not None %}{{ ref.attendance_rate }}%{% else %}算出不可{% endif %}</dd>
+                    <dt>遅刻の候補</dt><dd>{% if ref.late_candidates is not None %}{{ ref.late_candidates }}件{% else %}判定対象外／情報不足{% endif %}</dd>
+                    <dt>早退の候補</dt><dd>{% if ref.early_candidates is not None %}{{ ref.early_candidates }}件{% else %}判定対象外／情報不足{% endif %}</dd>
+                    <dt>確認済みの欠勤</dt><dd>{{ ref.confirmed_absence }}日</dd>
+                    <dt>承認済み残業</dt><dd>{{ ref.approved_overtime }}</dd>
+                    <dt>所定超過参考時間</dt><dd>{{ ref.over_scheduled }}</dd>
+                </dl>
+                <p class="qr-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 参照情報 {{ ref.count }}件をもとにした参考値です。単なる打刻なしは欠勤に数えません。所定超過参考時間は法定の残業時間ではありません。</p>
+                {% else %}
+                <p>遅刻・早退・欠勤・残業は判定対象外／情報不足（分析用参照情報が未登録）です。</p>
+                {% endif %}
+                {% endwith %}
+            </section>
+        </div>
+        <div class="analysis-grid__side">
+            {% include "analysis/_summary.html" with back_url=month_url back_label="月次詳細へ" %}
+            {% url 'management:analysis_generate' employee.pk as generate_url %}
+            {% include "analysis/_ai.html" with generate_url=generate_url %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+{% endblock %}

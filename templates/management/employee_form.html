@@ -89,12 +89,14 @@
         <dl class="kv-table">
             <dt>未完了勤務</dt><dd>{{ incomplete_count|default:0 }}件</dd>
             <dt>審査中の申請</dt><dd>{{ pending_count|default:0 }}件</dd>
+            {% if qr %}<dt>QR 打刻</dt><dd>{% include "qrcards/eligibility_badge.html" %}</dd>{% endif %}
         </dl>
 
         <div class="action-list">
             <span class="tw:pt-2.5 tw:text-green-900 tw:text-17 tw:font-bold tw:tablet:pt-0 tw:tablet:text-16">管理</span>
             <ul>
                 <li><a href="#department-change"><i class="fa-solid fa-people-arrows" aria-hidden="true"></i><span>氏名・部署異動を変更</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li>
+                <li><a href="{% url 'management:qr_card' employee.pk %}"><i class="fa-regular fa-id-card" aria-hidden="true"></i><span>社員証・QR コード</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li>
                 <li><a href="{% url 'management:employment_edit' employee.pk %}"><i class="fa-regular fa-calendar" aria-hidden="true"></i><span>所属・在籍日を変更</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li>
                 {% if not employee.is_staff and not employee.is_superuser %}
                 <li><a href="{% url 'management:employee_role' employee.pk %}"><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>業務管理者権限を変更</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li>

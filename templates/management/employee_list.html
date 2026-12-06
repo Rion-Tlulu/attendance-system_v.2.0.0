@@ -44,6 +44,12 @@
                             <option value="business_admin" {% if a03.filters.role == "business_admin" %}selected{% endif %}>業務管理者</option>
                         </select>
                     </div>
+                    <div class="filter-bar__field">
+                        <label for="a03-qr">QR 打刻</label>
+                        <select class="form-select" id="a03-qr" name="qr">
+                            {% for value, label in a03.qr_filters %}<option value="{{ value }}" {% if a03.filters.qr == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
                 </div>
                 <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-2 tw:gap-x-3">
                     <div class="filter-bar__field filter-bar__field--grow">
@@ -56,6 +62,10 @@
                 </div>
             </form>
 
+            {% if a03.qr_suspended %}
+            <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>{{ a03.qr_suspended }}</p></div>
+            {% endif %}
+
             <div class="table-responsive table-wrap table-wrap--fit fit-a03 tw:phone:hidden" role="region" aria-label="社員情報の一覧表" tabindex="0">
                 <table class="table table-hover data-table">
                     <thead>
@@ -65,6 +75,7 @@
                             <th scope="col">部署</th>
                             <th scope="col">利用状態</th>
                             <th scope="col">権限</th>
+                            <th scope="col">QR 打刻</th>
                             <th scope="col">操作</th>
                         </tr>
                     </thead>
@@ -76,10 +87,11 @@
                             <td>{{ row.department }}</td>
                             <td>{% if row.is_active %}<span class="badge badge-sm"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>利用中</span>{% else %}<span class="badge badge-sm bg-danger-subtle text-danger-emphasis"><i class="fa-solid fa-circle-pause" aria-hidden="true"></i>停止中</span>{% endif %}</td>
                             <td>{% if row.is_manager %}業務管理者{% else %}一般社員{% endif %}</td>
+                            <td>{% include "qrcards/eligibility_badge.html" with qr=row.qr %}</td>
                             <td><a href="{{ row.edit_url }}" class="table-link" aria-label="{{ row.employee.display_name }}（{{ row.employee.employee_number }}）の詳細・編集">詳細・編集</a></td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="6" class="empty-cell">検索条件に一致する社員がいません。</td></tr>
+                        <tr><td colspan="7" class="empty-cell">検索条件に一致する社員がいません。</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -94,6 +106,7 @@
                         <dt>部署</dt><dd>{{ row.department }}</dd>
                         <dt>利用状態</dt><dd>{% if row.is_active %}利用中{% else %}停止中{% endif %}</dd>
                         <dt>権限</dt><dd>{% if row.is_manager %}業務管理者{% else %}一般社員{% endif %}</dd>
+                        <dt>QR 打刻</dt><dd>{% include "qrcards/eligibility_badge.html" with qr=row.qr %}</dd>
                     </dl>
                     <a href="{{ row.edit_url }}" class="btn btn-sm btn-outline-secondary" aria-label="{{ row.employee.display_name }}（{{ row.employee.employee_number }}）の詳細">詳細</a>
                 </article>

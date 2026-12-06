@@ -113,7 +113,7 @@
     <div class="auth-content">
 {% endif %}
 
-        {% include "components/messages.html" %}
+        {% if not suppress_messages %}{% include "components/messages.html" %}{% endif %}
         {% block content %}{% endblock %}
         {% if notification_open_read_url %}
         <form method="post" action="{{ notification_open_read_url }}" data-notification-open-read hidden>{% csrf_token %}</form>

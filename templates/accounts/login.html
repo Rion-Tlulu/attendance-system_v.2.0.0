@@ -53,6 +53,10 @@
 
         {# 11章：パスワード欄の下。初回は初期オフ。チェックして認証に成功すると、アプリが保存する。 #}
         {# このブラウザーに保存した内容がある場合は、サーバーが入力欄とチェックを設定する。 #}
+        {% if shared_browser %}
+        {# 共用端末では保存欄を表示しない。保存要求はサーバーでも無視する（11章）。 #}
+        <p class="field-help login-shared-note"><i class="fa-solid fa-users" aria-hidden="true"></i> 共用端末のため、ログイン情報は保存しません。</p>
+        {% else %}
         <div class="field login-remember">
             <label class="login-remember__label" for="{{ form.remember_login.id_for_label }}">
                 {{ form.remember_login }}
@@ -60,9 +64,16 @@
             </label>
             <p class="field-help" id="remember-login-help">自分専用の PC でのみ使用してください。チェックしてログインすると、このブラウザでは次回から30日間、社員番号とパスワードが入力された状態になります。保存できるのは1件で、別の内容を保存すると上書きします。削除するときは、チェックを外してログインします。共用のパソコンや端末では、ログイン情報を保存しないでください。</p>
         </div>
+        {% endif %}
 
         <button type="submit" class="btn btn-primary w-100 auth-submit"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> ログイン</button>
     </form>
+
+    {# 22章 F14-01：端末登録なしでも、ここから QR 打刻を開始できる。アイコンが読めなくても文字ラベルで操作できる。 #}
+    <a class="btn btn-outline-primary w-100 qr-entry" href="{{ qr_scan_url }}">
+        <i class="fa-solid fa-qrcode qr-entry__icon" aria-hidden="true"></i>
+        <span class="qr-entry__text"><span class="qr-entry__label">QR コード打刻はこちら</span><span class="qr-entry__sub">社員証の QR コードで出勤・退勤を自動記録</span></span>
+    </a>
   </div>
     <img class="tw:w-75 tw:h-auto tw:pl-8 tw:border-l tw:border-l-line tw:tablet:hidden" src="{% static 'img/deskwork.png' %}" alt="" width="260" height="195">
   </div>

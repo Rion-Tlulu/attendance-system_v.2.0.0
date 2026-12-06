@@ -116,6 +116,33 @@ class AuditLog(models.Model):
             "認証失敗",
         )
 
+        # --------------------------------------
+        # QR 社員証・QR 打刻・打刻端末（22章）
+        # QR 識別子・画像・暗号鍵は記録しない。
+        # --------------------------------------
+
+        QR_CARD_ISSUE = ("qr_card_issue", "QR 社員証の発行")
+        QR_CARD_REISSUE = ("qr_card_reissue", "QR 社員証の再発行")
+        QR_CARD_REVOKE = ("qr_card_revoke", "QR 社員証の失効")
+        QR_CARD_VIEW = ("qr_card_view", "QR 社員証の表示")
+        QR_CARD_DOWNLOAD = ("qr_card_download", "QR 社員証の PNG 保存")
+        QR_CARD_PRINT = ("qr_card_print", "QR 社員証の印刷画面表示")
+        QR_CARD_APPROVAL = ("qr_card_approval", "業務管理者の QR 社員証の承認")
+        QR_CLOCK = ("qr_clock", "QR 打刻")
+        DEVICE_REGISTER = ("device_register", "打刻端末の登録")
+        DEVICE_ACTIVATE = ("device_activate", "打刻端末の設定完了")
+        DEVICE_DISABLE = ("device_disable", "打刻端末の無効化")
+
+        # --------------------------------------
+        # 社員別勤怠分析・Gemini 連携（23章）
+        # API キー・送信本文・応答本文は記録しない。
+        # --------------------------------------
+
+        AI_ANALYSIS = ("ai_analysis", "AI 勤怠分析の生成")
+        AI_SETTINGS = ("ai_settings", "AI 機能設定の変更")
+        AI_CONNECTION_TEST = ("ai_connection_test", "Gemini 接続テスト")
+        ANALYSIS_REFERENCE = ("analysis_reference", "分析用参照情報の登録")
+
     # ==========================================
     # 操作実行者
     # ==========================================

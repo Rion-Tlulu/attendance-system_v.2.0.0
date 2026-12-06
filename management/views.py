@@ -43,6 +43,9 @@ from corrections.services import (
     submitted_values,
 )
 
+from analysis.periods import month_link_query
+from qrcards import services as qr_services
+
 from .access import business_admin_required
 from .export_batches import export_confirmation, export_issues, export_roster, frozen_dates
 from .forms import (
@@ -651,6 +654,9 @@ def employee_create(request):
                     "登録が競合しました。内容を確認して再試行してください。"
                 ))
             else:
+                # 登録の確定後に初回 QR 社員証を自動発行する。失敗しても社員登録と
+                # 初期パスワードは維持し、完了画面で未発行と案内する（22章）。
+                qr_card = qr_services.try_initial_issue(employee, actor=request.user)
                 # 成功したPOST応答で1回だけ表示。session/DB/URLへ平文を保存しない。
                 response = render(
                     request,
@@ -660,6 +666,8 @@ def employee_create(request):
                         "initial_password": password,
                         "expires_at": employee.initial_password_expires_at,
                         "operation_label": "新規社員登録",
+                        "qr_card": qr_card,
+                        "show_qr": True,
                         "candidate_changed": bool(
                             request.POST.get("displayed_candidate")
                             and request.POST["displayed_candidate"] != number
@@ -878,6 +886,7 @@ def employee_edit(request, employee_id):
                 employee=employee,
                 status=CorrectionRequest.Status.PENDING,
             ).count(),
+            "qr": qr_services.eligibility(employee),
         },
     )
 
@@ -1139,6 +1148,12 @@ def employee_month(request, employee_id, year, month):
     back_query = request.session.get("a01_back_query", "")
 
     reconciliation_state = reconciliation_token(employee, target_month)
+    # 23章：A04 から対象月の A11（社員別勤怠分析）を開く。
+    analysis_query = month_link_query(target_month)
+    analysis_url = (
+        reverse("management:analysis_detail", args=[employee.pk]) + "?" + urlencode(analysis_query)
+        if analysis_query and not employee.is_staff and not employee.is_superuser else ""
+    )
 
     report = build_monthly_report(
         employee,
@@ -1263,6 +1278,7 @@ def employee_month(request, employee_id, year, month):
             "back_query": back_query,
             "month_is_past": month_is_past,
             "can_finalize": can_finalize,
+            "analysis_url": analysis_url,
         },
     )
 

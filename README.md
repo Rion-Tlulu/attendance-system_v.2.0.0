@@ -1,12 +1,12 @@
 # 勤怠管理システム | Attendance Management System
 
-![バージョン](https://img.shields.io/badge/バージョン-1.5.8-blue)
+![バージョン](https://img.shields.io/badge/バージョン-2.0.0-blue)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?logo=tailwindcss&logoColor=white)
-![自動テスト（2026年12月3日）](https://img.shields.io/badge/自動テスト-527件合格-success)
+![自動テスト（2026年12月5日）](https://img.shields.io/badge/自動テスト-583件合格-success)
 
 <p align="center">
   <img src="docs/screenshot/main_visual.png" alt="勤怠管理システムの概要とPC・スマートフォンの画面イメージ" width="100%">
@@ -79,6 +79,10 @@ PC・タブレット・スマートフォンなど、異なる画面サイズで
 | 勤怠グラフ           | 月次確定・解除         |
 | アプリ内通知         | 日次・月次CSV出力      |
 | パスワード変更       | 権限管理・操作履歴     |
+| QR社員証での出退勤打刻 | QR社員証・打刻端末の管理 |
+| 自分の勤怠分析       | 社員別勤怠分析・分析用参照情報 |
+
+QR社員証での打刻（v2.0.0）は、ログイン画面の「QR コード打刻はこちら」からカメラで社員証を読み取り、出勤・退勤を自動で判定して記録します。勤怠分析（v2.0.0）は勤務記録から集計した値と Django の定型要約を表示します。Gemini による AI 要約は架空データの検証環境だけで使え、公開用設定では常に無効です。
 
 ※業務管理者も一般社員として自身の勤怠を記録できます。どちらの権限でもログイン情報の任意保存・自動入力機能を利用できます。
 
@@ -133,16 +137,17 @@ PC・タブレット・スマートフォンなど、異なる画面サイズで
 
 | 検証項目                                         | 結果                                                |
 | ------------------------------------------------ | --------------------------------------------------- |
-| 自動テスト（SQLite）                             | 527件すべて合格                                     |
-| ブラウザー検証                                   | Edge / Firefox / WebKit / Chrome                    |
+| 自動テスト（SQLite）                             | 583件すべて合格（v2.0.0）                           |
+| ブラウザー検証                                   | Edge / Firefox / WebKit（v2.0.0。v1.5.8 では Chrome も） |
 | 画面幅の検証                                     | 320・375・768・1280px（ページ全体の横はみ出し0件）  |
 | スマートフォンの画面再現                         | iPhone 13 / Pixel 7                                 |
 | バックアップ・復元テスト                         | 成功（DBと採番台帳の整合性を確認）                  |
 | アクセシビリティの自動検査（axe、WCAG 2.2 A・AA） | 違反0件                                             |
 | キーボード操作・読み上げ名の自動確認             | 問題なし                                            |
 | ログイン情報の保存・自動入力等                   | 各ブラウザーで12項目を確認（JavaScript無効時を含む） |
+| QR コード打刻（C04→C05）                         | Edge の擬似カメラで社員証を読み取り、出勤・退勤の自動判定、60秒以内の再打刻の拒否、カメラ拒否時の表示、10秒後のログイン画面への復帰を確認 |
 
-検証結果は2026年12月3日に開発環境で実施したものです。WebKitはSafariと同じ系統のエンジンですが、実機のSafariでの確認ではありません。
+ブラウザー・画面幅・アクセシビリティ・QR コード打刻は2026年12月6日に、v2.0.0 で追加した画面（C04・C05・E04・A08〜A13）を含めて開発環境（DB の複製）で確認しました。バックアップ・復元テストは2026年12月3日（v1.5.8）の結果です。QR の読み取りは擬似カメラでの確認で、スマートフォン・タブレットの実機カメラでは確認していません。WebKitはSafariと同じ系統のエンジンですが、実機のSafariでの確認ではありません。
 
 スマートフォンとSafariの実機、読み上げソフト（NVDA・VoiceOver）、ブラウザー独自の認証情報が既に保存されている場合は確認していません。WCAG 2.2 AAへの適合は宣言していません。
 
@@ -210,24 +215,23 @@ python scripts/build_css.py
 
 生成済みのCSSを同梱しているため、起動するだけの場合は実行不要です。
 
-### 既存環境をv1.5.8へ更新する場合
+### 既存環境をv2.0.0へ更新する場合
 
-仮想環境を有効化し、依存ライブラリ（cryptographyを含む）の導入とデータベース移行を実行します。
+仮想環境を有効化し、依存ライブラリ（qrcode・google-genaiを含む）の導入とデータベース移行を実行します。`.env` には `QR_CARD_ENCRYPTION_KEY` を設定してください（生成方法は `.env.example` を参照）。未設定の間は QR の発行・打刻を止め、通常打刻だけで動きます。
 
 ```bash
 python -m pip install -r requirements.txt
 python manage.py migrate
-python manage.py showmigrations accounts
+python manage.py qr_cards issue-missing   # 既存社員に初回の QR 社員証を発行（再実行しても重複しない）
+python manage.py qr_cards status
 ```
 
-`0005_savedlogin` が適用済みであることを確認してから起動してください。
+v1.5.8 より前から更新する場合は、先に `python manage.py showmigrations accounts` で `0005_savedlogin` が適用済みであることを確認してください。
 
 ## 09. 今後の開発予定
 
-- QRコード付きデジタル社員証の導入
-- AIを活用した社員別勤怠データの傾向分析
-
-※いずれも未実装です。個人情報の保護や利用目的に配慮しながら、機能の導入を検討します。
+- v2.0.0 で、QRコード付きデジタル社員証による打刻（22章）と社員別勤怠分析（23章）を実装しました。
+- 実在社員のデータを AI に送る運用は対象外です。導入する場合は、個人情報の取り扱い・契約・利用目的を改めて定めてから検討します。
 
 ## 10. お問い合わせ
 
@@ -331,6 +335,15 @@ python scripts/backup_sqlite.py restore-test   # 復元できるかの確認（�
 
 保存先はユーザーフォルダーの `attendance_private_backups` です。個人情報を含むため、アクセスを制限してください。
 
+QR 社員証を使う場合は、次も毎日実行します。
+
+```bash
+python manage.py qr_cards expire-retired    # 退社日の翌日を過ぎた社員の QR 社員証を失効
+python manage.py qr_cards ledger-sync       # 失効・端末無効化を DB の外の失効台帳へ保全
+```
+
+失効台帳（既定は `.local/qr-ledger.json`、`QR_LEDGER_PATH` で変更）は DB と一緒に戻さない「復元対象外」の記録です。DB のバックアップとは別の場所に複製を保管してください。
+
 ### A.8 DB の入れ替え・復元
 
 `db.sqlite3` と `.local/numbering-ledger.json`（採番台帳）は**2つで1組**です。片方だけを入れ替えると、部署登録と社員番号の採番が止まります。
@@ -339,6 +352,12 @@ python scripts/backup_sqlite.py restore-test   # 復元できるかの確認（�
 2. 復元する DB と、同時に保存した台帳の両方を元の場所に置きます。
 3. `python manage.py numbering_ledger verify` で一致を確認します。不一致のまま `initialize` を実行しないでください。
 4. `python manage.py migrate` と `python scripts/check_employee_consistency.py` を実行し、画面を確認して再開します。
+
+QR 社員証を使っている場合は、DB を戻すと失効済みのカードや無効化した端末が有効に戻るおそれがあります。手順 2 の後、再開する前に次を実行します。
+
+1. `python manage.py qr_cards suspend --reason "DB 復元"` で QR 打刻と共用端末を止めます（通常打刻は使えます）。
+2. 失効台帳は戻さず、現在のものをそのまま使います。`python manage.py qr_cards verify` で不一致を確認し、`verify --apply` でバックアップ後の失効・無効化を DB に反映します。旧 QR 操作ID と端末の世代も無効になります。
+3. `QR_CARD_ENCRYPTION_KEY` が元の鍵と同じことを確認し、`python manage.py qr_cards resume` で再開します。端末の状態は A09（端末管理）で確認してください。
 
 別の環境から移した場合は秘密鍵の違いで署名が一致しません。元の鍵を一時的に `DJANGO_SECRET_KEY_FALLBACKS` に設定し、`python manage.py numbering_ledger resign` を実行してください。
 

@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from django import template
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
+from django.db.models import Count
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
@@ -20,7 +21,7 @@ from attendance.chart_data import (
     build_incomplete_count_chart,
 )
 from attendance.forms import OUT_OF_RANGE_MONTH_MESSAGE, is_supported_month
-from attendance.models import MonthlyClosing
+from attendance.models import ClockEvent, MonthlyClosing
 from attendance.reporting import WorkDayCounts, count_work_days
 from corrections.services import pending_corrections_by_employee
 
@@ -105,6 +106,14 @@ def _employee_month_url(employee, target_month):
 
         except NoReverseMatch:
             return ""
+
+
+def _method_summary(counts):
+    """「通常 10・QR 4」のように、その月の出勤・退勤の打刻方法を示す。"""
+    parts = [
+        f"{label} {counts[value]}" for value, label in ClockEvent.Method.choices if counts.get(value)
+    ]
+    return "・".join(parts) or "—"
 
 
 def _query_for_page(filters, page_number):
@@ -274,12 +283,22 @@ def a01_snapshot(context):
 
     work_days = {}
     pending_counts = {}
+    method_counts = {}
     finalized_ids = set(finalized_snapshots) & set(employee_ids)
 
     if employee_ids:
 
         # 完了・未完了の基準は月次詳細（A04）と同じ。
         work_days = count_work_days(employee_ids, target_month, end_month)
+
+        # 22章 F14-05：出勤・退勤の原打刻を打刻方法（通常／QR）ごとに数える（1 クエリ）。
+        for item in ClockEvent.objects.filter(
+            work_session__employee_id__in=employee_ids,
+            work_session__work_date__gte=target_month,
+            work_session__work_date__lt=end_month,
+            kind__in=[ClockEvent.Kind.CLOCK_IN, ClockEvent.Kind.CLOCK_OUT],
+        ).order_by().values("work_session__employee_id", "method").annotate(total=Count("pk")):
+            method_counts.setdefault(item["work_session__employee_id"], {})[item["method"]] = item["total"]
 
         # 07章：月をまたぐ勤務日の移動申請は移動元・移動先の両月で数える。
         pending_counts = {
@@ -350,6 +369,7 @@ def a01_snapshot(context):
                 "incomplete": incomplete,
                 "pending": pending,
                 "finalized": finalized,
+                "method_label": _method_summary(method_counts.get(employee.pk, {})),
                 "status_label": label,
                 "tone": tone,
                 "detail_url": _employee_month_url(

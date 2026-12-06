@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}設定コード | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <h1 class="success-title"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {% if reassigned %}再割当の設定コードを発行しました{% else %}端末を登録しました{% endif %}</h1>
+    <section class="card" aria-label="設定コード">
+        <dl class="kv-table">
+            <dt>端末名</dt><dd>{{ device.name }}</dd>
+            <dt>区分</dt><dd>{{ device.get_kind_display }}</dd>
+            {% if device.assigned_employee %}<dt>割当社員</dt><dd>{{ device.assigned_employee.display_name }}（{{ device.assigned_employee.employee_number }}）</dd>{% endif %}
+            <dt>状態</dt><dd>{{ device.get_status_display }}</dd>
+        </dl>
+        <p class="setup-code" aria-label="設定コード"><span class="visually-hidden">設定コード </span><output>{{ code }}</output></p>
+        <p class="tw:text-center">有効期限は {{ lifetime_minutes }} 分、1 回だけ使えます。対象 PC のブラウザーで <strong>{{ request.scheme }}://{{ request.get_host }}{% url 'qrcards:device_setup' %}</strong> を開き、このコードを入力してください。</p>
+        {% if reassigned %}<p class="tw:text-center">旧ブラウザーの登録と未処理の QR 打刻要求は失効しました。</p>{% endif %}
+        <p class="tw:text-center">この画面を離れると、設定コードは再表示できません。</p>
+        <a class="btn btn-primary btn-md w-100" href="{% url 'management:device_list' %}">端末管理へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+    </section>
+</div>
+{% endblock %}

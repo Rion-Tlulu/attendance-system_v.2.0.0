@@ -234,6 +234,20 @@ select:disabled {
   --bs-btn-active-border-color: var(--tw-color-green-800);
 }
 
+/* 緑の枠線ボタン（C01 の「QR コード打刻はこちら」など）。Bootstrap 既定の青は背景とのコントラストが不足する */
+.btn-outline-primary {
+  --bs-btn-color: var(--tw-color-green-900);
+  --bs-btn-bg: var(--tw-color-surface);
+  --bs-btn-border-color: var(--tw-color-green-900);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--tw-color-green-900);
+  --bs-btn-hover-border-color: var(--tw-color-green-900);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--tw-color-green-950);
+  --bs-btn-active-border-color: var(--tw-color-green-950);
+  --bs-btn-focus-shadow-rgb: 22, 75, 51;
+}
+
 .btn-outline-danger {
   --bs-btn-color: #b3261e;
   --bs-btn-bg: var(--tw-color-surface);
@@ -6426,6 +6440,994 @@ input.form-control, .form-select {
 }
 
 /* ==========================================================================
+   QR 社員証・QR コード打刻・端末管理（22章。C01 の入口・C04・C05・A03 の列・A08・A09）
+   ========================================================================== */
+
+/* ---------- A03「QR 打刻」列・A08 の利用可否（色だけに頼らず文字とアイコンで示す） ---------- */
+.qr-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border-style: solid;
+  border-width: 1px;
+  padding-inline: 10px;
+  padding-block: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.qr-status--available {
+  border-color: #b8cfaa;
+  background-color: var(--tw-color-success-soft);
+  color: var(--tw-color-success-ink);
+}
+
+.qr-status--action_needed {
+  border-color: #e7cf7c;
+  background-color: var(--tw-color-yellow-soft);
+  color: var(--tw-color-yellow-ink);
+}
+
+.qr-status--not_applicable {
+  border-color: #c9ccd0;
+  background-color: var(--tw-color-gray-soft);
+  color: var(--tw-color-gray-ink);
+}
+
+.qr-status__reason {
+  display: block;
+  margin-top: 4px;
+  color: var(--tw-color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.qr-note {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-block: 8px;
+  color: var(--tw-color-muted);
+  font-size: 14px;
+}
+
+/* ---------- 社員登録完了画面の「QR コードを生成する」 ---------- */
+.qr-issue-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-block: 16px;
+  border-radius: var(--tw-radius-md);
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--tw-color-line);
+  background-color: var(--tw-color-green-50);
+  padding-inline: 18px;
+  padding-block: 14px;
+}
+
+.qr-issue-strip p {
+  margin: 0px;
+}
+
+.qr-issue-strip__title {
+  color: var(--tw-color-green-900);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.qr-issue-strip__text {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+/* ---------- A08 社員証・QR コード ---------- */
+.qr-manage__body {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) 168px minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 18px;
+}
+
+.qr-manage__side {
+  border-left-style: solid;
+  border-left-width: 1px;
+  border-left-color: var(--tw-color-line);
+  padding-left: 24px;
+}
+
+.qr-manage__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 0px;
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+
+.qr-manage__actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.id-card {
+  overflow: hidden;
+  border-radius: var(--tw-radius-md);
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--tw-color-line-strong);
+  background-color: var(--tw-color-white);
+  box-shadow: var(--tw-shadow-card);
+}
+
+.id-card__head {
+  margin: 0px;
+  background-color: var(--tw-color-green-900);
+  padding-block: 6px;
+  color: var(--tw-color-white);
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.2em;
+}
+
+.id-card__body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-inline: 16px;
+  padding-block: 14px;
+}
+
+.id-card__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--tw-radius-sm);
+  background-color: var(--tw-color-green-100);
+  color: var(--tw-color-green-800);
+  font-size: 30px;
+}
+
+.id-card__dl {
+  margin: 0px;
+}
+
+.id-card__dl dd {
+  margin: 0px;
+}
+
+.id-card__number {
+  font-size: 14px;
+}
+
+.id-card__name {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.id-card__dept {
+  color: var(--tw-color-muted);
+  font-size: 14px;
+}
+
+.qr-figure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0px;
+  width: 168px;
+  height: 168px;
+  border-radius: var(--tw-radius-md);
+  border-style: solid;
+  border-width: 2px;
+  border-color: var(--tw-color-ink);
+  background-color: var(--tw-color-white);
+}
+
+.qr-figure img {
+  width: 148px;
+  height: 148px;
+  image-rendering: pixelated;
+}
+
+.qr-figure__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--tw-color-muted);
+  font-size: 14px;
+}
+
+.qr-figure__empty i {
+  font-size: 40px;
+}
+
+.qr-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px 20px;
+}
+
+.qr-form .field {
+  margin-bottom: 0px;
+}
+
+.qr-form__wide {
+  grid-column: 1 / -1;
+}
+
+.qr-form > .btn {
+  justify-self: start;
+}
+
+/* 確認のチェック欄：チェックボックスを文の左に置き、折り返しても文頭をそろえる */
+.qr-form .form-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-left: 0px;
+}
+
+.qr-form .form-check .form-check-input {
+  float: none;
+  flex-shrink: 0;
+  margin-top: 3px;
+  margin-left: 0px;
+}
+
+/* ---------- 印刷用の社員証（A08 の「印刷」） ---------- */
+.print-page {
+  background-color: var(--tw-color-white);
+}
+
+.print-sheet {
+  margin-inline: auto;
+  max-width: 560px;
+  padding: 24px;
+}
+
+.print-sheet__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.print-sheet__tools p {
+  margin: 0px;
+}
+
+.id-card--print {
+  width: 86mm;
+}
+
+.id-card--print .id-card__body {
+  justify-content: space-between;
+}
+
+.id-card__qr {
+  width: 32mm;
+  height: 32mm;
+  image-rendering: pixelated;
+}
+
+.id-card__foot {
+  margin: 0px;
+  border-top-style: solid;
+  border-top-width: 1px;
+  border-top-color: var(--tw-color-line);
+  padding-inline: 12px;
+  padding-block: 6px;
+  color: var(--tw-color-muted);
+  font-size: 10px;
+}
+
+@media print {
+  .print-sheet__tools {
+    display: none;
+  }
+
+  .id-card--print {
+    box-shadow: none;
+  }
+}
+
+/* ---------- A09 端末管理 ---------- */
+.device-status {
+  display: inline-block;
+  border-radius: 999px;
+  padding-inline: 10px;
+  padding-block: 2px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.device-status--active {
+  background-color: var(--tw-color-success-soft);
+  color: var(--tw-color-success-ink);
+}
+
+.device-status--pending {
+  background-color: var(--tw-color-yellow-soft);
+  color: var(--tw-color-yellow-ink);
+}
+
+.device-status--disabled {
+  background-color: var(--tw-color-gray-soft);
+  color: var(--tw-color-gray-ink);
+}
+
+.device-actions > summary {
+  list-style-type: none;
+}
+
+.device-actions > summary::-webkit-details-marker {
+  display: none;
+}
+
+.device-actions[open] {
+  min-width: 280px;
+}
+
+.device-actions .qr-form {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+  border-top-style: solid;
+  border-top-width: 1px;
+  border-top-color: var(--tw-color-line);
+  padding-top: 12px;
+}
+
+.device-actions__title {
+  margin: 0px;
+  font-weight: 700;
+}
+
+.setup-code {
+  margin-block: 20px;
+  text-align: center;
+}
+
+.setup-code output {
+  display: inline-block;
+  border-radius: var(--tw-radius-md);
+  border-style: dashed;
+  border-width: 2px;
+  border-color: var(--tw-color-green-700);
+  background-color: var(--tw-color-green-50);
+  padding-inline: 24px;
+  padding-block: 10px;
+  color: var(--tw-color-green-900);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+/* ---------- C01「QR コード打刻はこちら」 ---------- */
+.qr-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+  border-width: 2px;
+  padding-block: 10px;
+  text-align: left;
+}
+
+.qr-entry__icon {
+  font-size: 34px;
+}
+
+.qr-entry__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.qr-entry__label {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.qr-entry__sub {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.login-shared-note {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+/* ---------- C04 QR コード打刻 ---------- */
+.auth-card.qr-scan,
+.auth-card.qr-result {
+  width: min(100%, 860px);
+  text-align: center;
+}
+
+.qr-scan__title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.qr-scan__title i {
+  color: var(--tw-color-green-800);
+}
+
+.qr-scan__lead {
+  margin-bottom: 14px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.qr-scan__device {
+  margin-bottom: 10px;
+  color: var(--tw-color-muted);
+  font-size: 14px;
+}
+
+.qr-scan__notice {
+  text-align: left;
+}
+
+.qr-scan__alert-title {
+  font-weight: 700;
+}
+
+.qr-scan__alert-title:empty {
+  display: none;
+}
+
+.qr-camera {
+  position: relative;
+  overflow: hidden;
+  margin-inline: auto;
+  margin-bottom: 14px;
+  width: min(100%, 560px);
+  aspect-ratio: 16 / 10;
+  border-radius: var(--tw-radius-md);
+  background-color: #3a3d3b;
+}
+
+.qr-camera[hidden] {
+  display: none;
+}
+
+.qr-camera__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qr-camera__frame {
+  position: absolute;
+  inset: 12% 22%;
+  pointer-events: none;
+}
+
+.qr-camera__frame::before,
+.qr-camera__frame::after,
+.qr-camera__frame span::before,
+.qr-camera__frame span::after {
+  content: "";
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-color: var(--tw-color-white);
+  border-style: solid;
+  border-width: 0px;
+  filter: drop-shadow(0 0 2px var(--tw-color-green-900));
+}
+
+.qr-camera__frame::before {
+  top: 0px;
+  left: 0px;
+  border-top-width: 5px;
+  border-left-width: 5px;
+  border-top-left-radius: 10px;
+}
+
+.qr-camera__frame::after {
+  top: 0px;
+  right: 0px;
+  border-top-width: 5px;
+  border-right-width: 5px;
+  border-top-right-radius: 10px;
+}
+
+.qr-camera__frame span::before {
+  bottom: 0px;
+  left: 0px;
+  border-bottom-width: 5px;
+  border-left-width: 5px;
+  border-bottom-left-radius: 10px;
+}
+
+.qr-camera__frame span::after {
+  right: 0px;
+  bottom: 0px;
+  border-right-width: 5px;
+  border-bottom-width: 5px;
+  border-bottom-right-radius: 10px;
+}
+
+.qr-scan__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.qr-scan__status[hidden] {
+  display: none;
+}
+
+.qr-scan__dot {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: var(--tw-color-muted);
+}
+
+.qr-scan__status--waiting .qr-scan__dot {
+  background-color: var(--tw-color-green-800);
+}
+
+.qr-scan__status--sending .qr-scan__dot {
+  background-color: var(--tw-color-focus);
+}
+
+.qr-scan__status--denied .qr-scan__dot,
+.qr-scan__status--nodevice .qr-scan__dot,
+.qr-scan__status--failed .qr-scan__dot {
+  background-color: var(--tw-color-danger);
+}
+
+.qr-scan__text {
+  margin-bottom: 4px;
+  font-size: 17px;
+}
+
+.qr-scan__small {
+  color: var(--tw-color-muted);
+  font-size: 14px;
+}
+
+.qr-reader {
+  margin-block: 12px;
+  text-align: left;
+}
+
+.qr-reader > summary {
+  cursor: pointer;
+  color: var(--tw-color-link);
+  font-size: 15px;
+  text-align: center;
+}
+
+.qr-reader form {
+  margin-top: 10px;
+}
+
+.qr-scan__back {
+  margin-top: 6px;
+}
+
+/* ---------- C05 QR コード打刻結果 ---------- */
+.qr-result__kicker {
+  margin-bottom: 12px;
+  border-bottom-style: solid;
+  border-bottom-width: 1px;
+  border-bottom-color: var(--tw-color-line);
+  padding-bottom: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.qr-result__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--tw-color-green-800);
+  color: var(--tw-color-white);
+  font-size: 32px;
+}
+
+.auth-card .qr-result__title {
+  justify-content: center;
+  margin-top: 12px;
+  font-size: 30px;
+}
+
+.qr-result__time {
+  margin: 0px;
+  color: var(--tw-color-ink);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.qr-result__return {
+  margin-bottom: 16px;
+  font-size: 16px;
+}
+
+@media (max-width: 860px) {
+  .qr-manage__body {
+    grid-template-columns: minmax(0, 1fr) 168px;
+  }
+
+  .qr-manage__side {
+    grid-column: 1 / -1;
+    border-left-width: 0px;
+    padding-left: 0px;
+  }
+}
+
+@media (max-width: 600px) {
+  .qr-manage__body {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .qr-manage__side {
+    justify-self: stretch;
+  }
+
+  .qr-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qr-entry__label {
+    font-size: 17px;
+  }
+
+  .qr-camera__frame {
+    inset: 10% 14%;
+  }
+
+  .qr-result__time {
+    font-size: 44px;
+  }
+
+  .setup-code output {
+    font-size: 24px;
+  }
+}
+
+/* ==========================================================================
+   社員別勤怠分析・AI 分析（23章。E04・A10〜A13）
+   ========================================================================== */
+
+.env-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background-color: var(--tw-color-success-soft);
+  padding-inline: 14px;
+  padding-block: 4px;
+  color: var(--tw-color-success-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.env-badge--verify {
+  background-color: var(--tw-color-yellow-soft);
+  color: var(--tw-color-yellow-ink);
+}
+
+.analysis-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 6px;
+  margin-bottom: 0px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.analysis-person span {
+  border-left-style: solid;
+  border-left-width: 1px;
+  border-left-color: var(--tw-color-line-strong);
+  padding-left: 16px;
+  font-weight: 400;
+}
+
+.analysis-period {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(150px, 190px) minmax(150px, 190px) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.analysis-period .field {
+  margin-bottom: 0px;
+}
+
+.analysis-search {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+}
+
+.analysis-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
+  margin-bottom: 0px;
+}
+
+.analysis-range__dates {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.analysis-range__ref {
+  color: var(--tw-color-muted);
+  font-size: 14px;
+}
+
+.analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.analysis-grid__side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.analysis-grid__side > .card {
+  margin-bottom: 0px;
+}
+
+.analysis-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-table__current {
+  color: var(--tw-color-green-900);
+  font-weight: 700;
+}
+
+.analysis-table__sub {
+  display: block;
+  color: var(--tw-color-muted);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.analysis-totals {
+  margin-top: 14px;
+}
+
+.analysis-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--tw-radius-sm);
+  background-color: var(--tw-color-gray-soft);
+  padding-inline: 14px;
+  padding-block: 10px;
+  color: var(--tw-color-gray-ink);
+  font-weight: 700;
+}
+
+.analysis-summary p {
+  margin-bottom: 6px;
+}
+
+.analysis-subhead {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  border-radius: var(--tw-radius-sm);
+  background-color: var(--tw-color-green-50);
+  padding-inline: 12px;
+  padding-block: 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.analysis-review {
+  margin: 0px;
+  padding: 0px;
+  list-style-type: none;
+}
+
+.analysis-review li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  border-bottom-style: solid;
+  border-bottom-width: 1px;
+  border-bottom-color: var(--tw-color-line);
+  padding-block: 8px;
+}
+
+.analysis-review a {
+  min-width: 5.5em;
+  font-weight: 700;
+}
+
+.analysis-reasons {
+  margin-top: 8px;
+  color: var(--tw-color-muted);
+  font-size: 14px;
+}
+
+.analysis-back {
+  display: inline-block;
+  margin-top: 12px;
+  font-weight: 700;
+}
+
+.ai-state {
+  display: inline-block;
+  border-radius: 999px;
+  background-color: var(--tw-color-gray-soft);
+  padding-inline: 12px;
+  padding-block: 2px;
+  color: var(--tw-color-gray-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ai-state--succeeded {
+  background-color: var(--tw-color-success-soft);
+  color: var(--tw-color-success-ink);
+}
+
+.ai-state--pending,
+.ai-state--timeout,
+.ai-state--limited {
+  background-color: var(--tw-color-yellow-soft);
+  color: var(--tw-color-yellow-ink);
+}
+
+.ai-state--failed,
+.ai-state--invalid,
+.ai-state--rejected {
+  background-color: var(--tw-color-danger-soft);
+  color: var(--tw-color-danger);
+}
+
+.analysis-ai__result {
+  margin-top: 14px;
+}
+
+.analysis-ai__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  margin-bottom: 0px;
+  color: var(--tw-color-muted);
+  font-size: 14px;
+}
+
+.analysis-disabled__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  border-radius: var(--tw-radius-md);
+  background-color: var(--tw-color-green-50);
+  padding: 18px;
+}
+
+.analysis-disabled__head > i {
+  color: var(--tw-color-green-800);
+  font-size: 40px;
+}
+
+.analysis-disabled__head h2 {
+  margin: 0px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.analysis-disabled__head p {
+  margin: 4px 0px 0px;
+}
+
+.analysis-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.quota-count {
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+
+.quota-count strong {
+  font-size: 40px;
+}
+
+.quota-bar {
+  width: 100%;
+  height: 14px;
+  accent-color: var(--tw-color-green-800);
+}
+
+.analysis-history__result td {
+  background-color: var(--tw-color-cream);
+}
+
+@media (max-width: 1180px) {
+  .analysis-search {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .analysis-grid,
+  .analysis-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .analysis-period {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* 任意期間の開始日・終了日は「任意期間」を選んだときだけ表示する（:has 非対応のブラウザーでは常に表示） */
+.analysis-period:has(option[value="custom"]:not(:checked)) .analysis-period__custom {
+  display: none;
+}
+
+/* E02・A04 の見出し横：グラフ表示と勤怠分析への入口を並べる */
+.card-head__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+@media (max-width: 600px) {
+  .analysis-period,
+  .analysis-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
    画面幅ごとの調整（このファイルの末尾に置き、上の無条件の指定より優先させる）
    画面幅向けの指定を、同じセレクターの無条件の指定より前に書くと打ち消される。
    config/test_static_assets.py が、レイアウトの指定についてこの順序を確認する。
@@ -6833,6 +7835,203 @@ h1, h2, h3, summary {
     justify-self: center;
     padding-left: 0px;
     grid-column: 1 / -1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   スマートフォン表示の読みやすさ（v2.0.0）
+   - 項目名は標準の太さ・やや小さめの灰色、値は太字にして、強弱を「項目名＜値」の1段階にそろえる
+   - 集計（E02・A04）は「項目名…値」の1行にまとめ、縦に長くしない
+   - 日別・社員別のカードは、項目を2列に並べる（項目名を上、値を下）
+   -------------------------------------------------------------------------- */
+@media (max-width: 600px) {
+  /* E02 の集計：3つのカードを1枚の一覧にまとめ、1項目1行にする */
+  .mini-stats {
+    gap: 0px;
+    overflow: hidden;
+    border-radius: var(--tw-radius-md);
+    border-style: solid;
+    border-width: 1px;
+    border-color: var(--tw-color-line);
+    background-color: var(--tw-color-beige);
+  }
+
+  .mini-stats>div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-radius: 0px;
+    border-width: 0px;
+    padding-inline: 14px;
+    padding-block: 10px;
+  }
+
+  .mini-stats>div+div {
+    border-top-style: solid;
+    border-top-width: 1px;
+    border-top-color: var(--tw-color-line);
+  }
+
+  .mini-stats dt, .summary-hero__stats dt {
+    font-size: 15px;
+    font-weight: 400;
+  }
+
+  .mini-stats dd, .mini-stats>div>dd, .summary-hero__stats dd {
+    margin: 0px;
+    font-size: 20px;
+    white-space: nowrap;
+  }
+
+  /* A04 の月次サマリー：同じく1項目1行 */
+  .summary-hero__stats>div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-inline: 0px;
+    padding-block: 8px;
+  }
+
+  .summary-hero__stats>div+div {
+    border-top-style: solid;
+    border-top-width: 1px;
+    border-top-color: var(--tw-color-line);
+  }
+
+  /* A04 の月次確定前の確認：項目名と件数を1行に並べ、区切り線で分ける */
+  .check-strip>div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 14px;
+    padding-block: 10px;
+  }
+
+  .check-strip>div+div {
+    border-top-style: solid;
+    border-top-width: 1px;
+    border-top-color: var(--tw-color-line);
+  }
+
+  .check-strip>div>span:first-child {
+    font-weight: 400;
+  }
+
+  .check-strip__value {
+    font-size: 20px;
+  }
+
+  /* 日別・社員別カード：項目名は控えめにし、値を読みやすくする */
+  .record-card__grid dt {
+    min-width: 0px;
+    color: var(--tw-color-muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .record-card__grid dd {
+    font-size: 16px;
+  }
+
+  /* A01 の社員カード：見出しに氏名と利用状態を置く */
+  .a01-card__head {
+    align-items: flex-start;
+    font-size: 16px;
+  }
+
+  .a01-card__number {
+    font-weight: 400;
+  }
+
+  .a01-card__head .status-mark {
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+
+  /* A03 の社員カード：項目名・値は標準の太さ、氏名だけ太字 */
+  .person-card .plain-dl dt {
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  .person-card .plain-dl dd {
+    font-weight: 400;
+  }
+
+  .person-card .plain-dl dd:first-of-type {
+    font-weight: 700;
+  }
+
+  /* E02・A04 の見出し横のボタン：幅を分け合って横に並べる */
+  .card-head__links {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .card-head__links .btn {
+    flex: 1 1 0px;
+    justify-content: center;
+    padding-inline: 8px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  /* A08 の操作ボタン：同じ幅の2列にそろえる */
+  .qr-manage__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .qr-manage__actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* E04・A11 の集計表：文字を小さくしすぎない */
+  .analysis-table {
+    font-size: 15px;
+  }
+
+  .analysis-table--single th:first-child {
+    width: 55%;
+  }
+}
+
+@media (max-width: 400px) {
+  /* 日別・社員別カード：1列にせず2列で並べ、項目名を上・値を下にする */
+  .record-card__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .record-card__grid>div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding-inline: 12px;
+    padding-block: 8px;
+  }
+
+  .record-card__grid>div:nth-child(even) {
+    border-left-style: solid;
+    border-left-width: 1px;
+  }
+
+  .record-card__grid>div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .record-card__grid dd {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* 項目名と値の表は、項目名を左の細い列にして縦に長くしない */
+  .kv-table {
+    grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
   }
 }
 

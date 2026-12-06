@@ -219,6 +219,20 @@ class ClockEvent(models.Model):
 
     request_snapshot = models.JSONField(default=dict, editable=False)
 
+    # F14-05：打刻方法（通常／QR）。QR では端末登録の有無と、登録済み PC の内部 ID を残す。
+    class Method(models.TextChoices):
+        NORMAL = "normal", "通常"
+        QR = "qr", "QR"
+
+    method = models.CharField(
+        "打刻方法", max_length=10, choices=Method.choices, default=Method.NORMAL, editable=False,
+    )
+    device_registered = models.BooleanField("登録済み端末", default=False, editable=False)
+    device = models.ForeignKey(
+        "qrcards.ClockDevice", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="clock_events", verbose_name="打刻端末", editable=False,
+    )
+
     class Meta:
         verbose_name = "原打刻"
         verbose_name_plural = "原打刻"

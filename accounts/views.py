@@ -18,6 +18,8 @@ from django.views.decorators.http import require_GET
 
 from config.db_errors import SAVE_FAILURE_ERRORS, UNCONFIRMED_SAVE_MESSAGE, log_save_failure
 
+from qrcards import devices
+
 from . import saved_login
 from .forms import (
     EmployeeAuthenticationForm,
@@ -42,16 +44,51 @@ class EmployeeLoginView(LoginView):
         """login.js からの送信か（ロック時の応答 accounts/lockout.py でも使う）。"""
         return request.headers.get(cls.SCRIPT_LOGIN_HEADER) == cls.SCRIPT_LOGIN_VALUE
 
+    # 共用端末として登録したブラウザーでの案内（11章）。
+    INVALID_SHARED_MESSAGE = (
+        "この共用端末の登録は無効になっています。運用担当に確認してください。"
+    )
+
+    def dispatch(self, request, *args, **kwargs):
+        # 遷移元にかかわらず、このブラウザーの端末登録を照合する（11・22章）。
+        self.device_registration = devices.registration_for(request)
+        return super().dispatch(request, *args, **kwargs)
+
+    @property
+    def shared_browser(self):
+        """共用端末（無効化・再割当後を含む）として登録されたブラウザーか。"""
+        registration = self.device_registration
+        return registration.is_shared or registration.invalid_shared
+
     def get(self, request, *args, **kwargs):
         """このブラウザーに保存した内容があれば、入力欄に表示する。自動ログインはしない。"""
+        if self.shared_browser:
+            # 共用端末では保存欄・自動入力を表示せず、旧保存情報は初回アクセスで無効にする。
+            self.saved_credential = None
+            response = super().get(request, *args, **kwargs)
+            saved_login.forget(request, response)
+            return response
         self.saved_credential, discard = saved_login.load(request)
         response = super().get(request, *args, **kwargs)
         if discard:
             saved_login.discard_cookie(response)
         return response
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        registration = self.device_registration
+        context["shared_browser"] = self.shared_browser
+        context["invalid_shared_browser"] = registration.invalid_shared
+        context["qr_scan_url"] = reverse(
+            "qrcards:shared_scan" if registration.is_shared else "qrcards:scan"
+        )
+        return context
+
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
+        if self.shared_browser:
+            for name in ("username", "password"):
+                form.fields[name].widget.attrs["autocomplete"] = "off"
         # 表示（GET）のときだけ。送信された内容を保存した内容に置き換えない。
         credential = getattr(self, "saved_credential", None)
         if credential:
@@ -79,6 +116,10 @@ class EmployeeLoginView(LoginView):
 
     def form_valid(self, form):
         user = form.get_user()
+        if self.device_registration.invalid_shared:
+            # 無効化された共用端末では通常認証も止める（11章）。
+            form.add_error(None, self.INVALID_SHARED_MESSAGE)
+            return self.form_invalid(form)
         expires_at = getattr(user, "initial_password_expires_at", None)
         if (
             user.must_change_password
@@ -101,7 +142,10 @@ class EmployeeLoginView(LoginView):
 
     def _update_saved_login(self, response, form, user):
         """ログインに成功した後で、保存した内容を更新する。"""
-        if not form.cleaned_data.get("remember_login"):
+        if self.shared_browser:
+            # 共用端末では保存要求を無視する（11章）。
+            saved_login.forget(self.request, response)
+        elif not form.cleaned_data.get("remember_login"):
             saved_login.forget(self.request, response)
         elif not user.must_change_password:
             # 初期パスワードは、すぐに変更するため保存しない。

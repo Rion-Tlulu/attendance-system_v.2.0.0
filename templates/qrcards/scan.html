@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static static_version %}
+
+{% block title %}QR コード打刻 | 勤怠管理{% endblock %}
+
+{% block content %}
+{# C04（22章 F14-01）：打刻種別の選択・PIN 入力は設けない。出勤・退勤はサーバーが判定する。 #}
+<section class="auth-card qr-scan" aria-labelledby="qr-scan-title" data-qr-scan>
+    <h1 id="qr-scan-title" class="qr-scan__title"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> QR コード打刻</h1>
+
+    {% if blocked_message %}
+    <div class="alert alert-warning qr-scan__notice" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>{{ blocked_message }}</p></div>
+    <p class="qr-scan__text">通常ログインで打刻できます。</p>
+    <a class="btn btn-primary btn-lg w-100" href="{{ login_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 通常ログインへ戻る</a>
+    {% else %}
+    <p class="qr-scan__lead" data-qr-lead>社員証の QR コードを枠内にかざしてください。</p>
+
+    {% if registration %}
+    <p class="qr-scan__device"><i class="fa-solid fa-desktop" aria-hidden="true"></i> 登録端末：{{ registration.device.name }}（{{ registration.device.get_kind_display }}）</p>
+    {% endif %}
+
+    <div class="alert alert-danger qr-scan__notice" role="alert" data-qr-alert {% if not error_message %}hidden{% endif %}>
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div><p class="qr-scan__alert-title" data-qr-alert-title>{% if error_message %}打刻できませんでした{% endif %}</p><p data-qr-alert-text>{{ error_message }}</p></div>
+    </div>
+
+    <div class="qr-camera" data-qr-camera hidden>
+        <video class="qr-camera__video" data-qr-video playsinline muted aria-hidden="true"></video>
+        <span class="qr-camera__frame" aria-hidden="true"><span></span></span>
+    </div>
+
+    <p class="qr-scan__status qr-scan__status--preparing" role="status" aria-live="polite" data-qr-status hidden>
+        <span class="qr-scan__dot" aria-hidden="true"></span><span data-qr-status-text>準備中</span>
+    </p>
+
+    <div class="qr-scan__guide" data-qr-guide>
+        <p class="qr-scan__text">出勤・退勤は自動で判定します。</p>
+        <p class="qr-scan__small">カメラ画像は保存・送信されません。</p>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-lg w-100" data-qr-retry hidden><i class="fa-solid fa-camera" aria-hidden="true"></i> もう一度読み取る</button>
+
+    <details class="qr-reader" data-qr-reader>
+        <summary><i class="fa-solid fa-keyboard" aria-hidden="true"></i> USB リーダーで読み取る</summary>
+        {# USB キーボード型リーダーは任意の代替手段。入力形式・最大長を検証する（22章 F14-01）。 #}
+        <form method="post" action="{% url 'qrcards:submit' %}" autocomplete="off" data-qr-form>
+            {% csrf_token %}
+            <input type="hidden" name="operation_id" value="{{ operation_id }}" data-qr-operation>
+            <div class="field">
+                <label for="qr-value">QR コードの値</label>
+                <input class="form-control" id="qr-value" name="qr_value" type="password" maxlength="69" required
+                       pattern="KQR1-[A-Za-z0-9_\-]{32,64}" autocomplete="off" autocapitalize="off" spellcheck="false"
+                       aria-describedby="qr-value-help" data-qr-input>
+                <p class="field-help" id="qr-value-help">リーダーで社員証を読み取ると自動で入力されます。</p>
+            </div>
+            <button type="submit" class="btn btn-outline-primary btn-md w-100" data-qr-manual-submit>送信</button>
+        </form>
+    </details>
+
+    <a class="btn btn-outline-primary btn-lg w-100 qr-scan__back" href="{{ login_url }}" data-qr-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 通常ログインへ戻る</a>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% if not blocked_message %}
+<script src="{% static_v 'vendor/jsqr/jsQR.js' %}" defer></script>
+<script src="{% static_v 'js/qr-scan.js' %}" defer></script>
+{% endif %}
+{% endblock %}

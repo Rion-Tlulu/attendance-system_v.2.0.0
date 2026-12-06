@@ -1,0 +1,3 @@
+{# 22章 F14-03：QR 打刻の利用可否。色だけに頼らず、文字とアイコンと理由で示す。 #}
+<span class="qr-status qr-status--{{ qr.status }}"><i class="fa-solid {% if qr.status == 'available' %}fa-circle-check{% elif qr.status == 'action_needed' %}fa-triangle-exclamation{% else %}fa-circle-minus{% endif %}" aria-hidden="true"></i>{{ qr.label }}</span>
+{% if qr.status != "available" %}<span class="qr-status__reason">{{ qr.reason }}</span>{% endif %}
