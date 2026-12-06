@@ -217,7 +217,7 @@ PC・タブレット・スマートフォンなど、さまざまな画面サイ
 ### インストール
 
 ```bash
-git clone https://github.com/Rion-Tlulu/attendance-system.git
+git clone https://github.com/Rion-Tlulu/attendance-system_v.2.0.0.git attendance-system
 cd attendance-system
 
 python -m venv .venv
