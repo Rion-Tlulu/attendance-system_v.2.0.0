@@ -2,18 +2,21 @@
 {% block title %}使い方ガイド | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--fill page--guide" data-guide>
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'accounts:overview' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> アカウントと使い方へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'accounts:overview' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> アカウントと使い方へ</a>
+            </div>
             <h1>使い方ガイド</h1>
         </div>
         <p class="page-lead">勤怠管理システムの操作方法を、操作ごとに確認できます。</p>
     </header>
 
     <nav class="card" aria-label="ガイドの目次">
-        <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-3.5 tw:gap-x-5.5">
+        <div class="inline-actions">
             <a class="chev-link" href="#clocking"><span>打刻の方法</span></a>
+            <a class="chev-link" href="#idcard"><span>社員証とQR打刻</span></a>
             <a class="chev-link" href="#monthly"><span>自分の勤怠</span></a>
             <a class="chev-link" href="#correction"><span>修正申請</span></a>
             <a class="chev-link" href="#security"><span>パスワードと安全な利用</span></a>
@@ -29,7 +32,26 @@
             <li><strong>仕事を終えるとき。</strong>「退勤」を押します。どの打刻でも保存後は自動でログアウトします。ログイン画面で打刻の種別と時刻を確認します。次回、ログイン情報を保存済みなら、入力された内容を確認して「ログイン」を押します。</li>
         </ol>
         <p>通信が切れたら、必要に応じて再ログインし、「最後の記録」または対象日の勤怠で種別と時刻を確認してください。記録がなく本来の時刻を残す場合は「修正を申請」を選びます。打刻せず終了する場合は右上の「ログアウト」を押します。前日から勤務が続く場合は、表示された勤務日を見て操作します。端末の時計は目安で、打刻はサーバー時刻で記録されます。</p>
-        <a class="btn btn-primary" href="{% url 'attendance:home' %}">打刻ホームを開く</a>
+        <a class="btn" href="{% url 'attendance:home' %}">打刻ホームを開く</a>
+    </section>
+
+    <section id="idcard" class="card" aria-labelledby="idcard-title">
+        <h2 class="section-bar" id="idcard-title">社員証を使って出勤・退勤する</h2>
+        <h3>社員証を受け取る</h3>
+        <ol>
+            <li><strong>「デジタル社員証」を開く。</strong>「社員メニュー」→「打刻メニュー」から選びます。未発行の場合は、業務管理者に発行を依頼します。</li>
+            <li><strong>内容を確認する。</strong>氏名・部署・社員番号と有効期限を確認します。「QRを表示」でコードが現れ、「QRを隠す」で閉じます。</li>
+            <li><strong>自分専用の場所に保存する。</strong>「社員証画像を保存」を押し、ログアウトします。画像には氏名・部署・社員番号が含まれます。共有せず、共有フォルダーにも置かないでください。</li>
+        </ol>
+        <h3>社員証で打刻する</h3>
+        <ol>
+            <li><strong>ログイン前に「QR打刻」を開く。</strong>ログイン画面の「QR打刻」から進みます。</li>
+            <li><strong>読み取る。</strong>「画像を選んで打刻」で自分のPNG画像を選ぶか、「カメラで打刻」を押してかざします。</li>
+            <li><strong>結果を確認する。</strong>未出勤なら出勤を記録します。勤務中は「退勤を記録しますか？」と表示されるので、仕事を終えるときだけ「退勤を記録する」を押します。「戻る」では記録しません。</li>
+        </ol>
+        <p>休憩開始・休憩終了は通常ログインで操作します。直近の打刻から60秒以内は、QRでは打刻できません。打刻できたか分からないときは、もう一度読み取らず、通常ログインして「打刻ホーム」の「最後の記録」を確認してください。社員証がなくても、通常ログインで4種類の打刻ができます。</p>
+        <p>社員証は本人だけが使います。画像のコピーでも打刻できるため、他の人に代わりに打刻してもらわないでください。有効期限は発行から30日間です。画像をなくしたり、誤って送ったりした場合は「社員証を停止する」を押し、ログインできないときは業務管理者に失効を依頼してください。</p>
+        <a class="btn" href="{% url 'idcards:card' %}">デジタル社員証を開く</a>
     </section>
 
     <section id="monthly" class="card" aria-labelledby="monthly-title">
@@ -40,7 +62,7 @@
             <li><strong>日別詳細を開く。</strong>日付を選ぶと、原記録と現在の値を確認できます。</li>
         </ol>
         <p>実働時間は、退勤日時から出勤日時と休憩時間を差し引いて計算します。未完了の勤務は月の実働合計に含まれません。「記録なし」は欠勤を意味するものではありません。</p>
-        <a class="btn btn-primary" href="{% url 'attendance:monthly' %}">自分の勤怠を開く</a>
+        <a class="btn" href="{% url 'attendance:monthly' %}">自分の勤怠を開く</a>
     </section>
 
     <section id="correction" class="card" aria-labelledby="correction-title">
@@ -51,7 +73,7 @@
             <li><strong>結果を確認する。</strong>右上の「通知」から結果を開きます。審査中の申請は日別詳細から取下げできます。差戻し・取下げ後は、内容を直して新しく申請できます。</li>
         </ol>
         <p>申請しただけでは原記録や現在の値は変わりません。管理者が承認すると、修正内容が反映されます。同じ勤務に審査中の申請がある場合や、対象月が確定済みの場合は申請できません。</p>
-        <a class="btn btn-primary" href="{% url 'corrections:list' %}">申請履歴を開く</a>
+        <a class="btn" href="{% url 'corrections:list' %}">申請履歴を開く</a>
     </section>
 
     <section id="security" class="card" aria-labelledby="security-title">
@@ -63,11 +85,12 @@
             <li><strong>打刻ホームを開く。</strong>次回のログイン以降、専用 PC に保存したいときだけ「ログイン情報を保存する」にチェックします。共有 PC ではチェックせず、ブラウザから保存の確認が出ても保存しません。社員番号やパスワードが変わった場合は、新しい内容を入力します。初期パスワードの期限切れ・紛失は問い合わせ先へ。</li>
         </ol>
         <p>パスワードは「アカウントと使い方」の「パスワード変更」から、8〜16文字の範囲で変更できます。打刻せずに作業を終えるときは、画面右上の「ログアウト」を押してください。パスワードを他の人に伝えないでください。</p>
-        <a class="btn btn-primary" href="{% url 'accounts:password_change' %}">パスワードを変更する</a>
+        <a class="btn" href="{% url 'accounts:password_change' %}">パスワードを変更する</a>
     </section>
 
     <section id="troubleshoot" class="card" aria-labelledby="troubleshoot-title">
         <h2 class="section-bar" id="troubleshoot-title">困ったとき</h2>
+        <details class="accordion"><summary>社員証の画像をなくした、誤って送った場合は？</summary><div class="accordion__body"><p>「デジタル社員証」の「社員証を停止する」を押してから、業務管理者に再発行を依頼してください。</p></div></details>
         <details class="accordion"><summary>打刻を忘れた場合は？</summary><div class="accordion__body"><p>「自分の勤怠」から対象日を開き、修正申請を行ってください。</p></div></details>
         <details class="accordion"><summary>出勤・退勤の時刻が違う場合は？</summary><div class="accordion__body"><p>日別詳細で原記録を確認し、正しい日時を修正申請してください。</p></div></details>
         <details class="accordion"><summary>修正申請を取り下げたい場合は？</summary><div class="accordion__body"><p>日別詳細または申請履歴から該当申請を開き、審査中であれば取下げできます。</p></div></details>

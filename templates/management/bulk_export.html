@@ -14,14 +14,14 @@
         <div class="stat-grid">
             <div><span class="stat-label">対象</span><span class="stat-value">{{ summary.total_count }}<small>人</small></span></div>
             <div><span class="stat-label">確定済み</span><span class="stat-value">{{ summary.finalized_count }}<small>人</small></span></div>
-            <div><span class="stat-label">未確定</span><span class="stat-value{% if summary.unfinalized_count %} text-danger fw-bold{% endif %}">{{ summary.unfinalized_count }}<small>人</small></span></div>
+            <div><span class="stat-label">未確定</span><span class="stat-value{% if summary.unfinalized_count %} text-danger{% endif %}">{{ summary.unfinalized_count }}<small>人</small></span></div>
         </div>
-        <div class="table-responsive table-wrap" role="region" aria-label="CSVの対象社員" tabindex="0">
-            <table class="table table-hover data-table stack-table">
+        <div class="table-wrap" role="region" aria-label="CSVの対象社員" tabindex="0">
+            <table class="data-table">
                 <thead><tr><th scope="col">社員番号</th><th scope="col">氏名</th><th scope="col">部署</th><th scope="col">出力の可否</th></tr></thead>
                 <tbody>
                     {% for row in summary.roster %}
-                    <tr><td data-label="社員番号">{{ row.employee_number }}</td><td data-label="氏名">{{ row.name }}</td><td data-label="部署">{{ row.department|default:"部署未設定" }}</td><td data-label="出力の可否">{{ row.issue|default:"出力可" }}</td></tr>
+                    <tr><td>{{ row.employee_number }}</td><td>{{ row.name }}</td><td>{{ row.department|default:"部署未設定" }}</td><td>{{ row.issue|default:"出力可" }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -30,7 +30,7 @@
         <form method="post" novalidate>
             {% csrf_token %}
             {% if summary.confirmation %}<input type="hidden" name="confirmation" value="{{ summary.confirmation }}">{% endif %}
-            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
+            {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
             <div class="form-row field">
                 <label class="form-row__label" for="{{ form.month.id_for_label }}">{{ form.month.label }}</label>
                 <div class="form-row__control">{{ form.month }}{{ form.month.errors }}</div>
@@ -47,9 +47,9 @@
                 <label class="form-row__label" for="{{ form.employee_number.id_for_label }}">{{ form.employee_number.label }}</label>
                 <div class="form-row__control">{{ form.employee_number }}{{ form.employee_number.errors }}</div>
             </div>
-            <div class="btn-row btn-row--split">
-                <button class="btn btn-md btn-outline-secondary" type="submit" name="mode" value="preview">対象を確認する</button>
-                {% if summary.confirmation %}<button class="btn btn-primary btn-md" type="submit" name="mode" value="create">出力IDを作成する</button>{% endif %}
+            <div class="btn-row btn-row--center">
+                <button class="btn btn--md btn--outline" type="submit" name="mode" value="preview">対象を確認する</button>
+                {% if summary.confirmation %}<button class="btn btn--md" type="submit" name="mode" value="create">出力IDを作成する</button>{% endif %}
             </div>
         </form>
     </section>

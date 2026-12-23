@@ -55,7 +55,12 @@ def _employee_locked(employee_id):
 
     Employee = get_user_model()
 
-    return Employee.objects.select_for_update().get(pk=employee_id)
+    employee = Employee.objects.select_for_update().filter(
+        pk=employee_id, is_staff=False, is_superuser=False,
+    ).first()
+    if employee is None:
+        raise AdminActionError("対象の社員を確認できません。")
+    return employee
 
 
 def _audit(

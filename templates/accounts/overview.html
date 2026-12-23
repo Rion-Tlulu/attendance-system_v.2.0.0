@@ -3,7 +3,7 @@
 {% block title %}アカウントと使い方 | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--account">
     <header class="page-head"><h1><i class="fa-solid fa-gear" aria-hidden="true"></i>アカウントと使い方</h1></header>
 
     {% url 'accounts:password_change' as password_action %}
@@ -27,6 +27,13 @@
                 </div>
             </details>
             <details class="accordion">
+                <summary><i class="fa-regular fa-id-card" aria-hidden="true"></i>社員証で出勤・退勤する</summary>
+                <div class="accordion__body">
+                    <p>「デジタル社員証」で画像を保存し、ログイン画面の「QR打刻」で読み取ります。出勤は自動、退勤は確認後に記録します。</p>
+                    <a class="chev-link" href="{% url 'accounts:guide' %}#idcard"><span>詳しい手順を見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+                </div>
+            </details>
+            <details class="accordion">
                 <summary><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>打刻忘れや時刻の間違いを直す</summary>
                 <div class="accordion__body">
                     <p>「自分の勤怠」で対象の日付を選び、日別詳細の「修正を申請」から正しい時刻と理由を入力します。結果は右上の「通知」で確認できます。</p>
@@ -47,7 +54,7 @@
                 </div>
             </details>
         </div>
-        <p class="tw:mt-4"><a class="chev-link" href="{% url 'accounts:guide' %}"><span>使い方ガイドをすべて見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
+        <p class="mt-16"><a class="chev-link" href="{% url 'accounts:guide' %}"><span>使い方ガイドをすべて見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
     </section>
 </div>
 {% endblock %}

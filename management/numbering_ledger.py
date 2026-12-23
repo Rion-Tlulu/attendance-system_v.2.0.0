@@ -214,12 +214,29 @@ def copy_snapshot_file(destination, path=None):
     戻り値は複製先の Path。保全記録が存在しない場合は FileNotFoundError。
     """
     path = Path(path or settings.NUMBERING_LEDGER_PATH)
-    destination = Path(destination)
-    with _file_lock(path):
+    with locked_snapshot_copy(path) as copy_ledger:
+        return copy_ledger(destination)
+
+
+@contextmanager
+def locked_snapshot_copy(path=None):
+    """DB のバックアップ開始から台帳の複製完了まで、採番と同じロックを保つ。"""
+    path = Path(path or settings.NUMBERING_LEDGER_PATH)
+
+    def copy_ledger(destination):
+        # 署名不一致でも調査用の複製は残す。採番途中の控えは完全扱いにしない。
+        destination = Path(destination)
         data = path.read_bytes()
-        destination.write_bytes(data)
-        _read_locked(destination)
-    return destination
+        # 既存の控えを保護し、POSIX では作成者だけに読み書きを許可する。
+        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+        with os.fdopen(os.open(destination, flags, 0o600), "wb") as output:
+            output.write(data)
+        if _read_locked(destination).get("pending"):
+            raise NumberingLedgerError("未照合の採番操作があります。")
+        return destination
+
+    with _file_lock(path):
+        yield copy_ledger
 
 
 def export_snapshot(path=None):

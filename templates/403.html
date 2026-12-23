@@ -5,9 +5,11 @@
 <div class="page">
     <section class="auth-card" aria-labelledby="forbidden-title">
         <h1 id="forbidden-title">この画面にはアクセスできません</h1>
-        <p class="tw:text-center">表示するための権限がありません。権限が必要な場合は、社内の管理担当者にお問い合わせください。</p>
-        <a class="btn btn-primary btn-md w-100" href="{% url 'attendance:home' %}">社員画面へ戻る</a>
-        {% if request.user.is_authenticated %}<p><a href="{% url 'notifications:list' %}">通知一覧へ戻る</a></p>{% endif %}
+        <p class="text-center">表示するための権限がありません。権限が必要な場合は、社内の管理担当者にお問い合わせください。</p>
+        <div class="btn-row btn-row--center">
+            <a class="btn btn--md" href="{% url 'attendance:home' %}">社員画面へ戻る</a>
+            {% if request.user.is_authenticated %}<a class="btn btn--md btn--outline" href="{% url 'notifications:list' %}">通知一覧へ戻る</a>{% endif %}
+        </div>
     </section>
 </div>
 {% endblock %}

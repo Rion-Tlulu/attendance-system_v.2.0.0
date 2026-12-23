@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -212,14 +212,13 @@ def record_clock_action(
     expected_work_date=None,
     expected_session_id=None,
     expected_version=None,
-    source=None,
+    route=ClockEvent.Route.NORMAL,
+    id_card=None,
 ) -> ClockResult:
     """4種類の打刻を安全に保存する。
 
     勤務・原打刻・未完了の発生状態・操作履歴を、1つのトランザクションで保存する。
-    source は打刻元（F14-05）：{"method": "qr", "device_id": 端末ID or None}。省略時は通常打刻。
     """
-    source = source or {}
 
     # 同じ社員の操作は SQLite の IMMEDIATE トランザクションで直列化される。
     employee = get_user_model().objects.select_for_update().get(pk=employee_id)
@@ -287,9 +286,8 @@ def record_clock_action(
         recorded_at=now,
         operation_id=operation_id,
         request_snapshot=request_snapshot,
-        method=source.get("method", ClockEvent.Method.NORMAL),
-        device_id=source.get("device_id"),
-        device_registered=bool(source.get("device_id")),
+        route=route,
+        id_card=id_card,
     )
 
     sync_incomplete_occurrences(session, now=now)
@@ -309,84 +307,11 @@ def record_clock_action(
         },
         details={
             "operation_id": str(operation_id),
-            "method": event.method,
-            "device_registered": event.device_registered,
-            "device_id": event.device_id,
+            **(
+                {"route": route, "issue_id": id_card.issue_id, "result": "成功"}
+                if id_card is not None else {}
+            ),
         },
     )
 
     return ClockResult(event=event, session=session)
-
-
-# ----------------------------------------------------------------------
-# QR 打刻（22章）：種別はサーバーが勤務状態から判定する
-# ----------------------------------------------------------------------
-
-# 出退勤の成功後、この秒数以内の QR 打刻を拒否する（誤退勤防止の初期値。F14-02）。
-QR_DUPLICATE_WINDOW_SECONDS = 60
-
-
-class QrClockRejected(ClockActionError):
-    """QR 打刻の判定で打刻しない（休憩中・退勤済み・60秒以内など）。"""
-
-
-def determine_qr_kind(employee, today):
-    """22章の判定表。打刻する種別を返す。打刻しない場合は QrClockRejected。"""
-
-    session = WorkSession.objects.filter(
-        employee=employee,
-        status__in=[WorkSession.Status.WORKING, WorkSession.Status.ON_BREAK],
-    ).first()
-    if session is not None:
-        if session.status == WorkSession.Status.ON_BREAK:
-            raise QrClockRejected(
-                "休憩中のため打刻しませんでした。通常ログインして「休憩終了」を記録してください。"
-            )
-        # 勤務中・退勤未記録（前日から継続中なら元の勤務日に記録される）
-        return ClockEvent.Kind.CLOCK_OUT
-    today_session = WorkSession.objects.filter(employee=employee, work_date=today).first()
-    if today_session is not None and not (
-        today_session.status == WorkSession.Status.NO_RECORD and today_session.clock_in_at is None
-    ):
-        raise QrClockRejected("本日の退勤は記録済みです。打刻しませんでした。")
-    return ClockEvent.Kind.CLOCK_IN
-
-
-@transaction.atomic
-def record_qr_clock_action(*, employee_id, operation_id, device_id=None) -> ClockResult:
-    """QR 社員証の読取で出勤・退勤を判定して保存する。
-
-    判定と保存は同じトランザクション（SQLite の IMMEDIATE で社員ごとに直列化）で行う。
-    先に確定した打刻で状態が変わった後に、後続要求を逆の種別へ読み替えない：
-    60 秒以内の出退勤があれば拒否する。
-    """
-
-    employee = get_user_model().objects.select_for_update().get(pk=employee_id)
-
-    # 同じ操作 ID の再送は、元の結果を返す（種別の再判定はしない）。
-    replay = ClockEvent.objects.select_related("work_session").filter(operation_id=operation_id).first()
-    if replay is not None:
-        if replay.work_session.employee_id != employee.pk or replay.method != ClockEvent.Method.QR:
-            raise ClockActionError("この操作IDは使用できません。")
-        return ClockResult(event=replay, session=replay.work_session, already_recorded=True)
-
-    now = timezone.now()
-    recent = ClockEvent.objects.filter(
-        work_session__employee=employee,
-        kind__in=[ClockEvent.Kind.CLOCK_IN, ClockEvent.Kind.CLOCK_OUT],
-        recorded_at__gt=now - timedelta(seconds=QR_DUPLICATE_WINDOW_SECONDS),
-    ).order_by("-recorded_at").first()
-    if recent is not None:
-        raise QrClockRejected(
-            f"直前（{QR_DUPLICATE_WINDOW_SECONDS}秒以内）に{recent.get_kind_display()}を記録済みのため、"
-            "打刻しませんでした。すぐに退勤する場合は通常ログインで記録してください。"
-        )
-
-    today = timezone.localtime(now).date()
-    kind = determine_qr_kind(employee, today)
-    return record_clock_action(
-        employee_id=employee.pk,
-        kind=kind,
-        operation_id=operation_id,
-        source={"method": ClockEvent.Method.QR, "device_id": device_id},
-    )

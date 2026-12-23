@@ -6,15 +6,10 @@ from django import template
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Q
 from django.urls import reverse
-from django.utils import timezone
 
 from management.models import EmploymentInfo
-from qrcards import services as qr_services
-from qrcards.models import QrCard
-
-QR_FILTERS = ("all", qr_services.AVAILABLE, qr_services.ACTION_NEEDED, qr_services.NOT_APPLICABLE)
 
 register = template.Library()
 
@@ -24,7 +19,7 @@ def _page_query(filters, page):
 
     values = {"page": page}
 
-    for name in ("q", "department", "status", "role", "qr"):
+    for name in ("q", "department", "status", "role"):
         value = filters.get(name, "")
 
         if value and value != "all":
@@ -50,12 +45,8 @@ def _employee_row(employee):
         hire_date = info.hire_date
         leave_date = info.leave_date
 
-    # 22章 F14-03：QR 打刻の利用可否と理由。端末と当日の勤務状態は打刻時に判定する。
-    qr = qr_services.eligibility(employee, card=getattr(employee, "qr_card", None), card_loaded=True)
     return {
         "employee": employee,
-        "qr": qr,
-        "qr_url": reverse("management:qr_card", args=[employee.pk]),
         "department": department,
         "hire_date": hire_date,
         "leave_date": leave_date,
@@ -96,11 +87,7 @@ def a03_directory(context):
         "department": (request.GET.get("department", "").strip()[:100]),
         "status": (request.GET.get("status", "all")),
         "role": (request.GET.get("role", "all")),
-        "qr": (request.GET.get("qr", "all")),
     }
-
-    if filters["qr"] not in QR_FILTERS:
-        filters["qr"] = "all"
 
     if filters["status"] not in (
         "all",
@@ -150,23 +137,6 @@ def a03_directory(context):
     elif filters["role"] == "employee":
         queryset = queryset.filter(is_business_admin=False)
 
-    # QR 打刻の利用可否（F14-03）。一覧と同じ判定を DB の条件で行い、ページ切替でも件数を変えない。
-    today = timezone.localdate()
-    queryset = queryset.annotate(
-        has_qr_card=Exists(QrCard.objects.filter(employee=OuterRef("pk"), status=QrCard.Status.ACTIVE)),
-    )
-    out_of_scope = (
-        Q(is_active=False)
-        | Q(employment_info__hire_date__gt=today)
-        | Q(employment_info__leave_date__lt=today)
-    )
-    if filters["qr"] == qr_services.NOT_APPLICABLE:
-        queryset = queryset.filter(out_of_scope)
-    elif filters["qr"] == qr_services.ACTION_NEEDED:
-        queryset = queryset.exclude(out_of_scope).filter(Q(has_qr_card=False) | Q(must_change_password=True))
-    elif filters["qr"] == qr_services.AVAILABLE:
-        queryset = queryset.exclude(out_of_scope).filter(has_qr_card=True, must_change_password=False)
-
     total_count = queryset.count()
     active_count = queryset.filter(is_active=True).count()
 
@@ -192,16 +162,7 @@ def a03_directory(context):
 
     page_obj = paginator.get_page(request.GET.get("page"))
 
-    page_employees = list(page_obj.object_list)
-    cards = {
-        card.employee_id: card
-        for card in QrCard.objects.filter(
-            employee__in=page_employees, status=QrCard.Status.ACTIVE,
-        )
-    }
-    for employee in page_employees:
-        employee.qr_card = cards.get(employee.pk)
-    rows = [_employee_row(employee) for employee in page_employees]
+    rows = [_employee_row(employee) for employee in page_obj.object_list]
 
     previous_query = ""
     next_query = ""
@@ -234,12 +195,4 @@ def a03_directory(context):
         ).count(),
         "previous_query": previous_query,
         "next_query": next_query,
-        "qr_filters": [
-            ("all", "すべて"),
-            (qr_services.AVAILABLE, "利用可"),
-            (qr_services.ACTION_NEEDED, "要対応"),
-            (qr_services.NOT_APPLICABLE, "対象外"),
-        ],
-        # 復元後の照合前・鍵の障害で QR 打刻全体が止まっている場合の案内
-        "qr_suspended": qr_services.service_suspended(),
     }

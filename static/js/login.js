@@ -11,24 +11,9 @@
  *
  * - 自動ログインはしない。ログインボタンを押すまで認証しない。
  * - JavaScript が使えない場合はフォームの通常送信でログインできる。
- * - 社員番号は半角数字だけにする。全角数字は半角に直し、それ以外の文字は入力時に取り除く
- *   （日本語入力の変換中は触らず、確定してから直す）。サーバー側でも同じ条件で確認する。
  */
 (() => {
   "use strict";
-
-  const toHalfWidthDigits = (value) => value
-    .replace(/[０-９]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0xFEE0))
-    .replace(/[^0-9]/g, "");
-  document.querySelectorAll("input[data-digits-only]").forEach((input) => {
-    const normalize = () => {
-      const cleaned = toHalfWidthDigits(input.value);
-      if (cleaned !== input.value) input.value = cleaned;
-    };
-    input.addEventListener("input", (event) => { if (!event.isComposing) normalize(); });
-    input.addEventListener("compositionend", normalize);
-    normalize();
-  });
 
   // 04章：打刻後の結果（種別と時刻）を読み上げでも伝える。
   // 表示済みのライブ領域の文字を入れ直し、支援技術に変更として通知させる。

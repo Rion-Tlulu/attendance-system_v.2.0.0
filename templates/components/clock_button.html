@@ -5,7 +5,7 @@
     <input type="hidden" name="session_version" value="{{ session.version|default:'' }}">
     <input type="hidden" name="action" value="{{ button.kind }}">
     <input type="hidden" name="operation_id" value="{{ button.operation_id }}">
-    <button type="submit" aria-describedby="clock-auto-logout-note" class="btn clock-button clock-button--{{ button.kind }}{% if secondary %} btn-light{% else %} btn-primary{% endif %}">
+    <button type="submit" aria-describedby="clock-auto-logout-note" class="btn clock-button clock-button--{{ button.kind }}{% if secondary %} btn--cream{% endif %}">
         <i class="{{ icon }}" aria-hidden="true"></i>
         <span>{{ button.label }}</span>
     </button>

@@ -12,6 +12,14 @@ db.sqlite3
 *.sqlite3-journal
 *.sqlite3-wal
 *.sqlite3-shm
+*.sqlite
+*.db
+*.bak
+*.sql
+*.sql.gz
+*.numbering-ledger.json
+numbering-ledger.json*
+backups/
 
 # 秘密情報
 .env
@@ -20,6 +28,8 @@ db.sqlite3
 
 # ログ
 *.log
+*.log.*
+logs/
 
 # VS Codeのローカル設定
 .vscode/
@@ -39,4 +49,4 @@ coverage.xml
 scripts/browser_check_output/
 
 # 要件定義書
-勤怠管理システム_要件定義書_最小構成版_v1.5.8.pdf
+勤怠管理システム_要件定義書_最小構成版_v*.pdf

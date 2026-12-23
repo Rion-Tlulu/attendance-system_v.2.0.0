@@ -7,25 +7,25 @@
     <header class="page-head"><h1><i class="fa-solid fa-chart-simple" aria-hidden="true"></i>月次詳細と出力</h1></header>
 
     {% if employee_error %}
-    <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ employee_error }}</p></div>
+    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ employee_error }}</p></div>
     {% else %}
-    <div class="alert alert-success" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>対象月と対象社員を選んで「表示」を押してください。</p></div>
+    <div class="notice-box" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>対象月と対象社員を選んで「表示」を押してください。</p></div>
     {% endif %}
 
     <div class="card month-bar-card">
         <form method="get" class="month-bar-card__form" aria-label="対象社員・対象月の選択">
-            <div class="filter-bar__field month-bar-card__month">
+            <div class="filter-bar__field">
                 <label for="{{ selector_form.month.id_for_label }}">対象月</label>
                 {{ selector_form.month }}
             </div>
             <div class="filter-bar__field">
                 <label for="month-employee">対象社員</label>
-                <select class="form-select" id="month-employee" name="employee" required>
+                <select id="month-employee" name="employee" required>
                     <option value="">社員を選択してください</option>
                     {% for item in month_employees %}<option value="{{ item.pk }}"{% if item.pk == selected_employee.pk %} selected{% endif %}>{{ item.employee_number }} {{ item.display_name }}{% if item.department %}（{{ item.department }}）{% endif %}{% if not item.is_active %}・停止中{% endif %}</option>{% endfor %}
                 </select>
             </div>
-            <button type="submit" class="btn btn-sm btn-primary month-bar-card__submit">表示</button>
+            <button type="submit" class="btn btn--sm">表示</button>
             {{ selector_form.month.errors }}
         </form>
     </div>

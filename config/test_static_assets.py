@@ -1,9 +1,7 @@
 """静的ファイル（CSS）とテンプレートの取り決めのテスト。
 
-- スタイルシートは static/css/app.css の1ファイル（第1部 Bootstrap・第2部 デザインの値・第3部 画面の部品・
-  第4部 Tailwind CSS のユーティリティ）。
-- 第2部〜第4部では !important を使わない。優先させる指定は詳細度と記述順で調整する（app.css 冒頭の説明）。
-  第1部の Bootstrap（配布物のまま）は自身のユーティリティで !important を使うため、確認の対象外とする。
+- スタイルシートは static/css/app.css の1ファイル（旧 theme.css・refresh.css を統合）。
+- CSS では !important を使わない。優先させる指定は詳細度と記述順で調整する（app.css 冒頭の説明）。
 - 動き（transition・animation）は「動きを減らす」設定の利用者に付けない（要件定義書 10章）。
 """
 
@@ -19,12 +17,6 @@ TEMPLATES_DIR = Path(settings.BASE_DIR) / "templates"
 
 def _without_comments(css):
     return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-
-
-def _own_css():
-    """app.css のうち、Bootstrap（第1部）を除いた部分（コメントを除く）。"""
-    css = (CSS_DIR / "app.css").read_text(encoding="utf-8")
-    return _without_comments(css[css.index("第2部：デザインの値"):])
 
 
 def _layout_declarations(css, properties):
@@ -54,37 +46,16 @@ def _layout_declarations(css, properties):
 
 class StaticCssRulesTests(SimpleTestCase):
     def test_no_important_declarations(self):
-        self.assertNotRegex(_own_css(), r"!\s*important", "app.css（第2部〜第4部）に !important があります")
-
-    def test_only_one_stylesheet_exists(self):
-        stylesheets = [
-            path.relative_to(settings.BASE_DIR).as_posix()
-            for folder in ("static", "templates")
-            for path in (Path(settings.BASE_DIR) / folder).rglob("*.css")
-        ]
-        self.assertEqual(stylesheets, ["static/css/app.css"])
+        for path in CSS_DIR.glob("*.css"):
+            with self.subTest(file=path.name):
+                css = _without_comments(path.read_text(encoding="utf-8"))
+                self.assertNotRegex(css, r"!\s*important", f"{path.name} に !important があります")
 
     def test_base_template_loads_single_stylesheet_that_exists(self):
         base = (TEMPLATES_DIR / "base.html").read_text(encoding="utf-8")
         referenced = re.findall(r"""\{%\s*static(?:_v)?\s+['"](css/[^'"]+)['"]\s*%\}""", base)
         self.assertEqual(referenced, ["css/app.css"])
         self.assertTrue((CSS_DIR / "app.css").is_file())
-
-    def test_base_template_loads_no_other_stylesheet(self):
-        """Bootstrap も app.css に含めているため、他の CSS は読み込まない（アイコン・フォントの CDN を除く）。"""
-        base = (TEMPLATES_DIR / "base.html").read_text(encoding="utf-8")
-        local = [href for href in re.findall(r'rel="stylesheet"\s+href="([^"]+)"', base) if "{% static" in href]
-        self.assertEqual(local, ["{% static_v 'css/app.css' %}"])
-        css = (CSS_DIR / "app.css").read_text(encoding="utf-8")
-        self.assertLess(css.index("Bootstrap  v5.3"), css.index("第3部：画面の部品"))
-
-    def test_tailwind_classes_in_templates_are_built(self):
-        """テンプレートの tw: クラスが app.css の第4部にあること（python scripts/build_css.py の実行忘れの検出）。"""
-        css = (CSS_DIR / "app.css").read_text(encoding="utf-8").replace("\\", "")
-        for template in TEMPLATES_DIR.rglob("*.html"):
-            for name in set(re.findall(r"""tw:[^\s"'{}%]+""", template.read_text(encoding="utf-8"))):
-                with self.subTest(template=str(template.relative_to(TEMPLATES_DIR)), name=name):
-                    self.assertIn(f".{name}", css)
 
     def test_every_template_stylesheet_reference_exists(self):
         for template in TEMPLATES_DIR.rglob("*.html"):
@@ -111,7 +82,7 @@ class StaticCssRulesTests(SimpleTestCase):
         無条件の指定を書くと、スマートフォンでも PC 用の列の指定になって画面が崩れる。
         後ろで画面幅向けの指定を書き直している場合は問題ない。
         """
-        css = _own_css()
+        css = _without_comments((CSS_DIR / "app.css").read_text(encoding="utf-8"))
         layout = ("grid-template-columns", "grid-template-areas", "flex-direction", "display")
         declarations = list(_layout_declarations(css, layout))
         self.assertGreater(len(declarations), 100)
@@ -152,9 +123,7 @@ class StaticCssRulesTests(SimpleTestCase):
                     self.assertIn(f"js/{name}", source[start:end])
 
     def test_motion_is_declared_only_for_users_without_reduced_motion_preference(self):
-        # 第4部の Tailwind が出力する transition（tw:transition）はテンプレートで使わないため、第3部までを見る。
-        css = (CSS_DIR / "app.css").read_text(encoding="utf-8")
-        css = _without_comments(css[css.index("第2部：デザインの値"):css.index("/* @generated-start */")])
+        css = _without_comments((CSS_DIR / "app.css").read_text(encoding="utf-8"))
         for match in re.finditer(r"(?<![\w-])(transition|animation)\s*:\s*([^;}]+)", css):
             value = match.group(2).strip()
             if value == "none":

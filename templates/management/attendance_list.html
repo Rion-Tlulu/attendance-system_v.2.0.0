@@ -6,11 +6,11 @@
 {% block content %}
 {% a01_snapshot as a01 %}
 {% if a01.allowed %}
-<div class="page">
+<div class="page page--fill page--a01">
     <header class="page-head"><h1><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>勤怠一覧</h1></header>
 
     {% if a01.focus %}
-    <div class="alert alert-success" role="status">
+    <div class="notice-box" role="status">
         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <div>
             <p>{{ a01.focus.display_name|default:"氏名未設定" }}（{{ a01.focus.employee_number }}）の{{ a01.target_month|date:'Y年n月' }}に絞って表示しています。</p>
@@ -26,47 +26,47 @@
 
     <div class="stat-cards" aria-label="{{ a01.target_month|date:'Y年n月' }}の確認が必要な件数" role="group">
         <section class="stat-card">
-            <i class="fa-regular fa-file-lines tw:text-22" aria-hidden="true"></i>
-            <span class="tw:font-bold tw:text-17">申請待ち</span>
+            <i class="fa-regular fa-file-lines stat-card__icon" aria-hidden="true"></i>
+            <span class="stat-card__label">申請待ち</span>
             <span class="stat-card__value">{{ a01.pending_count }}<small>件</small><span class="visually-hidden">、</span></span>
-            <a class="btn btn-primary btn-sm" href="{% url 'management:corrections' %}?status=pending&amp;month={{ a01.filters.month }}{% if a01.filters.employee %}&amp;employee={{ a01.filters.employee }}{% endif %}"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> 申請一覧へ</a>
+            <a class="btn btn--sm" href="{% url 'management:corrections' %}?status=pending&amp;month={{ a01.filters.month }}{% if a01.filters.employee %}&amp;employee={{ a01.filters.employee }}{% endif %}"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> 申請一覧へ</a>
         </section>
         <section class="stat-card">
-            <i class="fa-solid fa-triangle-exclamation tw:text-22" aria-hidden="true"></i>
-            <span class="tw:font-bold tw:text-17">未完了勤務</span>
+            <i class="fa-solid fa-triangle-exclamation stat-card__icon" aria-hidden="true"></i>
+            <span class="stat-card__label">未完了勤務</span>
             <span class="stat-card__value">{{ a01.incomplete_count }}<small>件</small><span class="visually-hidden">、</span></span>
-            <a class="btn btn-primary btn-sm" href="?month={{ a01.filters.month }}{% if a01.filters.employee %}&amp;employee={{ a01.filters.employee }}{% endif %}&amp;status=incomplete"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 対象者を確認</a>
+            <a class="btn btn--sm" href="?month={{ a01.filters.month }}{% if a01.filters.employee %}&amp;employee={{ a01.filters.employee }}{% endif %}&amp;status=incomplete"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 対象者を確認</a>
         </section>
         <img class="stat-cards__illust" src="{% static 'img/deskwork.png' %}" alt="" width="200" height="150">
     </div>
 
     {% if a01.month_error %}
-    <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ a01.month_error }}</p></div>
+    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ a01.month_error }}</p></div>
     {% endif %}
 
     <form method="get" action="{% url 'management:attendance_list' %}" class="card filter-bar" role="search" aria-label="勤怠一覧の検索">
         {% if a01.filters.employee %}<input type="hidden" name="employee" value="{{ a01.filters.employee }}">{% endif %}
-        <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-2 tw:gap-x-3">
+        <div class="filter-bar__row">
             <div class="filter-bar__field">
                 <label for="a01-month">対象月</label>
                 {# Firefox など type="month" 非対応のブラウザーでは文字入力になるため、形式を示す。 #}
-                <input type="month" id="a01-month" name="month" value="{{ a01.filters.month }}" required class="form-control month-field" placeholder="YYYY-MM" pattern="[0-9]{4}-[0-9]{2}" title="年月（例 2026-11）">
+                <input type="month" id="a01-month" name="month" value="{{ a01.filters.month }}" required class="month-field" placeholder="YYYY-MM" pattern="[0-9]{4}-[0-9]{2}" title="年月（例 2026-11）">
             </div>
             <div class="filter-bar__field filter-bar__field--grow">
                 <label for="a01-query" class="visually-hidden">氏名・社員番号</label>
                 <span class="input-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input class="form-control" type="search" id="a01-query" name="q" value="{{ a01.filters.q }}" maxlength="100" autocomplete="off" placeholder="社員名・番号"></span>
+                    <input type="search" id="a01-query" name="q" value="{{ a01.filters.q }}" maxlength="100" autocomplete="off" placeholder="社員名・番号"></span>
             </div>
             <div class="filter-bar__field">
                 <label for="a01-department" class="visually-hidden">部署</label>
-                <select class="form-select" id="a01-department" name="department">
+                <select id="a01-department" name="department">
                     <option value="">部署（すべて）</option>
                     {% for department in a01.departments %}<option value="{{ department }}" {% if a01.filters.department == department %}selected{% endif %}>{{ department }}</option>{% endfor %}
                 </select>
             </div>
             <div class="filter-bar__field">
                 <label for="a01-active">利用状態</label>
-                <select class="form-select" id="a01-active" name="active">
+                <select id="a01-active" name="active">
                     <option value="all" {% if a01.filters.active == 'all' %}selected{% endif %}>すべて</option>
                     <option value="active" {% if a01.filters.active == 'active' %}selected{% endif %}>利用中</option>
                     <option value="inactive" {% if a01.filters.active == 'inactive' %}selected{% endif %}>停止中</option>
@@ -74,35 +74,34 @@
             </div>
             <div class="filter-bar__field">
                 <label for="a01-status">記録状態</label>
-                <select class="form-select" id="a01-status" name="status">
+                <select id="a01-status" name="status">
                     {% for value, label in a01.status_options %}<option value="{{ value }}" {% if a01.filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>
             </div>
         </div>
-        <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-2 tw:gap-x-3">
-            <button type="submit" class="btn btn-primary btn-md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索する</button>
-            <a href="{% url 'management:attendance_list' %}" class="btn btn-md btn-outline-secondary"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 条件をクリア</a>
-            <span class="tw:self-stretch tw:w-px tw:bg-line-strong tw:phone:hidden" aria-hidden="true"></span>
-            <a href="#a01-chart" class="btn btn-md btn-outline-secondary" data-open-details><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> グラフを表示</a>
-            <span class="tw:text-muted">（日別の未完了件数）</span>
+        <div class="filter-bar__actions">
+            <button type="submit" class="btn btn--md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索する</button>
+            <a href="{% url 'management:attendance_list' %}" class="btn btn--md btn--outline"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 条件をクリア</a>
+            <span class="filter-bar__divider" aria-hidden="true"></span>
+            <a href="#a01-chart" class="btn btn--md btn--outline" data-open-details><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> グラフを表示</a>
+            <span class="muted">（日別の未完了件数）</span>
         </div>
     </form>
 
-    <section class="card card--flush" aria-label="{{ a01.target_month|date:'Y年n月' }}の勤怠一覧">
-        <div class="table-responsive table-wrap table-wrap--fit fit-a01 tw:phone:hidden" role="region" aria-label="社員別の勤怠状況" tabindex="0">
-            <table class="table table-hover data-table">
+    <section class="card card--flush fill" aria-label="{{ a01.target_month|date:'Y年n月' }}の勤怠一覧">
+        <div class="table-wrap table-wrap--fit fit-a01 desktop-only fill-scroll" role="region" aria-label="社員別の勤怠状況" tabindex="0">
+            <table class="data-table">
                 <caption class="visually-hidden">社員別の勤怠状況（該当 {{ a01.employee_count }} 人）</caption>
                 <thead>
                     <tr>
-                        <th scope="col">社員<wbr>番号</th>
+                        <th scope="col">社員番号</th>
                         <th scope="col">氏名</th>
                         <th scope="col">部署</th>
-                        <th scope="col">利用<wbr>状態</th>
-                        <th scope="col">勤務記録<wbr>日数</th>
-                        <th scope="col">未完了<wbr>件数</th>
-                        <th scope="col">申請待ち<wbr>件数</th>
-                        <th scope="col">打刻<wbr>方法</th>
-                        <th scope="col">月次<wbr>確定</th>
+                        <th scope="col">利用状態</th>
+                        <th scope="col">勤務記録日数</th>
+                        <th scope="col">未完了件数</th>
+                        <th scope="col">申請待ち件数</th>
+                        <th scope="col">月次確定</th>
                         <th scope="col">詳細</th>
                     </tr>
                 </thead>
@@ -110,40 +109,38 @@
                     {% for row in a01.page_obj %}
                     <tr>
                         <td>{{ row.employee_number }}</td>
-                        <th scope="row" class="name-cell"><strong>{{ row.display_name|default:"氏名未設定" }}</strong>{% if row.identity_frozen %}<span class="tw:block tw:text-muted tw:text-[0.85em] tw:font-normal">確定時の情報</span>{% endif %}</th>
+                        <th scope="row" class="name-cell"><strong>{{ row.display_name|default:"氏名未設定" }}</strong>{% if row.identity_frozen %}<span class="cell-sub">確定時の情報</span>{% endif %}</th>
                         <td>{{ row.department }}</td>
                         <td>{% if row.employee.is_active %}<span class="status-mark status-mark--ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>利用中</span>{% else %}<span class="status-mark status-mark--stop"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i>停止中</span>{% endif %}</td>
                         <td>{{ row.completed }}日</td>
-                        <td><span{% if row.incomplete %} class="text-danger fw-bold"{% endif %}>{{ row.incomplete }}件</span></td>
+                        <td><span{% if row.incomplete %} class="text-danger"{% endif %}>{{ row.incomplete }}件</span></td>
                         <td>{{ row.pending }}件</td>
-                        <td>{{ row.method_label }}</td>
                         <td>{% if row.finalized %}<span class="status-mark status-mark--ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>確定済</span>{% else %}<span class="status-mark"><i class="fa-regular fa-clock" aria-hidden="true"></i>未確定</span>{% endif %}</td>
                         <td>{% if row.detail_url %}<a href="{{ row.detail_url }}?back={{ a01.current_query|urlencode }}" class="table-link" aria-label="{{ row.display_name }}（{{ row.employee_number }}）の月次詳細">詳細</a>{% else %}—{% endif %}</td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="10" class="empty-cell">検索条件に一致する社員はいません。</td></tr>
+                    <tr><td colspan="9" class="empty-cell">検索条件に一致する社員はいません。</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
 
-        <div class="mobile-cards">
+        <div class="mobile-cards fill-scroll">
             {% for row in a01.page_obj %}
-            {# スマートフォン：氏名・社員番号と利用状態を見出しに置き、数値は2列で並べる（縦に長くしない）。 #}
-            <article class="record-card a01-card">
-                <h3 class="record-card__head a01-card__head"><span>{{ row.display_name|default:"氏名未設定" }}<span class="a01-card__number">（{{ row.employee_number }}）</span>{% if row.identity_frozen %}<span class="tw:block tw:text-muted tw:text-[0.85em] tw:font-normal">確定時の情報</span>{% endif %}</span>{% if row.employee.is_active %}<span class="status-mark status-mark--ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>利用中</span>{% else %}<span class="status-mark status-mark--stop"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i>停止中</span>{% endif %}</h3>
-                <dl class="record-card__grid">
-                    <div><dt>部署</dt><dd>{{ row.department|default:"—" }}</dd></div>
-                    <div><dt>月次</dt><dd>{% if row.finalized %}確定済み{% else %}未確定{% endif %}</dd></div>
-                    <div><dt>勤務記録日数</dt><dd>{{ row.completed }}日</dd></div>
-                    <div><dt>未完了</dt><dd{% if row.incomplete %} class="text-danger"{% endif %}>{{ row.incomplete }}件</dd></div>
-                    <div><dt>申請待ち</dt><dd{% if row.pending %} class="text-danger"{% endif %}>{{ row.pending }}件</dd></div>
-                    <div><dt>打刻方法</dt><dd>{{ row.method_label }}</dd></div>
+            <article class="record-card">
+                <dl class="record-list">
+                    <dt>氏名・社員番号</dt><dd>{{ row.display_name|default:"氏名未設定" }}（{{ row.employee_number }}）{% if row.identity_frozen %}<span class="cell-sub">確定時の情報</span>{% endif %}</dd>
+                    <dt>部署</dt><dd>{{ row.department }}</dd>
+                    <dt>利用状態</dt><dd>{% if row.employee.is_active %}<span class="status-mark status-mark--ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>利用中</span>{% else %}<span class="status-mark status-mark--stop"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i>停止中</span>{% endif %}</dd>
+                    <dt>勤務記録日数</dt><dd>{{ row.completed }}日</dd>
+                    <dt>未完了</dt><dd>{{ row.incomplete }}件</dd>
+                    <dt>申請待ち</dt><dd>{{ row.pending }}件</dd>
+                    <dt>月次</dt><dd>{% if row.finalized %}確定済み{% else %}未確定{% endif %}</dd>
                 </dl>
-                {% if row.detail_url %}<div class="tw:pt-3 tw:pb-4 tw:px-4"><a href="{{ row.detail_url }}?back={{ a01.current_query|urlencode }}" class="btn btn-outline-secondary w-100" aria-label="{{ row.display_name }}（{{ row.employee_number }}）の月次詳細">詳細</a></div>{% endif %}
+                {% if row.detail_url %}<div class="record-card__actions"><a href="{{ row.detail_url }}?back={{ a01.current_query|urlencode }}" class="btn btn--outline btn--block" aria-label="{{ row.display_name }}（{{ row.employee_number }}）の月次詳細">詳細</a></div>{% endif %}
             </article>
             {% empty %}
-            <p class="tw:text-muted">検索条件に一致する社員はいません。</p>
+            <p class="muted">検索条件に一致する社員はいません。</p>
             {% endfor %}
         </div>
     </section>
@@ -155,19 +152,19 @@
             <span aria-current="page">{{ a01.page_obj.number }} / {{ a01.page_obj.paginator.num_pages }}（該当 {{ a01.employee_count }} 人）</span>
             {% if a01.page_obj.has_next %}<a href="?{{ a01.next_query }}">次へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
         </nav>
-        <p class="tw:border tw:border-line-strong tw:rounded-sm tw:bg-surface tw:py-1 tw:px-3">25件／ページ</p>
+        <p class="list-footer__size">25件／ページ</p>
     </div>
 
     <details class="card link-details" id="a01-chart">
         <summary class="chev-link"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> <span>勤務日別の未完了件数</span> <i class="fa-solid fa-chevron-right link-details__chevron" aria-hidden="true"></i></summary>
-        <div class="tw:mt-4">
+        <div class="mt-16">
             {% include "components/attendance_chart.html" with chart=a01.incomplete_chart only %}
         </div>
     </details>
-    <p class="tw:text-14 tw:text-muted">「未完了」は退勤または休憩終了が未記録の勤務です。記録のない日を欠勤とは判定しません。初期版では一括承認・一括確定は行いません。</p>
+    <p class="small muted">「未完了」は退勤または休憩終了が未記録の勤務です。記録のない日を欠勤とは判定しません。初期版では一括承認・一括確定は行いません。</p>
 </div>
 <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
 {% else %}
-<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>この画面を表示する権限がありません。</p></div>
+<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>この画面を表示する権限がありません。</p></div>
 {% endif %}
 {% endblock %}

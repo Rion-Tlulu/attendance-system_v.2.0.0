@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.paginator import Paginator
 from django.db import IntegrityError, OperationalError
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import (
     get_object_or_404,
@@ -571,6 +572,16 @@ def correction_create(request, year, month, day):
 # ==========================================
 
 
+def _submitted_corrections(user):
+    """本人申請と、現在も管理権限がある作成者の代理申請だけを返す。"""
+    return CorrectionRequest.objects.filter(
+        requested_by=user, requested_by__is_active=True,
+    ).filter(
+        Q(is_proxy=False, employee=user)
+        | Q(is_proxy=True, requested_by__is_business_admin=True)
+    )
+
+
 @never_cache
 @login_required
 def correction_list(request):
@@ -593,7 +604,7 @@ def correction_list(request):
         status_filter = "all"
 
     queryset = (
-        CorrectionRequest.objects.filter(requested_by=request.user)
+        _submitted_corrections(request.user)
         .select_related("employee", "work_session")
         .order_by(
             "-created_at",
@@ -632,9 +643,8 @@ def correction_detail(request, pk):
     """ログイン社員本人の修正申請詳細。"""
 
     correction = get_object_or_404(
-        CorrectionRequest.objects.select_related("employee", "work_session"),
+        _submitted_corrections(request.user).select_related("employee", "work_session"),
         pk=pk,
-        requested_by=request.user,
     )
 
     # 通知から開いた場合の既読処理（notifications/middleware.py）は TemplateResponse にだけ働くため、
@@ -661,11 +671,7 @@ def correction_withdraw(request, pk):
     """本人の審査中申請のみ取り下げる。"""
 
     # 他人の申請にはアクセスできない
-    get_object_or_404(
-        CorrectionRequest,
-        pk=pk,
-        requested_by=request.user,
-    )
+    get_object_or_404(_submitted_corrections(request.user), pk=pk)
 
     try:
         withdraw_correction(

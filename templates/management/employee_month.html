@@ -4,10 +4,12 @@
 {% block title %}月次詳細と出力（月次詳細・確定） | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--fill page--a04">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:attendance_list' %}{% if back_query %}?{{ back_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 勤怠一覧へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:attendance_list' %}{% if back_query %}?{{ back_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 勤怠一覧へ</a>
+            </div>
             <h1><i class="fa-solid fa-chart-simple" aria-hidden="true"></i>月次詳細と出力</h1>
         </div>
     </header>
@@ -15,33 +17,32 @@
     {# 対象月・対象社員・前月／翌月・確定状態を1本のバーにまとめる #}
     <div class="card month-bar-card">
         <form method="get" class="month-bar-card__form" aria-label="対象社員・対象月の切替">
-            <div class="filter-bar__field month-bar-card__month">
+            <div class="filter-bar__field">
                 <label for="{{ selector_form.month.id_for_label }}">対象月</label>
-                {# 前月・年月・翌月は折り返さず1行に並べる（スマホでは矢印だけにする） #}
-                <div class="month-switch month-switch--inline">
-                    {% if previous_month %}<a class="btn btn-sm btn-outline-secondary month-switch__step" href="{% url 'management:employee_month' employee.pk previous_month.year previous_month.month %}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span class="month-switch__text">前月</span></a>{% endif %}
-                    {{ selector_form.month }}
-                    {% if next_month %}<a class="btn btn-sm btn-outline-secondary month-switch__step" href="{% url 'management:employee_month' employee.pk next_month.year next_month.month %}"><span class="month-switch__text">翌月</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
-                </div>
+                {{ selector_form.month }}
             </div>
             <div class="filter-bar__field">
                 <label for="month-employee">対象社員</label>
-                <select class="form-select" id="month-employee" name="employee">
+                <select id="month-employee" name="employee">
                     {% for item in month_employees %}<option value="{{ item.pk }}" {% if item.pk == employee.pk %}selected{% endif %}>{{ item.employee_number }} {{ item.display_name }}{% if item.department %}（{{ item.department }}）{% endif %}{% if not item.is_active %}・停止中{% endif %}</option>{% endfor %}
                 </select>
             </div>
-            <button type="submit" class="btn btn-sm btn-outline-secondary month-bar-card__submit">表示</button>
+            <button type="submit" class="btn btn--sm btn--outline">表示</button>
             {{ selector_form.month.errors }}
         </form>
-        <p class="month-bar-card__state">確定状態：{% if report.is_finalized %}<span class="badge text-bg-primary"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>確定済み</span>{% else %}<span class="badge badge-outline"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>未確定</span>{% endif %}</p>
+        <nav class="month-bar-card__nav" aria-label="表示する月の切替">
+            {% if previous_month %}<a class="btn btn--sm btn--outline" href="{% url 'management:employee_month' employee.pk previous_month.year previous_month.month %}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 前月</a>{% endif %}
+            {% if next_month %}<a class="btn btn--sm btn--outline" href="{% url 'management:employee_month' employee.pk next_month.year next_month.month %}">翌月 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}
+        </nav>
+        <p class="month-bar-card__state">確定状態：{% if report.is_finalized %}<span class="badge badge--solid"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>確定済み</span>{% else %}<span class="badge badge--outline"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>未確定</span>{% endif %}</p>
     </div>
 
     {# 月次サマリー #}
     <section class="card summary-hero" aria-labelledby="month-summary-title">
         <img class="summary-hero__illust" src="{% static 'img/deskwork.png' %}" alt="" width="170" height="128">
         <div class="summary-hero__body">
-            <h2 class="tw:text-18 tw:m-0" id="month-summary-title">{{ report.month_label }}の月次サマリー<span class="visually-hidden">、</span></h2>
-            <p class="tw:text-muted tw:font-bold tw:mt-1.5 tw:mb-0 tw:mx-0">{{ display_employee_name }}　{{ display_employee_number }}<span class="visually-hidden">、</span>{% if not employee.is_active %} <span class="badge badge-sm bg-secondary-subtle text-secondary-emphasis">停止中</span>{% endif %}</p>
+            <h2 class="summary-hero__title" id="month-summary-title">{{ report.month_label }}の月次サマリー<span class="visually-hidden">、</span></h2>
+            <p class="summary-hero__who">{{ display_employee_name }}　{{ display_employee_number }}<span class="visually-hidden">、</span>{% if not employee.is_active %} <span class="badge badge--sm badge--gray">停止中</span>{% endif %}</p>
         </div>
         <dl class="summary-hero__stats">
             <div><dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>勤務記録日数</dt><dd>{{ completed_day_count }}<small>日</small><span class="visually-hidden">、</span></dd></div>
@@ -50,30 +51,30 @@
         </dl>
     </section>
 
-    <div class="month-panels">
-      <div class="month-panels__stack">
+    <div class="month-panels fill-grid">
+      <div class="month-panels__stack fill-scroll">
         <section class="card" aria-labelledby="monthly-closing-title">
             <h2 class="card-title" id="monthly-closing-title"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>月次確定前の確認</h2>
 
             <div class="check-strip v2-kpi-grid" role="group" aria-label="確定条件">
-                <div><span class="tw:flex tw:items-center tw:gap-2 tw:font-bold"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>未完了勤務</span><span class="check-strip__value{% if report.incomplete_count %} text-danger fw-bold{% endif %}">{{ report.incomplete_count }}<small>件</small></span><span class="visually-hidden">、</span></div>
-                <div><span class="tw:flex tw:items-center tw:gap-2 tw:font-bold"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>審査中申請</span><span class="check-strip__value{% if pending_count %} text-danger fw-bold{% endif %}">{{ pending_count }}<small>件</small></span><span class="visually-hidden">、</span></div>
-                <div><span class="tw:flex tw:items-center tw:gap-2 tw:font-bold"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>整合検査</span><span class="check-strip__value{% if integrity_issues %} text-danger fw-bold{% else %} check-strip__value--ok{% endif %}">{% if integrity_issues %}{{ integrity_issues|length }}<small>件</small>{% else %}問題なし{% endif %}</span></div>
+                <div><span class="check-strip__label"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>未完了勤務</span><span class="check-strip__value{% if report.incomplete_count %} text-danger{% endif %}">{{ report.incomplete_count }}<small>件</small></span><span class="visually-hidden">、</span></div>
+                <div><span class="check-strip__label"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>審査中申請</span><span class="check-strip__value{% if pending_count %} text-danger{% endif %}">{{ pending_count }}<small>件</small></span><span class="visually-hidden">、</span></div>
+                <div><span class="check-strip__label"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>整合検査</span><span class="check-strip__value{% if integrity_issues %} text-danger{% else %} check-strip__value--ok{% endif %}">{% if integrity_issues %}{{ integrity_issues|length }}<small>件</small>{% else %}問題なし{% endif %}</span></div>
             </div>
 
             {% if employee.pk == request.user.pk %}
-            <div class="alert alert-warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>自分自身の月次勤怠は、確定・解除できません。別の管理者が行います。</p></div>
+            <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>自分自身の月次勤怠は、確定・解除できません。別の管理者が行います。</p></div>
             {% elif report.is_finalized %}
-            <h3 class="tw:flex tw:items-center tw:gap-2.5 tw:font-bold tw:text-16 tw:mt-3 tw:mb-1.5 tw:mx-0"><i class="fa-solid fa-lock-open" aria-hidden="true"></i>月次確定の解除</h3>
-            <div class="alert alert-success alert-large"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>解除すると、この確定版のCSVは取得できなくなります。</p></div>
+            <h3 class="review-card__subhead"><i class="fa-solid fa-lock-open" aria-hidden="true"></i>月次確定の解除</h3>
+            <div class="notice-box notice-box--large"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>解除すると、この確定版のCSVは取得できなくなります。</p></div>
             <form method="post" action="{% url 'management:month_reopen' employee.pk report.month.year report.month.month %}">
                 {% csrf_token %}
                 <div class="field">
                     <label for="reopen-reason">解除理由（必須）</label>
-                    <textarea class="form-control" id="reopen-reason" name="reason" maxlength="500" rows="3" required aria-describedby="reopen-help"></textarea>
+                    <textarea id="reopen-reason" name="reason" maxlength="500" rows="3" required aria-describedby="reopen-help"></textarea>
                     <p class="field-help" id="reopen-help">500文字以内で入力してください。</p>
                 </div>
-                <button type="submit" class="btn btn-primary btn-md w-100">解除する</button>
+                <button type="submit" class="btn btn--md btn--block">解除する</button>
             </form>
             {% else %}
             <form method="post" action="{% url 'management:month_finalize' employee.pk report.month.year report.month.month %}">
@@ -81,7 +82,7 @@
                 {{ closing_form.reconciliation_token }}
                 <label class="check-line check-line--panel">{{ closing_form.checked_no_record }} <span>{{ closing_form.checked_no_record.label }}（必須）</span></label>
                 {% if finalize_blockers %}
-                <div class="alert alert-danger" role="status" id="finalize-blockers">
+                <div class="notice-box notice-box--error" role="status" id="finalize-blockers">
                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                     <div>
                         <p>次の理由で確定できません。処理後はこの月次詳細に戻って照合をやり直してください。</p>
@@ -89,21 +90,21 @@
                     </div>
                 </div>
                 {% elif not can_finalize %}
-                <p class="tw:text-14 text-danger fw-bold">表示後に勤怠が変更されました。画面を開き直して照合をやり直してください。</p>
+                <p class="small text-danger">表示後に勤怠が変更されました。画面を開き直して照合をやり直してください。</p>
                 {% endif %}
-                <div class="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-y-3 tw:gap-x-5 tw:mt-2.5">
-                    <p class="tw:flex-[1_1_240px] tw:text-15 tw:m-0"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 月次の勤怠内容に問題がないことを確認のうえ、月次を確定してください。</p>
-                    <button type="submit" class="btn btn-primary btn-lg" {% if not can_finalize %}disabled{% endif %}><i class="fa-regular fa-circle-check" aria-hidden="true"></i> 月次確定する</button>
+                <div class="finalize-row">
+                    <p class="finalize-row__note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 月次の勤怠内容に問題がないことを確認のうえ、月次を確定してください。</p>
+                    <button type="submit" class="btn btn--lg" {% if not can_finalize %}disabled{% endif %}><i class="fa-regular fa-circle-check" aria-hidden="true"></i> 月次確定する</button>
                 </div>
             </form>
-            <p class="tw:text-14 tw:text-muted tw:mt-4">記録なし {{ no_record_count }}日。記録がない日は欠勤と断定しません。勤務予定・休暇などの別管理資料と照合してください。</p>
+            <p class="small muted mt-16">記録なし {{ no_record_count }}日。記録がない日は欠勤と断定しません。勤務予定・休暇などの別管理資料と照合してください。</p>
             {% endif %}
             {% if integrity_issues or pending_corrections %}
-            <details class="accordion tw:mt-4"{% if report.is_finalized %} open{% endif %}>
+            <details class="accordion mt-16"{% if report.is_finalized %} open{% endif %}>
                 <summary>不整合と審査中の申請の内容</summary>
                 <div class="accordion__body">
             {% if integrity_issues %}
-            <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            <div class="notice-box notice-box--error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                 <div><p>次の不整合が解消するまで確定とCSV出力はできません。</p>
                     <ul>{% for day, reason in integrity_issues %}<li>{{ day|date:"Y/m/d" }}: {{ reason }}</li>{% endfor %}</ul>
                 </div>
@@ -111,12 +112,12 @@
             {% endif %}
 
             {% if pending_corrections %}
-            <h3 class="tw:flex tw:items-center tw:gap-2.5 tw:font-bold tw:text-16 tw:mt-3 tw:mb-1.5 tw:mx-0"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>この月に関係する審査中の申請</h3>
+            <h3 class="review-card__subhead"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>この月に関係する審査中の申請</h3>
             <ul class="history-list">
                 {% for item in pending_corrections %}
                 <li><a class="text-link" href="{% url 'management:correction_detail' item.pk %}">申請 #R-{{ item.pk }}</a>
                     {% for day in item.related_days %}{{ day|date:"Y年n月j日" }}{% if not forloop.last %} → {% endif %}{% endfor %}
-                    （{% if item.is_proxy %}代理{% else %}通常{% endif %}・申請者 {{ item.requested_by.display_name }}）{% if item.crosses_month %}<span class="badge badge-sm bg-warning-subtle text-warning-emphasis">月をまたぐ移動</span>{% endif %}</li>
+                    （{% if item.is_proxy %}代理{% else %}通常{% endif %}・申請者 {{ item.requested_by.display_name }}）{% if item.crosses_month %}<span class="badge badge--sm badge--yellow">月をまたぐ移動</span>{% endif %}</li>
                 {% endfor %}
             </ul>
             {% endif %}
@@ -128,20 +129,17 @@
 
       </div>
 
-      <div class="month-panels__stack">
+      <div class="month-panels__stack fill-scroll">
     <section class="card" id="monthly-records" aria-label="月次勤怠詳細（日別の勤怠記録）">
         <header class="card-head">
-            <h2 class="card-title" id="monthly-records-title"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>日別勤怠一覧 <span class="badge bg-secondary-subtle text-secondary-emphasis badge-sm">全{{ rows|length }}日</span></h2>
-            <div class="card-head__links">
-                <a class="text-link" href="#a04-chart" data-open-details><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> グラフを表示</a>
-                {% if analysis_url %}<a class="text-link" href="{{ analysis_url }}"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> この月の勤怠分析</a>{% endif %}
-            </div>
+            <h2 class="card-title" id="monthly-records-title"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>日別勤怠一覧 <span class="badge badge--gray badge--sm">全{{ rows|length }}日</span></h2>
+            <a class="text-link" href="#a04-chart" data-open-details><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> グラフを表示</a>
         </header>
-        <div class="table-responsive table-wrap table-wrap--fit fit-a04 tw:phone:hidden" role="region" aria-label="日別の勤怠記録" tabindex="0">
-            <table class="table table-hover data-table data-table--center">
+        <div class="table-wrap table-wrap--fit fit-a04 desktop-only" role="region" aria-label="日別の勤怠記録" tabindex="0">
+            <table class="data-table data-table--center">
                 <thead>
                     <tr>
-                        <th scope="col">日付</th><th scope="col">出勤</th><th scope="col">退勤</th><th scope="col">休憩</th><th scope="col">実働</th><th scope="col">打刻<wbr>方法</th><th scope="col">記録<wbr>状態</th><th scope="col">申請<wbr>状態</th>
+                        <th scope="col">日付</th><th scope="col">出勤</th><th scope="col">退勤</th><th scope="col">休憩</th><th scope="col">実働</th><th scope="col">記録状態</th><th scope="col">申請状態</th>
                         {% if not employee.is_active %}<th scope="col">訂正</th>{% endif %}
                     </tr>
                 </thead>
@@ -149,13 +147,13 @@
                     {% for row in rows %}
                     <tr id="day-{{ row.day|date:'Y-m-d' }}" data-day-anchor="{{ row.day|date:'Y-m-d' }}">
                         <th scope="row">{{ row.day_label }}</th>
-                        <td>{{ row.clock_in }}</td><td>{{ row.clock_out }}</td><td>{{ row.break_display }}</td><td>{{ row.work_display }}</td><td>{{ row.method_label }}</td>
+                        <td>{{ row.clock_in }}</td><td>{{ row.clock_out }}</td><td>{{ row.break_display }}</td><td>{{ row.work_display }}</td>
                         <td>{% if row.record_key == "recorded" %}<span class="status-mark status-mark--ok"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>{{ row.record_label }}</span>{% elif row.record_key == "incomplete" %}<span class="status-mark status-mark--stop"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ row.record_label }}</span>{% else %}{{ row.record_label }}{% endif %}</td>
                         <td>{% if row.correction_id %}<a class="table-link" href="{% url 'management:correction_detail' row.correction_id %}">{{ row.correction_label }}<span class="visually-hidden">（{{ row.day_label }}の申請詳細）</span></a>{% else %}{{ row.correction_label }}{% endif %}</td>
                         {% if not employee.is_active %}<td><a class="table-link" href="{% url 'management:proxy_correction' employee.pk row.day.year row.day.month row.day.day %}">代理で修正を申請</a></td>{% endif %}
                     </tr>
                     {% empty %}
-                    <tr><td colspan="{% if employee.is_active %}8{% else %}9{% endif %}" class="empty-cell">表示できる記録がありません。</td></tr>
+                    <tr><td colspan="{% if employee.is_active %}7{% else %}8{% endif %}" class="empty-cell">表示できる記録がありません。</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -163,24 +161,19 @@
         <div class="mobile-cards v2-mobile-records">
             {% for row in rows %}
             <article class="record-card" data-day-anchor="{{ row.day|date:'Y-m-d' }}">
-                <h3 class="record-card__head">{{ row.day_label }}<span class="badge badge-sm bg-secondary-subtle text-secondary-emphasis">{{ row.record_label }}</span></h3>
-                {% if row.record_key != "no_record" and row.record_key != "out_of_employment" or row.correction_id %}
+                <h3 class="record-card__head">{{ row.day_label }}<span class="badge badge--sm badge--gray">{{ row.record_label }}</span></h3>
                 <dl class="record-card__grid">
-                    {% if row.record_key != "no_record" and row.record_key != "out_of_employment" %}
                     <div><dt>出勤</dt><dd>{{ row.clock_in }}</dd></div>
                     <div><dt>退勤</dt><dd>{{ row.clock_out }}</dd></div>
                     <div><dt>休憩</dt><dd>{{ row.break_display }}</dd></div>
                     <div><dt>実働</dt><dd>{{ row.work_display }}</dd></div>
-                    <div><dt>打刻方法</dt><dd>{{ row.method_label }}</dd></div>
-                    {% endif %}
                     <div><dt>申請</dt><dd>{% if row.correction_id %}<a class="table-link" href="{% url 'management:correction_detail' row.correction_id %}">{{ row.correction_label }}<span class="visually-hidden">（{{ row.day_label }}の申請詳細）</span></a>{% else %}{{ row.correction_label }}{% endif %}</dd></div>
                 </dl>
-                {% endif %}
-                {% if not employee.is_active %}<div class="tw:pt-3 tw:pb-4 tw:px-4"><a class="btn btn-sm btn-outline-secondary w-100" href="{% url 'management:proxy_correction' employee.pk row.day.year row.day.month row.day.day %}">代理で修正を申請</a></div>{% endif %}
+                {% if not employee.is_active %}<div class="record-card__actions"><a class="btn btn--sm btn--outline btn--block" href="{% url 'management:proxy_correction' employee.pk row.day.year row.day.month row.day.day %}">代理で修正を申請</a></div>{% endif %}
             </article>
             {% endfor %}
         </div>
-        <p class="tw:text-14 tw:text-muted tw:mt-4">{{ report.month_label }}の1日から月末までを表示しています。「記録なし」は欠勤を意味しません。「在籍対象外」は入社日前・退社日後の日です。</p>
+        <p class="small muted mt-16">{{ report.month_label }}の1日から月末までを表示しています。「記録なし」は欠勤を意味しません。「在籍対象外」は入社日前・退社日後の日です。</p>
     </section>
         <section class="card csv-card" aria-labelledby="month-export-title">
             <h2 class="card-title" id="month-export-title"><i class="fa-solid fa-download" aria-hidden="true"></i>CSV出力</h2>
@@ -188,15 +181,15 @@
             <form method="post" action="{% url 'management:month_csv' employee.pk report.month.year report.month.month %}">
                 {% csrf_token %}
                 <input type="hidden" name="confirmation" value="{{ csv_confirmation }}">
-                <button class="btn btn-primary btn-md w-100" type="submit"><i class="fa-solid fa-download" aria-hidden="true"></i> CSVの出力IDを作成</button>
+                <button class="btn btn--md btn--block" type="submit"><i class="fa-solid fa-download" aria-hidden="true"></i> CSVの出力IDを作成</button>
             </form>
             {% elif csv_issue %}
             <p class="csv-state csv-state--ng"><i class="fa-solid fa-ban" aria-hidden="true"></i>{{ csv_issue }}</p>
             {% else %}
             <p class="csv-state csv-state--ng"><i class="fa-solid fa-ban" aria-hidden="true"></i>未確定のため出力できません。</p>
             {% endif %}
-            <p class="csv-target"><span class="tw:mr-2.5 tw:rounded-sm tw:bg-beige-strong tw:font-bold tw:py-0.5 tw:px-2.5">対象</span>{{ report.month_label }}・1人・{{ display_employee_name }}（{{ display_employee_number }}）・{{ display_employee_department|default:"部署未設定" }}</p>
-            <p class="tw:text-14 tw:text-muted"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 確定後に同じ出力IDの日次・月次CSVを取得できます。解除・再確定後は以前の出力IDが失効します。</p>
+            <p class="csv-target"><span class="csv-target__label">対象</span>{{ report.month_label }}・1人・{{ display_employee_name }}（{{ display_employee_number }}）・{{ display_employee_department|default:"部署未設定" }}</p>
+            <p class="small muted"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 確定後に同じ出力IDの日次・月次CSVを取得できます。解除・再確定後は以前の出力IDが失効します。</p>
             <p><a class="text-link" href="{% url 'management:bulk_export' %}">出力条件を変更（全社員・部署別）</a></p>
         </section>
       </div>
@@ -205,7 +198,7 @@
     {% f11_manager_chart as work_chart %}
     <details class="card link-details" id="a04-chart" aria-label="日別実働グラフ">
         <summary class="chev-link"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> <span>日別実働グラフ</span> <i class="fa-solid fa-chevron-right link-details__chevron" aria-hidden="true"></i></summary>
-        <div class="tw:mt-4">
+        <div class="mt-16">
             {% include "components/attendance_chart.html" with chart=work_chart total_label="実働合計" total_value=report.work_display only %}
         </div>
     </details>

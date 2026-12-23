@@ -1,7 +1,5 @@
 from django.urls import path
 
-from analysis import views as analysis_views
-
 from . import views
 
 app_name = "attendance"
@@ -31,7 +29,4 @@ urlpatterns = [
         views.daily_attendance,
         name="daily",
     ),
-    # E04 自分の勤怠分析（23章 F15-02）。対象はログイン中の社員本人に固定する。
-    path("analysis/", analysis_views.my_analysis, name="analysis"),
-    path("analysis/generate/", analysis_views.my_analysis_generate, name="analysis_generate"),
 ]

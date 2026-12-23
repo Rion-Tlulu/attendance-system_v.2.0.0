@@ -11,10 +11,10 @@
             <dt>採番用コード</dt><dd>{{ registration.code }}</dd>
             <dt>登録時の状態</dt><dd>{% if registration.is_active %}有効{% else %}無効{% endif %}</dd>
         </dl>
-        <p class="tw:text-14 tw:text-muted">登録時の結果を表示しています。同じ操作を再送しても履歴は増えません。</p>
-        <div class="btn-row btn-row--split">
-            <a class="btn btn-md btn-outline-secondary" href="{% url 'management:department_list' %}">部署一覧へ</a>
-            {% if registration.department.is_active %}<a class="btn btn-primary btn-md" href="{% url 'management:employee_create' %}">社員登録へ進む</a>{% endif %}
+        <p class="small muted">登録時の結果を表示しています。同じ操作を再送しても履歴は増えません。</p>
+        <div class="btn-row btn-row--center">
+            <a class="btn btn--md btn--outline" href="{% url 'management:department_list' %}">部署一覧へ</a>
+            {% if registration.department.is_active %}<a class="btn btn--md" href="{% url 'management:employee_create' %}">社員登録へ進む</a>{% endif %}
         </div>
     </section>
 </div>

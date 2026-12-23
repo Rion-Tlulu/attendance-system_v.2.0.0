@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static static_version %}
+
+{% block title %}デジタル社員証 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page id-card-page">
+    <header class="page-head">
+        <div>
+            <h1><i class="fa-regular fa-id-card" aria-hidden="true"></i> デジタル社員証</h1>
+        </div>
+    </header>
+
+    {% if status is None %}
+    <div class="notice-box" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>技術管理用アカウントは社員証の対象外です。</p></div>
+    {% else %}
+    <div class="id-card-layout">
+        <section class="id-card" aria-labelledby="id-card-name"
+                 data-id-card
+                 data-qr-url="{% url 'idcards:qr' %}"
+                 data-name="{{ employee.display_name }}"
+                 data-department="{{ employee.department }}"
+                 data-number="{{ employee.employee_number }}"
+                 data-status="{{ status.label }}"
+                 data-expires="{% if status.card %}{{ status.card.expires_at|date:'Y年n月j日 H:i' }}{% endif %}"
+                 data-file-name="{% if status.card %}digital-id-card-{{ status.card.issue_id }}.png{% endif %}">
+            <div class="id-card__band" aria-hidden="true"></div>
+            <div class="id-card__body">
+                <h2 class="id-card__name" id="id-card-name">{{ employee.display_name }}</h2>
+                <p class="id-card__meta"><span>{{ employee.department|default:"部署未設定" }}</span><span>社員番号 {{ employee.employee_number }}</span></p>
+
+                <dl class="id-card__status">
+                    <div>
+                        <dt class="visually-hidden">状態</dt>
+                        <dd class="card-state card-state--{{ status.state }}">{% if status.is_valid %}<i class="fa-solid fa-circle-check" aria-hidden="true"></i> {% endif %}{{ status.label }}</dd>
+                    </div>
+                    <div>
+                        <dt>有効期限</dt>
+                        <dd>{% if status.card %}{{ status.card.expires_at|date:"Y年n月j日 H:i" }}{% else %}—{% endif %}</dd>
+                    </div>
+                </dl>
+
+                {% if status.is_valid %}
+                <div class="id-card__qr" data-qr-area>
+                    <p class="id-card__hidden" data-qr-hidden><i class="fa-solid fa-lock" aria-hidden="true"></i> QRは非表示です</p>
+                    <canvas class="id-card__canvas" data-qr-canvas role="img" aria-label="社員証のQRコード" hidden></canvas>
+                </div>
+                <p class="visually-hidden" role="status" data-card-announce></p>
+                <p class="notice-box notice-box--error" role="alert" data-card-error hidden></p>
+                <p class="id-card__privacy">画像には氏名・部署・社員番号が含まれます。共有せず、紛失時は業務管理者へ連絡してください。<br>問い合わせ先：社内の管理担当者（社内問い合わせ窓口）</p>
+                <div class="id-card__actions">
+                    <button type="button" class="btn btn--md" data-qr-toggle aria-pressed="false" disabled><i class="fa-solid fa-expand" aria-hidden="true"></i> <span data-qr-toggle-label>QRを表示</span></button>
+                    <button type="button" class="btn btn--md btn--outline" data-card-save disabled><i class="fa-solid fa-download" aria-hidden="true"></i> 社員証画像を保存</button>
+                </div>
+                <p class="id-card__folder-note">共有フォルダーには保存しないでください。</p>
+                <noscript><p class="notice-box">QRの表示と画像の保存にはJavaScriptが必要です。打刻は打刻ホームからも行えます。</p></noscript>
+                {% else %}
+                <div class="id-card__unavailable">
+                    {% if status.state == "none" %}
+                    <p>社員証はまだ発行されていません。業務管理者に発行を依頼してください。</p>
+                    {% elif status.state == "expired" %}
+                    <p>社員証の有効期限が切れています。業務管理者に再発行を依頼してください。</p>
+                    {% else %}
+                    <p>この社員証は使えません。業務管理者に再発行を依頼してください。</p>
+                    {% endif %}
+                    <p>社員証がなくても、打刻ホームから打刻できます。</p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <div class="id-side">
+            <div class="id-side__illust" aria-hidden="true"><img src="{% static 'img/deskwork.png' %}" alt="" width="220" height="165"></div>
+            <section class="id-side__box id-side__storage" aria-labelledby="id-storage-title">
+                <h2 id="id-storage-title"><i class="fa-regular fa-folder-open" aria-hidden="true"></i> 画像の保存先</h2>
+                <p>自分専用の場所に保存してください。<br>共有フォルダーには置かないでください。</p>
+            </section>
+            <section class="id-side__box" aria-labelledby="id-lost-title">
+                <h2 id="id-lost-title"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> 紛失したとき</h2>
+                <p>利用を停止し、管理者に再発行を依頼してください。</p>
+                {% if status.card and status.card.revoked_at is None %}
+                <a class="btn btn--md btn--block btn--danger" href="{% url 'idcards:stop' %}"><i class="fa-solid fa-ban" aria-hidden="true"></i> 社員証を停止する</a>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static_v 'js/id-card.js' %}" defer></script>
+{% endblock %}

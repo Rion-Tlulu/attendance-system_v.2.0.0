@@ -3,18 +3,21 @@
 {% block title %}所属・在籍日の変更（雇用情報の編集） | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--employment">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+                <a class="btn btn--md btn--outline" href="{% url 'management:employee_edit' employee.pk %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員詳細へ戻る</a>
+            </div>
             <h1>所属・在籍日の変更</h1>
         </div>
-        <p class="tw:w-full tw:text-18 tw:font-bold tw:mt-0.5 tw:mb-0 tw:mx-0 tw:tablet:text-17">{{ employee.display_name }}（{{ employee.employee_number }}）</p>
+        <p class="page-subtitle">{{ employee.display_name }}（{{ employee.employee_number }}）</p>
     </header>
     <section class="card card--pad-lg" aria-label="在籍情報">
         <form method="post" novalidate>
             {% csrf_token %}
-            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
+            {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
             {% for field in form %}
             <div class="field">
                 {{ field|plain_label }}
@@ -23,10 +26,9 @@
                 {{ field.errors }}
             </div>
             {% endfor %}
-            <p class="tw:text-14 tw:text-muted">退社日を設定しても過去の勤怠記録は削除されません。部署異動・利用停止は <a href="{% url 'management:employee_edit' employee.pk %}">社員詳細</a> から行います。</p>
-            <div class="btn-row btn-row--split">
-                <a href="{% url 'management:employee_edit' employee.pk %}" class="btn btn-md btn-outline-secondary">社員詳細へ戻る</a>
-                <button type="submit" class="btn btn-primary btn-md">変更を保存する</button>
+            <p class="small muted">退社日を設定しても過去の勤怠記録は削除されません。部署異動・利用停止は <a href="{% url 'management:employee_edit' employee.pk %}">社員詳細</a> から行います。</p>
+            <div class="btn-row btn-row--center">
+                <button type="submit" class="btn btn--md">変更を保存する</button>
             </div>
         </form>
     </section>

@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from attendance.incomplete import sync_incomplete_occurrences
 from attendance.models import IncompleteOccurrence, WorkSession
+from idcards.services import sweep_expired
 from notifications.models import Notification
 from notifications.services import create_notification
 
@@ -113,6 +114,9 @@ class Command(BaseCommand):
                     created_count += not existed
                 occurrence.notified_recipient_ids = notified
                 occurrence.save(update_fields=["notified_recipient_ids"])
+        # 同じ日次処理で、退社した社員の社員証の失効を記録し、期限切れの暗号文を消す。
+        if not options["dry_run"]:
+            sweep_expired()
         self.stdout.write(
             f"対象={eligible_count} 新規通知={created_count} 除外={skipped_count} "
             f"dry_run={options['dry_run']}"

@@ -2,7 +2,7 @@
 {% block title %}業務管理者の権限管理 | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--fill">
     <header class="page-head">
         <h1>業務管理者の権限管理</h1>
         <p class="page-lead">有効な業務管理者 {{ active_manager_count }}人。対象社員を選び、権限の付与・取消を行います。</p>
@@ -10,10 +10,10 @@
 
     <section class="card search-card" aria-label="対象社員の検索">
         <form method="get" class="search-grid" role="search" aria-label="権限管理の対象社員を検索">
-            <div class="field"><label for="role-query">社員番号・氏名</label><input class="form-control" id="role-query" type="search" name="q" value="{{ keyword }}" maxlength="100"></div>
+            <div class="field"><label for="role-query">社員番号・氏名</label><input id="role-query" type="search" name="q" value="{{ keyword }}" maxlength="100"></div>
             <div class="field">
                 <label for="role-status">利用状態</label>
-                <select class="form-select" id="role-status" name="status">
+                <select id="role-status" name="status">
                     <option value="all" {% if status_filter == 'all' %}selected{% endif %}>すべて</option>
                     <option value="active" {% if status_filter == 'active' %}selected{% endif %}>利用中</option>
                     <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>停止中</option>
@@ -21,28 +21,28 @@
             </div>
             <div class="field">
                 <label for="role-filter">管理権限</label>
-                <select class="form-select" id="role-filter" name="role">
+                <select id="role-filter" name="role">
                     <option value="all" {% if role_filter == 'all' %}selected{% endif %}>すべて</option>
                     <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>付与済み</option>
                     <option value="employee" {% if role_filter == 'employee' %}selected{% endif %}>なし</option>
                 </select>
             </div>
-            <button type="submit" class="btn btn-light"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索</button>
+            <button type="submit" class="btn btn--cream"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索</button>
         </form>
     </section>
 
-    <section class="card" aria-label="権限管理の対象社員">
-        <div class="table-responsive table-wrap tw:phone:hidden" role="region" aria-label="権限管理の対象社員の一覧表" tabindex="0">
-            <table class="table table-hover data-table">
+    <section class="card fill" aria-label="権限管理の対象社員">
+        <div class="table-wrap desktop-only fill-scroll" role="region" aria-label="権限管理の対象社員の一覧表" tabindex="0">
+            <table class="data-table">
                 <thead><tr><th scope="col">社員名</th><th scope="col">社員番号</th><th scope="col">利用状態</th><th scope="col">管理権限</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
                 <tbody>
                     {% for employee in employees %}
                     <tr>
                         <th scope="row">{{ employee.display_name }}</th>
                         <td>{{ employee.employee_number }}</td>
-                        <td>{% if employee.is_active %}<span class="badge badge-sm">利用中</span>{% else %}<span class="badge badge-sm bg-secondary-subtle text-secondary-emphasis">停止中</span>{% endif %}</td>
+                        <td>{% if employee.is_active %}<span class="badge badge--sm">利用中</span>{% else %}<span class="badge badge--sm badge--gray">停止中</span>{% endif %}</td>
                         <td>{% if employee.is_business_admin %}業務管理者{% else %}一般社員{% endif %}</td>
-                        <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'management:employee_role' employee.pk %}" aria-label="権限を変更：{{ employee.display_name }}">権限を変更</a></td>
+                        <td><a class="btn btn--sm btn--outline" href="{% url 'management:employee_role' employee.pk %}" aria-label="権限を変更：{{ employee.display_name }}">権限を変更</a></td>
                     </tr>
                     {% empty %}
                     <tr><td colspan="5" class="empty-cell">対象社員はいません。</td></tr>
@@ -50,7 +50,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="mobile-cards">
+        <div class="mobile-cards fill-scroll">
             {% for employee in employees %}
             <article class="record-card person-card">
                 <dl class="plain-dl">
@@ -59,10 +59,10 @@
                     <dt>利用状態</dt><dd>{% if employee.is_active %}利用中{% else %}停止中{% endif %}</dd>
                     <dt>管理権限</dt><dd>{% if employee.is_business_admin %}業務管理者{% else %}一般社員{% endif %}</dd>
                 </dl>
-                <a class="btn btn-sm btn-outline-secondary" href="{% url 'management:employee_role' employee.pk %}" aria-label="変更：{{ employee.display_name }}の権限">変更</a>
+                <a class="btn btn--sm btn--outline" href="{% url 'management:employee_role' employee.pk %}" aria-label="変更：{{ employee.display_name }}の権限">変更</a>
             </article>
             {% empty %}
-            <p class="tw:text-muted">対象社員はいません。</p>
+            <p class="muted">対象社員はいません。</p>
             {% endfor %}
         </div>
         <nav class="pagination" aria-label="権限管理のページ切替">

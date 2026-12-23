@@ -44,24 +44,6 @@ class AuthenticationFlowTests(TestCase):
             reverse("attendance:home"),
         )
 
-    def test_login_employee_number_accepts_half_width_digits_only(self):
-        # 画面：数字キーボードを出し、数字以外は login.js が取り除く
-        page = self.client.get(reverse("accounts:login")).content.decode()
-        self.assertIn('inputmode="numeric"', page)
-        self.assertIn('pattern="[0-9]*"', page)
-        self.assertIn("data-digits-only", page)
-        # サーバー：半角数字以外（英字・全角数字・空白入り）はログインさせない
-        for value in ("abc01", "９０００１", "900 01"):
-            with self.subTest(value=value):
-                response = self.client.post(
-                    reverse("accounts:login"),
-                    {"username": value, "password": self.password},
-                    HTTP_ACCEPT="application/json", HTTP_X_LOGIN_MODE="fetch",
-                )
-                self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json()["errors"], ["社員番号：半角数字で入力してください。"])
-                self.assertNotIn("_auth_user_id", self.client.session)
-
     def test_anonymous_cannot_access_home(self):
         response = self.client.get(
             reverse("attendance:home")

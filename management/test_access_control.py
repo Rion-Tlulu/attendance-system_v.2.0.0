@@ -12,6 +12,7 @@ URL の引数は存在しないダミー値で組み立てる。権限チェッ�
 行う設計のため、ダミー値でも「データがない（404）」ではなく「権限がない（403）」になる。
 """
 
+import secrets
 import uuid
 
 from django.contrib.auth import get_user_model
@@ -112,6 +113,13 @@ class ManagementAccessControlTests(TestCase):
     def test_general_employee_is_denied(self):
         self.client.force_login(self.employee)
         self._assert_all_denied()
+
+    def test_technical_permissions_do_not_grant_business_access(self):
+        technical = get_user_model().objects.create_superuser("96003", secrets.token_hex(8))
+        self.client.force_login(technical)
+        self._assert_all_denied()
+        technical.refresh_from_db()
+        self.assertFalse(technical.is_business_admin)
 
     def test_employee_whose_admin_role_was_revoked_is_denied(self):
         """管理権限を取り消された社員は、管理操作を直ちに拒否される（03章）。"""

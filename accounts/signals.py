@@ -1,7 +1,10 @@
-"""認証失敗と業務管理者権限変更の監査。"""
+"""認証・権限変更の監査とセッションの管理。"""
 
+from datetime import timedelta
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.signals import user_login_failed
+from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
@@ -11,6 +14,13 @@ from .login_identifiers import recorded_login_identifier
 from .models import SavedLogin
 
 Employee = get_user_model()
+
+
+@receiver(user_logged_in, dispatch_uid="attendance_session_deadline")
+def set_session_deadline(sender, request, **kwargs):
+    """U07：検索条件などの保存でログイン期限を延長しない。"""
+    # Django は timedelta をログイン時点からの絶対日時に変換して保存する。
+    request.session.set_expiry(timedelta(seconds=settings.SESSION_COOKIE_AGE))
 
 
 @receiver(post_save, sender=Employee, dispatch_uid="attendance_saved_login_discard")

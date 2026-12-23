@@ -2,9 +2,10 @@
 <section class="card review-card" aria-labelledby="request-review-title">
     <header class="review-card__head">
         <h2 id="request-review-title" class="card-title"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>申請詳細<span class="visually-hidden">（申請 #R-{{ correction.pk }}）</span></h2>
-        <span class="badge{% if correction.status == 'pending' %} bg-warning-subtle text-warning-emphasis{% elif correction.status == 'approved' %}{% else %} bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ correction.get_status_display }}</span>
+        <span class="badge{% if correction.status == 'pending' %} badge--yellow{% elif correction.status == 'approved' %}{% else %} badge--gray{% endif %}">{{ correction.get_status_display }}</span>
     </header>
 
+    <div class="review-card__values">
     <dl class="review-info">
         <div><dt><i class="fa-solid fa-user" aria-hidden="true"></i>対象社員</dt><dd>{{ correction.employee.display_name }}（{{ correction.employee.employee_number }}）</dd></div>
         <div><dt><i class="fa-solid fa-tag" aria-hidden="true"></i>申請種別</dt><dd>{% if correction.is_proxy %}代理{% else %}通常{% endif %}</dd></div>
@@ -19,7 +20,7 @@
     {% include "components/diff_table.html" with day=correction.work_date before_in=original_values.clock_in_at|jst_datetime after_in=correction.proposal.clock_in_at|jst_datetime before_out=original_values.clock_out_at|jst_datetime after_out=correction.proposal.clock_out_at|jst_datetime break_rows=original_values.breaks|raw_break_pairs:correction.proposal.breaks before_label=original_label after_label="申請内容（修正案）" %}
 
     {% if current_changed %}
-    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
         <div>
             <p>申請後に勤務データが変更されています。この申請は承認できません。</p>
             <p>現在の値：出勤 {{ current_values.clock_in_at|jst_datetime }}／退勤 {{ current_values.clock_out_at|jst_datetime }}／休憩 {{ current_values.breaks|length }}件</p>
@@ -28,14 +29,17 @@
     </div>
     {% endif %}
 
-    <h3 class="tw:flex tw:items-center tw:gap-2.5 tw:font-bold tw:text-16 tw:mt-3 tw:mb-1.5 tw:mx-0"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i>申請理由</h3>
+    </div>
+
+    <div class="review-card__decision">
+    <h3 class="review-card__subhead"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i>申請理由</h3>
     <p class="reason-box">{{ correction.reason|linebreaksbr }}</p>
     {% if correction.is_proxy %}
     <dl class="kv kv--top"><dt>本人申請ができない理由</dt><dd>{{ correction.proxy_reason|linebreaksbr }}</dd></dl>
     <dl class="kv kv--top"><dt>確認資料・確認方法</dt><dd>{{ correction.evidence|linebreaksbr }}</dd></dl>
     {% endif %}
 
-    <h3 class="tw:flex tw:items-center tw:gap-2.5 tw:font-bold tw:text-16 tw:mt-3 tw:mb-1.5 tw:mx-0"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>申請履歴</h3>
+    <h3 class="review-card__subhead"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>申請履歴</h3>
     <ul class="review-history">
         <li><time datetime="{{ correction.created_at|date:'c' }}">{{ correction.created_at|date:"n/j H:i" }}</time>{{ correction.requested_by.display_name }} さんが申請しました。</li>
         {% if correction.reviewed_at %}<li><time datetime="{{ correction.reviewed_at|date:'c' }}">{{ correction.reviewed_at|date:"n/j H:i" }}</time>{{ correction.reviewed_by.display_name }} さんが{{ correction.get_status_display }}にしました。</li>{% endif %}
@@ -49,33 +53,34 @@
     <form method="post" action="{% url 'management:correction_review' correction.pk %}" class="review-form">
         {% csrf_token %}
         <div class="field">
-            <label for="return-reason" class="tw:flex tw:items-center tw:gap-2.5 tw:font-bold tw:text-16 tw:mt-3 tw:mb-1.5 tw:mx-0"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>差戻し理由（差戻し時は必須）</label>
-            <textarea class="form-control" id="return-reason" name="return_reason" maxlength="500" rows="2" placeholder="差し戻す場合は、理由を入力してください。" aria-describedby="return-reason-help">{{ form.return_reason.value|default_if_none:"" }}</textarea>
+            <label for="return-reason" class="review-card__subhead"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>差戻し理由（差戻し時は必須）</label>
+            <textarea id="return-reason" name="return_reason" maxlength="500" rows="2" placeholder="差し戻す場合は、理由を入力してください。" aria-describedby="return-reason-help">{{ form.return_reason.value|default_if_none:"" }}</textarea>
             <p class="field-help" id="return-reason-help">500文字以内で入力してください。</p>
             {{ form.return_reason.errors }}
         </div>
-        <div class="tw:grid tw:grid-cols-2 tw:gap-2.5 tw:mt-2.5 tw:phone:grid-cols-[minmax(0,1fr)]">
-            {% if version_matches %}<button type="submit" name="action" value="approve" class="btn btn-primary btn-lg" aria-label="この申請を承認する"><i class="fa-solid fa-check" aria-hidden="true"></i> 承認する</button>{% endif %}
-            <button type="submit" name="action" value="return" class="btn btn-lg btn-outline-danger"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> 差戻す</button>
+        <div class="review-actions">
+            {% if version_matches %}<button type="submit" name="action" value="approve" class="btn btn--lg" aria-label="この申請を承認する"><i class="fa-solid fa-check" aria-hidden="true"></i> 承認する</button>{% endif %}
+            <button type="submit" name="action" value="return" class="btn btn--lg btn--danger"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> 差戻す</button>
         </div>
         <p class="review-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 対象社員本人・申請者は承認・差戻しできません。</p>
     </form>
     {% else %}
-    <div class="alert alert-warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <p>この申請は現在、審査できません。{% if is_self_request %}自分自身の申請は審査できません。{% elif month_finalized %}対象月は確定済みです。{% elif proxy_author_invalid and correction.is_proxy %}代理申請者の権限が失効しています。{% else %}すでに処理済み、または取下げ済みです。{% endif %}</p>
     </div>
     {% endif %}
 
     {% if can_proxy_withdraw %}
-    <form method="post" action="{% url 'management:proxy_withdraw' correction.pk %}" class="tw:mt-4">
+    <form method="post" action="{% url 'management:proxy_withdraw' correction.pk %}" class="mt-16">
         {% csrf_token %}
         {% if proxy_author_invalid %}
         <div class="field">
             <label for="withdraw-reason">申請者失効による取下げ理由（必須）</label>
-            <textarea class="form-control" id="withdraw-reason" name="reason" maxlength="500" required></textarea>
+            <textarea id="withdraw-reason" name="reason" maxlength="500" required></textarea>
         </div>
         {% endif %}
-        <button class="btn btn-outline-danger w-100" type="submit">取り下げる</button>
+        <button class="btn btn--danger btn--block" type="submit">取り下げる</button>
     </form>
     {% endif %}
+    </div>
 </section>

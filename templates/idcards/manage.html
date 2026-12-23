@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}社員証の管理 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page id-admin">
+    {% include "idcards/_admin_head.html" %}
+
+    {% if error %}
+    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ error }}</p></div>
+    {% endif %}
+
+    <section class="card id-admin__current" aria-labelledby="current-card-title">
+        <h2 id="current-card-title"><i class="fa-regular fa-id-card" aria-hidden="true"></i> 現在の社員証</h2>
+        <p class="card-state card-state--{{ status.state }}">{% if status.is_valid %}<i class="fa-solid fa-circle-check" aria-hidden="true"></i> {% endif %}<span class="visually-hidden">状態：</span>{{ status.label }}</p>
+        <dl class="id-admin__expiry">
+            <dt>有効期限</dt>
+            <dd>{% if status.card %}{{ status.card.expires_at|date:"Y年n月j日 H:i" }}{% else %}—{% endif %}</dd>
+        </dl>
+        {% if status.card and status.card.revoked_at is None and not is_self %}
+        <a class="btn btn--md btn--danger" href="{% url 'management:id_card_revoke' employee.pk %}">社員証を失効する</a>
+        {% endif %}
+    </section>
+
+    <section class="card card--pad-lg" aria-labelledby="issue-title">
+        <h2 class="card-title" id="issue-title"><i class="fa-regular fa-address-card" aria-hidden="true"></i> 社員証の{% if status.card %}再発行{% else %}発行{% endif %}</h2>
+        {% if is_self %}
+        <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>自分の社員証は、別の業務管理者に依頼してください。自分の社員証の表示と停止は社員画面の「デジタル社員証」で行います。</p></div>
+        <div class="btn-row">{% include "idcards/_history_link.html" %}</div>
+        {% elif block_reason %}
+        <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>{{ block_reason }}</p></div>
+        <div class="btn-row">{% include "idcards/_history_link.html" %}</div>
+        {% else %}
+        <form method="post" action="{% url 'management:id_card' employee.pk %}" autocomplete="off">
+            {% csrf_token %}
+            <input type="hidden" name="operation_id" value="{{ operation_id }}">
+            <input type="hidden" name="state" value="{{ status.token }}">
+            <div class="form-row field">
+                <label class="form-row__label" for="issue-reason">{% if status.card %}再発行の理由 <span class="required">（必須）</span>{% else %}発行の理由{% endif %}</label>
+                <div class="form-row__control">
+                    <input type="text" id="issue-reason" name="reason" maxlength="500" required value="{% if reason is not None %}{{ reason }}{% elif not status.card %}初回発行{% endif %}">
+                </div>
+            </div>
+            {% if status.card %}
+            <div class="notice-box notice-box--warning" role="note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>再発行すると、古い社員証は使えなくなります。</p></div>
+            {% else %}
+            <div class="notice-box" role="note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <ul>
+                    <li>有効期間は発行から30日間です。</li>
+                    <li>本人の「デジタル社員証」画面で受け取れます。</li>
+                </ul>
+            </div>
+            {% endif %}
+            <div class="btn-row">
+                <button type="submit" class="btn btn--md"><i class="fa-solid {% if status.card %}fa-rotate{% else %}fa-circle-check{% endif %}" aria-hidden="true"></i> 社員証を{% if status.card %}再発行{% else %}発行{% endif %}する</button>
+                {% include "idcards/_history_link.html" %}
+            </div>
+        </form>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

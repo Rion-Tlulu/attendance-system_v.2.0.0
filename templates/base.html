@@ -27,7 +27,7 @@
           integrity="sha384-2RNNQHI9yrjVDjr8zReHCzBa25B4jlokRSel4Cnp9s+PCUDvwxBq8ZbIODO51CZL"
           crossorigin="anonymous">
 
-    {# 全画面共通のスタイル（Bootstrap・画面の部品・Tailwind CSS のユーティリティを1ファイルにまとめたもの。構成はファイル冒頭の説明を参照）。 #}
+    {# 全画面共通のスタイル（旧 theme.css と旧 refresh.css を統合。構成はファイル冒頭の説明を参照）。 #}
     <link rel="stylesheet" href="{% static_v 'css/app.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
@@ -37,7 +37,7 @@
 
 {% if request.user.is_authenticated and not request.user.must_change_password %}
 <header class="app-topbar">
-    <a class="brand" href="{% url 'attendance:home' %}"><img class="brand__icon" src="{% static 'img/favicon-180.png' %}" alt="" width="24" height="24">勤怠管理システム</a>
+    <span class="brand"><img class="brand__icon" src="{% static 'img/favicon-180.png' %}" alt="" width="28" height="28">勤怠管理システム</span>
 
     <button type="button" class="app-menu-toggle" aria-controls="app-side" aria-expanded="false">
         <i class="fa-solid fa-bars" aria-hidden="true"></i>
@@ -49,7 +49,7 @@
     </div>
 
     <div class="topbar-actions">
-        <span class="topbar-user"><i class="fa-regular fa-user" aria-hidden="true"></i> <span class="tw:font-bold tw:tablet:flex-[0_1_auto] tw:tablet:overflow-hidden tw:tablet:text-ellipsis">{{ request.user.display_name }}</span><span class="topbar-user__id">（{{ request.user.employee_number }}）</span></span>
+        <span class="topbar-user"><i class="fa-regular fa-user" aria-hidden="true"></i> <span class="topbar-user__name">{{ request.user.display_name }}</span><span class="topbar-user__id">（{{ request.user.employee_number }}）</span></span>
         {% if request.user.is_business_admin %}
         {% if request.resolver_match.namespace == "management" %}
         <a class="topbar-link topbar-switch" href="{% url 'attendance:home' %}"><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> <span>社員画面へ</span></a>
@@ -80,7 +80,7 @@
 <div class="app-frame{% if request.COOKIES.side_menu == "collapsed" %} app-frame--side-collapsed{% endif %}">
     <aside id="app-side" class="app-side" aria-label="アプリのメニュー">
         <div class="app-side__inner">
-            <div class="tw:tablet:flex">
+            <div class="app-side__top">
                 <button type="button" class="app-side__close" data-side-close><i class="fa-solid fa-xmark" aria-hidden="true"></i> 閉じる</button>
                 {% if request.COOKIES.side_menu == "collapsed" %}
                 <button type="button" class="app-side__collapse" aria-controls="side-navigation" aria-expanded="false"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span><span class="app-side__collapse-prefix visually-hidden">メニューを</span><span class="app-side__collapse-action">開く</span></span></button>
@@ -96,10 +96,10 @@
     <main id="main-content" class="app-content">
 {% else %}
 <header class="app-topbar app-topbar--auth">
-    <span class="brand"><img class="brand__icon" src="{% static 'img/favicon-180.png' %}" alt="" width="24" height="24">勤怠管理システム</span>
+    <span class="brand"><img class="brand__icon" src="{% static 'img/favicon-180.png' %}" alt="" width="28" height="28">勤怠管理システム</span>
     {% if request.user.is_authenticated %}
     <div class="topbar-identity">
-        <a class="topbar-link topbar-link--plain tw:tablet:text-15" href="#contact">問い合わせ先</a>
+        <a class="topbar-link topbar-link--plain topbar-auth-link" href="#contact">問い合わせ先</a>
     </div>
     <div class="topbar-actions">
         <form method="post" action="{% url 'accounts:logout' %}" class="topbar-logout" data-session-form>{% csrf_token %}
@@ -113,7 +113,7 @@
     <div class="auth-content">
 {% endif %}
 
-        {% if not suppress_messages %}{% include "components/messages.html" %}{% endif %}
+        {% include "components/messages.html" %}
         {% block content %}{% endblock %}
         {% if notification_open_read_url %}
         <form method="post" action="{{ notification_open_read_url }}" data-notification-open-read hidden>{% csrf_token %}</form>
@@ -134,16 +134,16 @@
         <button type="button" id="notification-panel-close" class="notification-panel__close"><i class="fa-solid fa-xmark" aria-hidden="true"></i> 閉じる</button>
     </header>
     <div class="unread-bar">
-        <p id="notification-panel-summary" class="tw:text-green-900 tw:text-20 tw:font-bold tw:m-0"></p>
-        <label class="side-check"><input class="form-check-input" type="checkbox" id="notification-unread-only" name="notification-filter" value="unread"> 未読のみ</label>
+        <p id="notification-panel-summary" class="unread-bar__count"></p>
+        <label class="side-check"><input type="checkbox" id="notification-unread-only" name="notification-filter" value="unread"> 未読のみ</label>
     </div>
-    <p id="notification-panel-status" class="tw:m-0 visually-hidden" role="status"></p>
-    <div id="notification-panel-items" class="tw:flex-1 tw:overflow-y-auto tw:p-0.5"></div>
+    <p id="notification-panel-status" class="notification-panel__status visually-hidden" role="status"></p>
+    <div id="notification-panel-items" class="notification-panel__items"></div>
     <div class="notification-panel__footer">
         <form method="post" action="{% url 'notifications:read_all' %}" id="notification-read-all-form">{% csrf_token %}
             <button type="submit" class="link-button">すべて既読</button>
         </form>
-        <a class="btn btn-primary w-100 btn-md" href="{% url 'notifications:list' %}">すべて見る</a>
+        <a class="btn btn--block btn--md" href="{% url 'notifications:list' %}">すべて見る</a>
     </div>
 </aside>
 {% else %}

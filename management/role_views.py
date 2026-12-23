@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db import DatabaseError
 from django.db.models import Q
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 
@@ -52,6 +53,10 @@ def role_list(request):
 def employee_role(request, employee_id):
     Employee = get_user_model()
     employee = get_object_or_404(Employee, pk=employee_id)
+    if employee.is_staff or employee.is_superuser:
+        if request.method == "POST":
+            return HttpResponse("技術管理用アカウントの業務権限はこの画面から変更できません。")
+        raise Http404
 
     if request.method == "POST":
         form = BusinessAdminRoleForm(request.POST)

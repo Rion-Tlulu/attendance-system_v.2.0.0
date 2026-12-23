@@ -6,27 +6,29 @@
 <div class="page">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:employee_month' employee.pk work_day.year work_day.month %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 月次詳細へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:employee_month' employee.pk work_day.year work_day.month %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 月次詳細へ</a>
+            </div>
             <h1>代理で修正を申請</h1>
         </div>
     </header>
 
     <section class="card" aria-label="代理申請の入力">
         <div class="proxy-head">
-            <span class="tw:text-22 tw:font-bold tw:tablet:text-18">{{ employee.display_name }}<span class="tw:ml-3.5 tw:text-18">{{ employee.employee_number }}</span></span>
-            <span><span class="badge badge-outline">{% if employee.is_active %}利用中{% else %}停止中{% endif %}</span></span>
-            <span class="tw:text-22 tw:font-bold tw:tablet:text-18"><span class="tw:mr-3 tw:text-16">勤務日</span>{{ work_day|date:"n月j日" }}</span>
+            <span class="proxy-head__name">{{ employee.display_name }}<span class="proxy-head__id">{{ employee.employee_number }}</span></span>
+            <span><span class="badge badge--outline">{% if employee.is_active %}利用中{% else %}停止中{% endif %}</span></span>
+            <span class="proxy-head__day"><span class="proxy-head__label">勤務日</span>{{ work_day|date:"n月j日" }}</span>
         </div>
 
         <form method="post" novalidate>
             {% csrf_token %}
-            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
-            {% if evidence_form.non_field_errors %}<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ evidence_form.non_field_errors }}</div></div>{% endif %}
+            {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
+            {% if evidence_form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ evidence_form.non_field_errors }}</div></div>{% endif %}
             {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 
             {% include "components/correction_targets.html" %}
 
-            <div class="form-rows-tight tw:mt-4">
+            <div class="form-rows-tight mt-16">
                 <div class="form-row field">
                     <label class="form-row__label" for="{{ form.reason.id_for_label }}">修正理由（必須）</label>
                     <div class="form-row__control">{{ form.reason }}{{ form.reason.errors }}</div>
@@ -48,9 +50,9 @@
                     <div class="form-row__control">{{ evidence_form.evidence_method }}{{ evidence_form.evidence_method.errors }}</div>
                 </div>
             </div>
-            <p class="tw:text-14 tw:text-muted">資料の添付は行いません。認証情報や不要な個人情報は記載しないでください。別の有効な管理者が審査します。</p>
+            <p class="small muted">資料の添付は行いません。認証情報や不要な個人情報は記載しないでください。別の有効な管理者が審査します。</p>
 
-            <button class="btn btn-primary btn-md w-100" type="submit">内容を確認</button>
+            <button class="btn btn--md btn--block" type="submit">内容を確認</button>
         </form>
     </section>
 </div>

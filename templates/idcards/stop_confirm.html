@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}社員証の停止 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page">
+    <header class="page-head">
+        <div>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'idcards:card' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> デジタル社員証へ</a>
+            </div>
+            <h1>社員証を停止しますか？</h1>
+        </div>
+    </header>
+
+    <section class="card card--pad-lg" aria-label="停止する社員証">
+        <dl class="kv-table kv-table--strong kv-table--lg">
+            <dt>社員名</dt><dd>{{ employee.display_name }}</dd>
+            <dt>社員番号</dt><dd>{{ employee.employee_number }}</dd>
+            <dt>発行ID</dt><dd>{{ status.card.issue_id }}</dd>
+            <dt>有効期限</dt><dd>{{ status.card.expires_at|date:"Y年n月j日 H:i" }}</dd>
+        </dl>
+        <div class="notice-box notice-box--warning" role="note"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            <div>
+                <p>停止すると、この社員証では打刻できなくなります。保存した画像も使えません。</p>
+                <p>元に戻せません。もう一度使うには、業務管理者に再発行を依頼してください。</p>
+            </div>
+        </div>
+        <form method="post" action="{% url 'idcards:stop' %}">
+            {% csrf_token %}
+            <input type="hidden" name="operation_id" value="{{ operation_id }}">
+            <input type="hidden" name="state" value="{{ status.token }}">
+            <div class="btn-row btn-row--center">
+                <a class="btn btn--md btn--outline" href="{% url 'idcards:card' %}">戻る</a>
+                <button type="submit" class="btn btn--md btn--danger"><i class="fa-solid fa-ban" aria-hidden="true"></i> 社員証を停止する</button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

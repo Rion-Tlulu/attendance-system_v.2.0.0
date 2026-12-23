@@ -8,7 +8,7 @@
     <header class="page-head"><h1><i class="fa-solid fa-house" aria-hidden="true"></i>打刻ホーム</h1></header>
 
     {% if pending_request %}
-    <div class="alert alert-warning" role="status">
+    <div class="notice-box notice-box--warning" role="status">
         <i class="fa-solid fa-file-circle-question" aria-hidden="true"></i>
         <div>
             <p>修正申請が審査中のため、対象勤務日の打刻はできません。</p>
@@ -16,14 +16,14 @@
         </div>
     </div>
     {% elif is_finalized %}
-    <div class="alert alert-success" role="status">
+    <div class="notice-box" role="status">
         <i class="fa-solid fa-lock" aria-hidden="true"></i>
         <p>対象月の勤怠は確定済みのため、打刻できません。訂正が必要な場合は管理者に確定解除を相談してください。</p>
     </div>
     {% endif %}
 
     {% if is_overnight %}
-    <div class="alert alert-warning" role="status" aria-label="前日以前から続く勤務">
+    <div class="notice-box notice-box--warning" role="status" aria-label="前日以前から続く勤務">
         <i class="fa-solid fa-moon" aria-hidden="true"></i>
         <div>
             <p>前日以前から続く勤務があります（勤務日 {{ session.work_date|date:"Y年n月j日" }}・出勤 {{ session.clock_in_at|date:"H:i" }}）。</p>
@@ -36,9 +36,9 @@
         {# 日付・時刻・勤務状態・最後の打刻 #}
         <section class="card clock-card e01-clock-panel" aria-label="現在の勤務状態">
             <div class="clock-card__body">
-                <p class="tw:flex tw:items-center tw:font-bold tw:gap-2.5 tw:text-18 tw:m-0"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>{{ today|date:"Y年n月j日（D）" }}</p>
-                <time id="e01-current-time" class="tw:block tw:font-bold tw:tabular-nums tw:tracking-[0.02em] tw:leading-[1.05] tw:text-[length:clamp(40px,4.2vw,54px)] tw:mt-0.5 tw:mb-1.5 tw:mx-0 tw:phone:text-[36px]" datetime="{{ now|date:'c' }}" data-server-time="{{ now|date:'c' }}">{{ now|date:"H:i:s" }}</time>
-                <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-3 tw:gap-x-6">
+                <p class="clock-card__date"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>{{ today|date:"Y年n月j日（D）" }}</p>
+                <time id="e01-current-time" class="clock-card__time" datetime="{{ now|date:'c' }}" data-server-time="{{ now|date:'c' }}">{{ now|date:"H:i:s" }}</time>
+                <div class="clock-card__state">
                     <p class="status-pill status-pill--{% if not session %}off{% elif session.status == 'working' %}working{% elif session.status == 'on_break' %}break{% else %}done{% endif %}">
                         <i class="fa-solid {% if not session %}fa-house{% elif session.status == 'working' %}fa-user{% elif session.status == 'on_break' %}fa-mug-saucer{% else %}fa-check{% endif %}" aria-hidden="true"></i>
                         <span>{% if not session %}未出勤{% elif session.status == "working" %}勤務中{% elif session.status == "on_break" %}休憩中{% elif session.status == "completed" %}退勤済み{% else %}{{ session.get_status_display }}{% endif %}</span><span class="visually-hidden">、</span>
@@ -49,7 +49,7 @@
                     </dl>
                 </div>
             </div>
-            <img class="tw:h-auto tw:w-42.5 tw:tablet:hidden" src="{% static 'img/deskwork.png' %}" alt="" width="240" height="180">
+            <img class="clock-card__illust" src="{% static 'img/deskwork.png' %}" alt="" width="240" height="180">
         </section>
 
         <div class="clock-actions" role="group" aria-label="打刻操作">
@@ -71,22 +71,22 @@
 
         {# 今日の打刻の記録 #}
         <section class="card e01-history-panel" aria-labelledby="today-records-title">
-            <h2 class="card-title" id="today-records-title"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>今日の記録{% if session %}<small class="tw:text-muted">（勤務日 {{ session.work_date|date:"n月j日" }}）</small>{% endif %}</h2>
-            <ol class="tw:grid tw:list-none tw:gap-1.5 tw:m-0 tw:p-0" aria-label="打刻の流れ">
+            <h2 class="card-title" id="today-records-title"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>今日の記録{% if session %}<small class="muted">（勤務日 {{ session.work_date|date:"n月j日" }}）</small>{% endif %}</h2>
+            <ol class="punch-list" aria-label="打刻の流れ">
                 {% for event in clock_events %}
                 <li class="punch-list__item{% if last_event and event.pk == last_event.pk %} punch-list__item--last{% endif %}">
                     <time datetime="{{ event.recorded_at|date:'c' }}">{{ event.recorded_at|date:"H:i" }}</time>
                     <span>{{ event.get_kind_display }}</span>
-                    {% if event.recorded_at|date:"Y-m-d" != today|date:"Y-m-d" %}<span class="tw:text-14 tw:text-muted">{{ event.recorded_at|date:"n月j日" }}</span>{% endif %}
-                    {% if last_event and event.pk == last_event.pk %}<span class="badge badge-sm">最後の記録</span>{% endif %}
+                    {% if event.recorded_at|date:"Y-m-d" != today|date:"Y-m-d" %}<span class="small muted">{{ event.recorded_at|date:"n月j日" }}</span>{% endif %}
+                    {% if last_event and event.pk == last_event.pk %}<span class="badge badge--sm">最後の記録</span>{% endif %}
                 </li>
                 {% empty %}
                 <li class="punch-list__item punch-list__item--empty">記録はありません。出勤すると、ここに打刻の記録が表示されます。</li>
                 {% endfor %}
             </ol>
-            {% if buttons %}<p class="tw:text-14 tw:text-muted tw:mt-4">次の操作：{% for item in buttons %}「{{ item.label }}」{% if not forloop.last %}または{% endif %}{% endfor %}</p>{% endif %}
-            {% if session %}<p class="tw:mt-4"><a class="chev-link" href="{% url 'attendance:daily' session.work_date.year session.work_date.month session.work_date.day %}"><span>日別詳細を見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>{% endif %}
-            <p class="tw:text-14 tw:text-muted tw:mt-4"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 打刻時刻はサーバーで記録されます。通信が切れたときは、もう一度押す前に、必要に応じて再ログインし「最後の記録」または「自分の勤怠」で種別と時刻を確認してください。</p>
+            {% if buttons %}<p class="small muted mt-16">次の操作：{% for item in buttons %}「{{ item.label }}」{% if not forloop.last %}または{% endif %}{% endfor %}</p>{% endif %}
+            {% if session %}<p class="mt-16"><a class="chev-link" href="{% url 'attendance:daily' session.work_date.year session.work_date.month session.work_date.day %}"><span>日別詳細を見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>{% endif %}
+            <p class="small muted mt-16"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 打刻時刻はサーバーで記録されます。通信が切れたときは、もう一度押す前に、必要に応じて再ログインし「最後の記録」または「自分の勤怠」で種別と時刻を確認してください。</p>
         </section>
     </div>
 </div>

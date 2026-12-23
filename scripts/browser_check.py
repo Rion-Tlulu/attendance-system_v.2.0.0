@@ -27,7 +27,6 @@ Chromium・WebKit（Safari と同じエンジン）・Firefox と、iPhone・And
     $env:CHECK_EMPLOYEE_NUMBER = "一般社員の社員番号"
     $env:CHECK_ADMIN_NUMBER = "業務管理者の社員番号"
     $env:CHECK_PASSWORD = "両アカウントのパスワード（検証用アカウントを使う）"
-    $env:CHECK_TARGET_EMPLOYEE_ID = "一般社員の社員 ID（数字。A08・A11 の確認に使う。未設定なら両画面を省く）"
     %USERPROFILE%\\attendance-browser-check\\Scripts\\python -X utf8 scripts/browser_check.py
 
 ブラウザー・端末の切替（既定は Chromium・PC の4幅）
@@ -76,7 +75,6 @@ EMPLOYEE_PAGES = {
     "C02_guide": "/accounts/guide/",
     "C03_notifications": "/notifications/",
     "password_change": "/accounts/password/change/",
-    "E04_analysis": "/employee/analysis/",
 }
 ADMIN_PAGES = {
     "A01_attendance": f"/management/attendance/?month={MONTH}",
@@ -90,24 +88,6 @@ ADMIN_PAGES = {
     "C02_admin_account": "/management/account/",
     "C02_admin_guide": "/management/account/guide/",
     "bulk_export": "/management/exports/",
-    "A09_devices": "/management/devices/",
-    "A09_register": "/management/devices/new/",
-    "A10_analysis": "/management/analysis/",
-    "A12_ai_history": "/management/analysis/history/",
-    "A13_ai_settings": "/management/analysis/settings/",
-}
-# 社員を指定して開く画面（v2.0.0）。CHECK_TARGET_EMPLOYEE_ID の社員で確認する。
-TARGET_EMPLOYEE_ID = os.environ.get("CHECK_TARGET_EMPLOYEE_ID", "").strip()
-if TARGET_EMPLOYEE_ID.isdigit():
-    ADMIN_PAGES.update({
-        "A08_qr_card": f"/management/employees/{TARGET_EMPLOYEE_ID}/qr-card/",
-        "A11_analysis": f"/management/analysis/employees/{TARGET_EMPLOYEE_ID}/",
-        "A11_references": f"/management/analysis/employees/{TARGET_EMPLOYEE_ID}/references/",
-    })
-# ログイン前の画面（C04 はカメラを使えない状態の表示を確認する。読み取りは実機で確認する）
-ANONYMOUS_PAGES = {
-    "C01_login": "/accounts/login/",
-    "C04_qr_scan": "/qr/",
 }
 # ヘッダー右上のログアウトを確認する画面（ログイン後の画面）
 LOGGED_IN_PREFIXES = ("/employee", "/management", "/notifications", "/accounts/overview", "/accounts/guide")
@@ -137,9 +117,8 @@ def main():
         # 端末エミュレーションではその端末の画面幅だけで検査する。
         widths = [page.viewport_size["width"]] if DEVICE else WIDTHS
 
-        for name, path in ANONYMOUS_PAGES.items():
-            for width in widths:
-                check_page(page, axe, results, "anonymous", name, path, width)
+        for width in widths:
+            check_page(page, axe, results, "anonymous", "C01_login", "/accounts/login/", width)
 
         check_login_remember(browser, context_options, results)
 
@@ -383,8 +362,8 @@ def check_accessible_names(page, results, role):
                f"打刻ボタンの読み上げ名に操作名を含む（{'、'.join(texts)}）")
     else:
         expect(page.get_by_role("search", name="勤怠一覧の検索").count() == 1, "A01 の検索フォームに名前がある")
-        if page.viewport_size["width"] <= 768:
-            # 10章：スマートフォン（幅 768px 以下）では社員単位のカード（項目名付きの定義リスト）に切り替える。
+        if page.viewport_size["width"] < 768:
+            # 10章：スマートフォンでは社員単位のカード（項目名付きの定義リスト）に切り替える。
             cards = page.locator(".mobile-cards .record-card")
             expect(cards.count() >= 1 and cards.first.is_visible()
                    and cards.first.locator("dt").count() >= 1,

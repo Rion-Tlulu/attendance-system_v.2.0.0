@@ -2,18 +2,21 @@
 {% block title %}管理者の使い方ガイド | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--fill page--guide" data-guide>
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:account' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 管理者のアカウントと使い方へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:account' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 管理者のアカウントと使い方へ</a>
+            </div>
             <h1>管理者の使い方ガイド</h1>
         </div>
         <p class="page-lead">管理業務の操作方法を、操作ごとに確認できます。自分の打刻と勤怠の確認は社員画面で行います。</p>
     </header>
 
     <nav class="card" aria-label="ガイドの目次">
-        <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-3.5 tw:gap-x-5.5">
+        <div class="inline-actions">
             <a class="chev-link" href="#employees"><span>社員と部署の登録</span></a>
+            <a class="chev-link" href="#idcards"><span>社員証の発行と失効</span></a>
             <a class="chev-link" href="#review"><span>修正申請の確認</span></a>
             <a class="chev-link" href="#closing"><span>月次確定とCSV出力</span></a>
             <a class="chev-link" href="#roles"><span>権限の管理</span></a>
@@ -29,7 +32,18 @@
             <li><strong>初期パスワードを渡す。</strong>完了画面で社員番号と有効期限を確認し、「表示する」または「コピー」を使います。本人確認後、社内で承認された方法で個別に渡します。</li>
         </ol>
         <p>初期パスワードの有効期限は発行から72時間です。使用済みの部署コードと社員番号は再利用できません。部署異動・在籍日の変更・利用停止は「社員管理」から対象の社員を開いて行います。</p>
-        <a class="btn btn-primary" href="{% url 'management:employees' %}">社員管理を開く</a>
+        <a class="btn" href="{% url 'management:employees' %}">社員管理を開く</a>
+    </section>
+
+    <section id="idcards" class="card" aria-labelledby="idcards-title">
+        <h2 class="section-bar" id="idcards-title">社員証を発行・失効する</h2>
+        <ol>
+            <li><strong>対象を確認する。</strong>「社員管理」で対象の社員を開き、「社員証の発行・失効」を選びます。</li>
+            <li><strong>発行する。</strong>在籍していて利用中の、初回パスワードを変更済みの社員に発行できます。理由を確認して「社員証を発行する」を押します。本人は「デジタル社員証」画面で受け取ります。</li>
+            <li><strong>交換・失効する。</strong>通常の交換は「社員証を再発行する」で、古い社員証の失効と新しい発行を同時に行います。紛失・誤送信の場合は、先に「社員証を失効する」で失効を確定してから、別の操作で発行します。理由は必須です。</li>
+        </ol>
+        <p>自分の社員証は別の業務管理者に依頼します。他の社員のQRは表示も保存もできません。利用停止、社員番号・氏名・部署の変更、初期パスワードの再発行、退社日の経過で社員証は失効し、再開しても戻りません。結果が分からないときは、この画面と「操作履歴」で確認してください。</p>
+        <a class="btn" href="{% url 'management:employees' %}">社員管理を開く</a>
     </section>
 
     <section id="review" class="card" aria-labelledby="review-title">
@@ -40,7 +54,7 @@
             <li><strong>結果を決める。</strong>内容が正しければ「承認する」を押します。直してほしい箇所があれば、理由を入力して「差戻し」を押します。</li>
         </ol>
         <p>承認すると修正内容が反映されます。自分が対象の申請と、自分が出した申請は、別の管理者が処理します。利用停止中の社員の訂正は、月次詳細の「代理で修正を申請」から行います。</p>
-        <a class="btn btn-primary" href="{% url 'management:corrections' %}">申請一覧を開く</a>
+        <a class="btn" href="{% url 'management:corrections' %}">申請一覧を開く</a>
     </section>
 
     <section id="closing" class="card" aria-labelledby="closing-title">
@@ -51,7 +65,7 @@
             <li><strong>CSVを取得する。</strong>同じ出力IDから日次明細と月次集計のCSVを取得し、そのまま給与担当者へ渡します。</li>
         </ol>
         <p>未完了の記録や審査中の申請があると確定できません。自分の月次は別の管理者が確定します。確定後の訂正は、理由を入力して確定を解除してから行います。解除・再確定すると以前の出力IDは失効するため、CSVを取り直してください。</p>
-        <a class="btn btn-primary" href="{% url 'management:attendance_list' %}">勤怠一覧を開く</a>
+        <a class="btn" href="{% url 'management:attendance_list' %}">勤怠一覧を開く</a>
     </section>
 
     <section id="roles" class="card" aria-labelledby="roles-title">
@@ -62,12 +76,13 @@
             <li><strong>記録を確認する。</strong>変更後は「操作履歴」で内容を確認します。</li>
         </ol>
         <p>有効な管理者が2人未満になる取消や利用停止はできません。</p>
-        <a class="btn btn-primary" href="{% url 'management:role_list' %}">権限管理を開く</a>
+        <a class="btn" href="{% url 'management:role_list' %}">権限管理を開く</a>
     </section>
 
     <section id="troubleshoot" class="card" aria-labelledby="troubleshoot-title">
         <h2 class="section-bar" id="troubleshoot-title">困ったとき</h2>
         <details class="accordion"><summary>社員が初期パスワードを紛失した、または期限が切れた場合は？</summary><div class="accordion__body"><p>一般社員は「社員管理」から対象の社員を開き、初期パスワードを再発行します。停止中の社員には再発行できません。業務管理者の再発行は、システム運用担当者へ依頼してください。</p></div></details>
+        <details class="accordion"><summary>社員がQR打刻できない場合は？</summary><div class="accordion__body"><p>社員詳細の「社員証の発行・失効」で、社員証の状態と有効期限を確認してください。ログインの一時ロック中や、対象月の確定後、修正申請の審査中も打刻できません。通常ログインでの打刻を案内してください。</p></div></details>
         <details class="accordion"><summary>月次確定ができない場合は？</summary><div class="accordion__body"><p>月次詳細に表示される理由を確認してください。月が終わっていない、未完了の記録や審査中の申請がある、確認欄が未チェック、表示した後にデータが変わった、などが考えられます。</p></div></details>
         <details class="accordion"><summary>CSVを取得できない場合は？</summary><div class="accordion__body"><p>対象社員の確定解除や再確定で、出力IDが失効している可能性があります。新しい出力IDを作成し、日次明細と月次集計の両方を取り直してください。</p></div></details>
         <details class="accordion"><summary>管理者自身の打刻や勤怠の使い方は？</summary><div class="accordion__body"><p>右上の「社員画面へ」で切り替え、社員画面の「アカウントと使い方」を確認してください。</p></div></details>

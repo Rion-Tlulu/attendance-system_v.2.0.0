@@ -27,11 +27,6 @@ urlpatterns = [
         "employee/corrections/",
         include("corrections.urls"),
     ),
-    # QR コード打刻（C04・C05）と打刻端末の設定。ログイン前に使う（22章）。
-    path(
-        "qr/",
-        include("qrcards.urls"),
-    ),
     path(
         "admin/",
         admin.site.urls,
@@ -39,5 +34,10 @@ urlpatterns = [
     path(
         "notifications/",
         include("notifications.urls"),
+    ),
+    # デジタル社員証（E04）と QR 打刻（C04）
+    path(
+        "",
+        include("idcards.urls"),
     ),
 ]

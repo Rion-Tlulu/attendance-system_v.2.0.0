@@ -204,6 +204,9 @@ def current_snapshots(batch, *, lock=True):
         snapshots.append(closing.snapshot or {})
     by_employee = {closing.employee_id: closing for closing in closings.values()}
     employees = [closing.employee for closing in closings.values()]
+    # 出力 ID の発行後に業務対象から外れた技術管理用アカウントは出力しない。
+    if any(employee.is_staff or employee.is_superuser for employee in employees):
+        raise ValueError("出力対象に業務管理の対象外のアカウントが含まれています。")
     issues = export_issues(employees, by_employee, batch.target_month)
     if issues:
         raise ValueError(" ".join(

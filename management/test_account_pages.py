@@ -78,4 +78,4 @@ class SeparatedAccountPagesTests(TestCase):
             "new_password2": "Changed_2026!y",
         })
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, f'class="back-link" href="{reverse("management:account")}"')
+        self.assertContains(response, f'class="btn btn--md" href="{reverse("management:account")}"')

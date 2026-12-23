@@ -3,7 +3,14 @@
 
 {% block content %}
 <div class="page">
-    <header class="page-head"><h1>社員登録内容の確認</h1><p class="page-lead">内容を確認してから社員を登録してください。</p></header>
+    <header class="page-head">
+        <div>
+            <div class="btn-row">
+                <button type="submit" form="employee-confirm-form" name="back" value="1" class="btn btn--md"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 入力に戻る</button>
+            </div>
+            <h1>社員登録内容の確認</h1><p class="page-lead">内容を確認してから社員を登録してください。</p>
+        </div>
+    </header>
     <section class="card card--pad-lg" aria-label="登録内容">
         <dl class="kv-table kv-table--strong kv-table--lg">
             <dt>氏名</dt><dd>{{ employee_data.last_name }} {{ employee_data.first_name }}</dd>
@@ -11,12 +18,12 @@
             <dt>入社日</dt><dd>{{ employee_data.hire_date|date:"Y年n月j日" }}</dd>
         </dl>
         <div class="candidate-strip">
-            <span class="tw:pr-7.5 tw:border-r-2 tw:border-r-[#c6d6ba] tw:text-green-900 tw:text-17 tw:font-bold tw:tablet:pr-4 tw:tablet:text-16">社員番号候補</span>
-            <span class="tw:text-[26px] tw:font-bold tw:tablet:text-20">{{ candidate }}</span>
+            <span class="candidate-strip__label">社員番号候補</span>
+            <span class="candidate-strip__value">{{ candidate }}</span>
             <span class="candidate-strip__note">保存時に確定します。</span>
         </div>
-        <p class="tw:text-14 tw:text-muted">社員番号候補は予約されません。初期パスワードは登録後の画面で一度だけ表示します。</p>
-        <form method="post" class="btn-row btn-row--split" data-credential-issue-form>
+        <p class="small muted">社員番号候補は予約されません。初期パスワードは登録後の画面で一度だけ表示します。</p>
+        <form id="employee-confirm-form" method="post" class="btn-row btn-row--center" data-credential-issue-form>
             {% csrf_token %}
             <input type="hidden" name="operation_id" value="{{ operation_id }}">
             <input type="hidden" name="first_name" value="{{ employee_data.first_name }}">
@@ -24,9 +31,8 @@
             <input type="hidden" name="department_choice" value="{{ employee_data.department_choice.pk }}">
             <input type="hidden" name="hire_date" value="{{ employee_data.hire_date|date:'Y-m-d' }}">
             <input type="hidden" name="displayed_candidate" value="{{ candidate }}">
-            <button class="btn btn-md btn-outline-secondary" type="submit" name="back" value="1">入力に戻る</button>
-            <button class="btn btn-primary btn-md" type="submit" data-credential-issue-submit>社員を登録する</button>
-            <span class="tw:text-14" role="status" data-credential-issue-status></span>
+            <button class="btn btn--md" type="submit" data-credential-issue-submit>社員を登録する</button>
+            <span class="small" role="status" data-credential-issue-status></span>
         </form>
     </section>
 </div>

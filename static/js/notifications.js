@@ -87,11 +87,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const meta = element("div", "notice-card__meta");
     meta.append(element("span", "", item.created_at));
     const badges = element("span", "notice-card__badges");
-    badges.append(element("span", `badge badge-sm ${item.read ? "bg-secondary-subtle text-secondary-emphasis" : "text-bg-danger"}`, item.read ? "既読" : "未読"));
+    badges.append(element("span", `badge badge--sm${item.read ? " badge--gray" : " badge--unread"}`, item.read ? "既読" : "未読"));
     if (item.workflow_key === "action" || item.workflow_key === "done") {
       badges.append(element("span", `workflow-tag workflow-tag--${item.workflow_key}`, item.workflow_label));
     } else if (item.workflow_label) {
-      badges.append(element("span", "badge badge-sm badge-outline", item.workflow_label));
+      badges.append(element("span", "badge badge--sm badge--outline", item.workflow_label));
     }
     meta.append(badges);
 
@@ -124,7 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
     list.replaceChildren();
     const box = element("div", "notification-panel__error");
     box.append(element("p", "", message));
-    const retry = element("button", "btn btn-outline-secondary btn-sm", "再試行する");
+    const retry = element("button", "btn btn--outline btn--sm", "再試行する");
     retry.type = "button";
     retry.addEventListener("click", load);
     box.append(retry);

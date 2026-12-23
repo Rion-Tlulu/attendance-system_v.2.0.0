@@ -1,18 +1,18 @@
 {% if chart %}
 {# 18章：E02・A04・A01 とも初期表示は表。「グラフを表示」で切り替える。 #}
-<section id="{{ chart.dom_id }}" class="tw:mb-5" data-f11-chart
+<section id="{{ chart.dom_id }}" class="f11-chart" data-f11-chart
          {% if chart.dom_id == 'f11-e02' %}data-f11-linked-table="employee-month-records"{% endif %}
          aria-label="{{ chart.month }}の{{ chart.title }}">
     {{ chart|json_script:chart.data_id }}
 
-    <div class="tw:w-[min(100%,680px)] tw:mr-auto tw:ml-auto">
-        <button type="button" class="btn btn-primary btn-md w-100 tw:min-w-47.5" data-f11-show aria-controls="{{ chart.dom_id }}-panel" aria-expanded="false">
+    <div class="center-narrow">
+        <button type="button" class="btn btn--md btn--block f11-chart__toggle" data-f11-show aria-controls="{{ chart.dom_id }}-panel" aria-expanded="false">
             <i class="fa-solid fa-chart-simple" aria-hidden="true"></i> グラフを表示
         </button>
     </div>
 
     {% if chart.dom_id != 'f11-e02' %}
-    <div class="tw:overflow-x-auto tw:max-h-105 tw:border tw:border-line tw:rounded-md tw:mt-4" data-f11-table role="region" aria-label="{{ chart.month }}の{{ chart.title }}の数値表" tabindex="0">
+    <div class="f11-chart__table-wrap mt-16" data-f11-table role="region" aria-label="{{ chart.month }}の{{ chart.title }}の数値表" tabindex="0">
         <table class="f11-chart__table">
             <caption>{{ chart.month }} {{ chart.title }}（単位：{{ chart.unit }}）</caption>
             <thead>
@@ -39,24 +39,24 @@
     <div data-f11-table hidden></div>
     {% endif %}
 
-    <div id="{{ chart.dom_id }}-panel" class="f11-chart__panel tw:mt-4" data-f11-panel hidden>
+    <div id="{{ chart.dom_id }}-panel" class="f11-chart__panel mt-16" data-f11-panel hidden>
         <h2 class="section-bar" id="{{ chart.dom_id }}-heading" tabindex="-1">
             {% if chart.kind == "work_hours" %}日別実働グラフ{% else %}{{ chart.title }}{% endif %}
             <small>単位　{{ chart.unit }}</small>
         </h2>
-        <div class="tw:relative tw:h-65 tw:py-2 tw:px-0 tw:tablet:h-50">
+        <div class="f11-chart__canvas-wrap">
             <canvas data-f11-canvas role="img" aria-label="{{ chart.month }}の{{ chart.title }}を示す棒グラフ。数値は表でも確認できます。"></canvas>
         </div>
-        <p class="tw:mt-1 tw:mb-3.5 tw:mx-0">
+        <p class="f11-chart__note">
             {% if chart.kind == "work_hours" %}記録なし・未完了の日は、棒を表示しません。{% else %}現在も未完了の勤務を勤務日ごとに数えています。{% endif %}
         </p>
-        <div class="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:mb-3">
+        <div class="f11-chart__foot">
             {% if total_label %}<p class="f11-chart__total">{{ total_label }}<span>{{ total_value }}</span></p>{% else %}<span></span>{% endif %}
-            <button type="button" class="btn btn-outline-secondary tw:min-w-47.5" data-f11-hide aria-controls="{{ chart.dom_id }}-panel">表を表示</button>
+            <button type="button" class="btn btn--outline f11-chart__toggle" data-f11-hide aria-controls="{{ chart.dom_id }}-panel">表を表示</button>
         </div>
         {% if chart.kind == "work_hours" %}
-        <div class="table-responsive table-wrap" role="region" aria-label="{{ chart.month }}の日別実働時間の表" tabindex="0">
-            <table class="table table-hover data-table data-table--compact">
+        <div class="table-wrap" role="region" aria-label="{{ chart.month }}の日別実働時間の表" tabindex="0">
+            <table class="data-table data-table--compact">
                 <caption class="visually-hidden">{{ chart.month }}の記録がある日の実働時間</caption>
                 <thead><tr><th scope="col">勤務日</th><th scope="col">実働時間</th></tr></thead>
                 <tbody>
@@ -69,6 +69,6 @@
         {% endif %}
     </div>
 
-    <p class="tw:rounded-sm tw:bg-[#fff8dd] tw:font-bold tw:mt-2.5 tw:mb-0 tw:mx-0 tw:py-2.5 tw:px-4" data-f11-message role="status" aria-live="polite" hidden></p>
+    <p class="f11-chart__message" data-f11-message role="status" aria-live="polite" hidden></p>
 </section>
 {% endif %}

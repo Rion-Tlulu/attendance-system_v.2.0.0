@@ -2,10 +2,10 @@
 {% block title %}通知一覧 | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--fill">
     <header class="page-head">
         <h1>通知一覧</h1>
-        <p class="tw:text-green-900 tw:text-17 tw:font-bold tw:tablet:w-full tw:tablet:text-16">{% if notification_unread_count %}未読 {{ notification_unread_count }}件{% else %}未読はありません{% endif %}</p>
+        <p class="page-head__meta">{% if notification_unread_count %}未読 {{ notification_unread_count }}件{% else %}未読はありません{% endif %}</p>
     </header>
 
     <div class="notice-toolbar">
@@ -18,15 +18,16 @@
         </nav>
         <form method="post" action="{% url 'notifications:read_all' %}">
             {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-secondary" {% if notification_unread_count == 0 %}disabled{% endif %}>すべて既読</button>
+            <button type="submit" class="btn btn--sm btn--outline" {% if notification_unread_count == 0 %}disabled{% endif %}>すべて既読</button>
         </form>
     </div>
 
+    <div class="notice-scroll fill fill-scroll" role="region" aria-label="通知の一覧" tabindex="0">
     {% for item in page_obj %}
     <article class="notice-list-item">
         <div class="notice-list-item__state">
             {% if item.is_read %}
-            <span class="badge bg-secondary-subtle text-secondary-emphasis notice-badge--read">既読</span>
+            <span class="badge badge--gray notice-badge--read">既読</span>
             {% else %}
             <span class="badge notice-badge--unread">未読</span>
             {% endif %}
@@ -37,8 +38,8 @@
                 <span class="kind-tag kind-tag--{{ item.kind_tag }}"><i class="{{ item.kind_icon }}" aria-hidden="true"></i>{{ item.kind_label }}</span>
                 <time class="notice-list-item__time" datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"n月j日 H:i" }}</time>
             </div>
-            <h2 class="tw:text-20 tw:font-bold tw:mt-0.5 tw:mb-0 tw:mx-0 tw:tablet:text-18">{{ item.title }}</h2>
-            <p class="tw:text-muted tw:mt-1 tw:mb-0 tw:mx-0">{{ item.body }}</p>
+            <h2 class="notice-list-item__title">{{ item.title }}</h2>
+            <p class="notice-list-item__body">{{ item.body }}</p>
         </div>
         <div class="notice-list-item__actions">
             <form method="post" action="{% url 'notifications:open' item.pk %}">
@@ -55,8 +56,9 @@
         </div>
     </article>
     {% empty %}
-    <p class="card tw:text-center tw:text-muted">{% if status_filter == 'unread' %}未読の通知はありません。{% else %}通知はありません。{% endif %}</p>
+    <p class="card text-center muted">{% if status_filter == 'unread' %}未読の通知はありません。{% else %}通知はありません。{% endif %}</p>
     {% endfor %}
+    </div>
 
     <nav class="pagination" aria-label="通知のページ切替">
         {% if page_obj.has_previous %}<a href="?status={{ status_filter }}&amp;page={{ page_obj.previous_page_number }}">前へ</a>{% endif %}

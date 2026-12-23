@@ -3,7 +3,6 @@
 import logging
 import uuid
 from datetime import date
-from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth import logout
@@ -12,12 +11,10 @@ from django.db import IntegrityError, OperationalError, transaction
 from django.http import Http404
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
-from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from analysis.periods import month_link_query
 from corrections.models import CorrectionRequest
 from corrections.forms import CorrectionValuesForm, CorrectionBreakFormSet
 from corrections.services import pending_for_day
@@ -362,11 +359,6 @@ def clock_action(request):
 # ==================================================
 
 
-def _analysis_url(target_month):
-    query = month_link_query(target_month)
-    return reverse("attendance:analysis") + "?" + urlencode(query) if query else ""
-
-
 @never_cache
 @login_required
 def monthly_attendance(request):
@@ -443,8 +435,6 @@ def monthly_attendance(request):
         "is_current_month": target_month == current_month,
         "current_month_query": current_month_query,
         "completed_work_days": completed_work_days,
-        # 23章：E02 から対象月の E04（自分の勤怠分析）を開く。
-        "analysis_url": _analysis_url(target_month),
     }
 
     return TemplateResponse(

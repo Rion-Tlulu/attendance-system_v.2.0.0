@@ -3,15 +3,23 @@
 
 {% block content %}
 <div class="page">
-    <header class="page-head"><h1>{% if department %}{{ page_title }}{% else %}部署登録{% endif %}</h1></header>
+    <header class="page-head">
+        <div>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:employees' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+                <a class="btn btn--md btn--outline" href="{% url 'management:department_list' %}">登録済みの部署一覧</a>
+            </div>
+            <h1>{% if department %}{{ page_title }}{% else %}部署登録{% endif %}</h1>
+        </div>
+    </header>
 
     <section class="card card--pad-lg" aria-label="{{ page_title }}">
         <form method="post" novalidate>
             {% csrf_token %}
             {% if operation_id %}<input type="hidden" name="operation_id" value="{{ operation_id }}">{% endif %}
-            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
-            {% if no_codes %}<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>割当可能な部署コードがありません。</p></div>{% endif %}
-            {% if stop_reason %}<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ stop_reason }}</p></div>{% endif %}
+            {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
+            {% if no_codes %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>割当可能な部署コードがありません。</p></div>{% endif %}
+            {% if stop_reason %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ stop_reason }}</p></div>{% endif %}
             {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 
             <div class="field field--green">
@@ -27,19 +35,18 @@
                 {{ form.code.errors }}
             </div>
             <div class="candidate-strip" data-code-example-for="{{ form.code.id_for_label }}">
-                <span class="tw:pr-7.5 tw:border-r-2 tw:border-r-[#c6d6ba] tw:text-green-900 tw:text-17 tw:font-bold tw:tablet:pr-4 tw:tablet:text-16" id="code-example-label">最初の社員番号の例</span>
-                <output class="tw:text-[26px] tw:font-bold tw:tablet:text-20" aria-labelledby="code-example-label" aria-live="polite">{% if form.code.value %}{{ form.code.value }}0001{% else %}—{% endif %}</output>
+                <span class="candidate-strip__label" id="code-example-label">最初の社員番号の例</span>
+                <output class="candidate-strip__value" aria-labelledby="code-example-label" aria-live="polite">{% if form.code.value %}{{ form.code.value }}0001{% else %}—{% endif %}</output>
             </div>
             {# 新規登録では is_active は hidden_fields で出力済みのため、ここでは表示しない（id 重複防止）。 #}
             {% if form.is_active and not form.is_active.is_hidden %}
             <label class="check-line check-line--panel">{{ form.is_active }} {{ form.is_active.label }}</label>
             {{ form.is_active.errors }}
             {% endif %}
-            <p class="tw:text-14 tw:text-muted">部署登録では社員番号を発行しません。社員番号は社員登録でこの部署を選び、保存した時に確定します。使用済みのコードと社員番号は再利用できません。</p>
+            <p class="small muted">部署登録では社員番号を発行しません。社員番号は社員登録でこの部署を選び、保存した時に確定します。使用済みのコードと社員番号は再利用できません。</p>
 
-            <button class="btn btn-primary btn-lg w-100" type="submit" {% if not department %}name="preview" value="1"{% endif %} {% if no_codes or stop_reason %}disabled{% endif %}>{% if department %}変更を保存する{% else %}部署を登録{% endif %}</button>
+            <button class="btn btn--lg btn--block" type="submit" {% if not department %}name="preview" value="1"{% endif %} {% if no_codes or stop_reason %}disabled{% endif %}>{% if department %}変更を保存する{% else %}部署を登録{% endif %}</button>
         </form>
-        <p class="tw:mt-4"><a class="chev-link" href="{% url 'management:employees' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>社員管理へ</span></a>　<a class="chev-link" href="{% url 'management:department_list' %}"><span>登録済みの部署一覧</span></a></p>
     </section>
 </div>
 {% endblock %}

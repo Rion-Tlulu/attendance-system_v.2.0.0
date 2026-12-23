@@ -10,8 +10,8 @@ JavaScript が使えない場合などの予備。この画面は利用者情報
 <div class="page">
     <section class="auth-card" aria-labelledby="stale-title">
         <h1 id="stale-title">画面が古くなっています</h1>
-        <p class="tw:text-center">安全のため、送信した操作は実行していません。別のタブや画面でログインし直した場合や、長い時間が経った場合に表示されます。最新の画面を開いて、もう一度操作してください。</p>
-        <a class="btn btn-primary btn-md w-100" href="{% url 'attendance:home' %}">最新の画面を開く</a>
+        <p class="text-center">安全のため、送信した操作は実行していません。別のタブや画面でログインし直した場合や、長い時間が経った場合に表示されます。最新の画面を開いて、もう一度操作してください。</p>
+        <a class="btn btn--md btn--block" href="{% url 'attendance:home' %}">最新の画面を開く</a>
     </section>
 </div>
 {% endblock %}

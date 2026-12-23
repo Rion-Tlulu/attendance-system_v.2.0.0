@@ -4,43 +4,43 @@
 {% block title %}日別勤怠詳細 | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--daily">
     <header class="page-head">
         <div>
             <h1><i class="fa-regular fa-file-lines" aria-hidden="true"></i>日別詳細と修正申請</h1>
             <nav class="breadcrumb" aria-label="現在地"><a href="{% url 'attendance:monthly' %}?month={{ month_query }}#{{ return_anchor }}">自分の勤怠</a><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span aria-current="page">日別詳細</span></nav>
         </div>
-        <a class="btn btn-md btn-outline-secondary" href="{% url 'attendance:monthly' %}?month={{ month_query }}#{{ return_anchor }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> {{ work_day|date:"Y年n月" }}の勤怠に戻る</a>
+        <a class="btn btn--md btn--outline" href="{% url 'attendance:monthly' %}?month={{ month_query }}#{{ return_anchor }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> {{ work_day|date:"Y年n月" }}の勤怠に戻る</a>
     </header>
 
     {% if moved_to %}
-    <div class="alert alert-success" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    <div class="notice-box" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <p>この日の有効勤務は <a href="{% url 'attendance:daily' moved_to.work_date.year moved_to.work_date.month moved_to.work_date.day %}">{{ moved_to.work_date|date:"Y年n月j日" }}</a> に移動しました。原打刻と申請履歴はこの日にも残ります。</p>
     </div>
     {% endif %}
     {% if is_finalized %}
-    <div class="alert alert-success" role="status"><i class="fa-solid fa-lock" aria-hidden="true"></i>
+    <div class="notice-box" role="status"><i class="fa-solid fa-lock" aria-hidden="true"></i>
         <p>対象月は確定済みです。修正が必要な場合は、管理者に確定の解除を相談してください。</p>
     </div>
     {% elif pending_correction %}
-    <div class="alert alert-warning" role="status"><i class="fa-solid fa-file-circle-question" aria-hidden="true"></i>
+    <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-file-circle-question" aria-hidden="true"></i>
         <p>この勤務日には審査中の修正申請があります。審査が終わるまで、この日の打刻と新しい申請はできません。取り下げる場合は申請内容から操作します。</p>
     </div>
     {% endif %}
 
     {# 日付と状態 #}
     <section class="card day-hero" aria-labelledby="daily-date">
-        <h2 class="tw:flex tw:items-center tw:border-r tw:border-r-line-strong tw:gap-2.5 tw:pr-4.5 tw:text-22 tw:m-0 tw:tablet:border-r-0" id="daily-date"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>{{ work_day|date:"Y年n月j日（D）" }}</h2>
-        <ul class="tw:flex tw:flex-wrap tw:gap-3 tw:list-none tw:m-0 tw:p-0" aria-label="この日の状態">
+        <h2 class="day-hero__date" id="daily-date"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>{{ work_day|date:"Y年n月j日（D）" }}</h2>
+        <ul class="day-hero__chips" aria-label="この日の状態">
             <li class="chip chip--{% if summary.record_key == 'recorded' %}ok{% elif summary.record_key == 'incomplete' %}warn{% else %}plain{% endif %}"><span class="visually-hidden">記録：</span><i class="fa-solid {% if summary.record_key == 'recorded' %}fa-circle-check{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>{% if out_of_employment %}在籍対象外{% elif not session or summary.record_key == "no_record" %}記録なし{% elif session.status == "completed" %}完了{% elif session.status == "working" %}勤務中{% elif session.status == "on_break" %}休憩中{% else %}{{ session.get_status_display }}{% endif %}</li>
             <li class="chip{% if pending_correction %} chip--warn{% endif %}"><span class="visually-hidden">申請：</span><i class="fa-regular fa-file-lines" aria-hidden="true"></i>{% if pending_correction %}審査中{% elif corrections %}{{ corrections.0.get_status_display }}{% else %}申請なし{% endif %}</li>
             <li class="chip{% if is_finalized %} chip--ok{% else %} chip--warn{% endif %}"><span class="visually-hidden">月次：</span><i class="fa-solid {% if is_finalized %}fa-lock{% else %}fa-triangle-exclamation{% endif %}" aria-hidden="true"></i>{% if is_finalized %}月次確定済み{% else %}未確定{% endif %}</li>
         </ul>
-        <img class="tw:h-auto tw:ml-auto tw:w-27.5 tw:tablet:hidden" src="{% static 'img/deskwork.png' %}" alt="" width="170" height="128">
+        <img class="day-hero__illust" src="{% static 'img/deskwork.png' %}" alt="" width="170" height="128">
     </section>
 
     {# 原記録と現在の有効値（左右で比較） #}
-    <div class="tw:grid tw:grid-cols-2 tw:gap-3.5 tw:tablet:grid-cols-[minmax(0,1fr)]">
+    <div class="compare-cards">
         <section class="card compare-card" aria-labelledby="original-title">
             <h2 class="compare-card__title compare-card__title--original" id="original-title"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>原記録</h2>
             <dl class="compare-card__values">
@@ -55,43 +55,43 @@
             <h2 class="compare-card__title" id="effective-title"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>現在の有効値</h2>
             <dl class="compare-card__values">
                 {% for row in comparison_rows|grouped_comparison:work_day %}
-                <div{% if row.changed %} class="is-changed"{% endif %}><dt>{{ row.label }}</dt><dd>{{ row.effective }}{% if row.changed %} <span class="badge badge-sm">修正済み</span>{% endif %}</dd></div>
+                <div{% if row.changed %} class="is-changed"{% endif %}><dt>{{ row.label }}</dt><dd>{{ row.effective }}{% if row.changed %} <span class="badge badge--sm">修正済み</span>{% endif %}</dd></div>
                 {% empty %}
                 <div><dt>記録</dt><dd>記録なし</dd></div>
                 {% endfor %}
             </dl>
-            <p class="tw:text-right tw:m-0 tw:pt-1 tw:pb-2.5 tw:px-4.5">実働 <strong>{{ summary.work_display|default:"—" }}</strong></p>
+            <p class="compare-card__total">実働 <strong>{{ summary.work_display|default:"—" }}</strong></p>
         </section>
     </div>
 
     {# 修正を申請 #}
-    <section class="card" aria-labelledby="correction-title">
+    <section class="card daily-half" aria-labelledby="correction-title">
         <h2 class="card-title" id="correction-title"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>修正を申請</h2>
         {% if can_submit_correction %}
         <p>出勤・退勤・休憩の追加・変更・取消を、理由を付けて申請します。入力後に「修正前」と「申請内容」を確認してから送信します。</p>
-        <a class="btn btn-primary btn-lg" href="{% url 'corrections:create' work_day.year work_day.month work_day.day %}" aria-label="この日の修正を申請する">
+        <a class="btn btn--lg" href="{% url 'corrections:create' work_day.year work_day.month work_day.day %}" aria-label="この日の修正を申請する">
             <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i> 修正を申請する
         </a>
         {% elif pending_correction %}
-        <a class="btn btn-md btn-outline-secondary" href="{% url 'corrections:detail' pending_correction.pk %}">申請中の内容を確認する</a>
+        <a class="btn btn--md btn--outline" href="{% url 'corrections:detail' pending_correction.pk %}">申請中の内容を確認する</a>
         {% elif is_future_day %}
-        <p class="tw:text-muted">未来の勤務日は修正申請できません。</p>
+        <p class="muted">未来の勤務日は修正申請できません。</p>
         {% elif is_finalized %}
-        <p class="tw:text-muted">対象月は確定済みのため、申請できません。</p>
+        <p class="muted">対象月は確定済みのため、申請できません。</p>
         {% else %}
-        <p class="tw:text-muted">現在、この勤務日の新しい修正申請はできません。</p>
+        <p class="muted">現在、この勤務日の新しい修正申請はできません。</p>
         {% endif %}
     </section>
 
     {# 申請履歴・原打刻 #}
-    <section class="card" aria-labelledby="history-title">
+    <section class="card daily-half" aria-labelledby="history-title">
         <h2 class="card-title" id="history-title"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>申請履歴</h2>
         {% if corrections %}
         <ul class="history-list">
             {% for correction in corrections %}
             <li>
                 <strong>{{ correction.created_at|date:"Y/m/d H:i" }}</strong>
-                <span class="badge badge-sm{% if correction.status == 'pending' %} bg-warning-subtle text-warning-emphasis{% elif correction.status != 'approved' %} bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ correction.get_status_display }}</span>
+                <span class="badge badge--sm{% if correction.status == 'pending' %} badge--yellow{% elif correction.status != 'approved' %} badge--gray{% endif %}">{{ correction.get_status_display }}</span>
                 <a class="chev-link" href="{% url 'corrections:detail' correction.pk %}"><span>申請内容を確認する</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
                 <p>{{ correction.reason|truncatechars:100 }}</p>
             </li>
@@ -101,23 +101,23 @@
         <p class="note-bar note-bar--center"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 申請履歴はありません。</p>
         {% endif %}
 
-        <details class="accordion tw:mt-4">
+        <details class="accordion mt-16">
             <summary>原打刻の記録（すべて）</summary>
             <div class="accordion__body">
                 {% if original_events %}
                 <ul class="history-list">
                     {% for event in original_events %}
-                    <li><strong>{{ event.get_kind_display }}</strong><time datetime="{{ event.recorded_at|date:'c' }}">{{ event.recorded_at|date:"Y/m/d H:i:s" }}</time></li>
+                    <li><strong>{{ event.get_kind_display }}</strong><time datetime="{{ event.recorded_at|date:'c' }}">{{ event.recorded_at|date:"Y/m/d H:i:s" }}</time>{% if event.route == "qr" %}<span class="badge badge--sm badge--outline">QR打刻</span>{% endif %}</li>
                     {% endfor %}
                 </ul>
                 {% else %}
                 <p>原打刻の記録はありません。</p>
                 {% endif %}
                 {% if break_rows %}
-                <p class="tw:mt-4"><strong>現在の休憩</strong></p>
+                <p class="mt-16"><strong>現在の休憩</strong></p>
                 <ul class="history-list">
                     {% for rest in break_rows %}
-                    <li><strong>休憩 {{ rest.number }}</strong><span>{{ rest.start }} 〜 {{ rest.end }}</span><span class="tw:text-muted">{{ rest.duration }}</span></li>
+                    <li><strong>休憩 {{ rest.number }}</strong><span>{{ rest.start }} 〜 {{ rest.end }}</span><span class="muted">{{ rest.duration }}</span></li>
                     {% endfor %}
                 </ul>
                 {% endif %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}社員証の失効 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page id-admin">
+    {% include "idcards/_admin_head.html" %}
+
+    {% if error %}
+    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ error }}</p></div>
+    {% endif %}
+
+    <section class="card card--pad-lg" aria-labelledby="revoke-title">
+        <h2 class="card-title" id="revoke-title"><i class="fa-solid fa-ban" aria-hidden="true"></i> 社員証を失効しますか？</h2>
+        {% if status.card and status.card.revoked_at is None and not is_self %}
+        <dl class="kv-table kv-table--strong">
+            <dt>発行ID</dt><dd>{{ status.card.issue_id }}</dd>
+            <dt>状態</dt><dd>{{ status.label }}</dd>
+            <dt>有効期限</dt><dd>{{ status.card.expires_at|date:"Y年n月j日 H:i" }}</dd>
+        </dl>
+        <div class="notice-box notice-box--warning" role="note"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>失効すると、この社員証では打刻できなくなります。元に戻せません。新しい社員証は、失効の後に別の操作で発行します。</p></div>
+        <form method="post" action="{% url 'management:id_card_revoke' employee.pk %}" autocomplete="off">
+            {% csrf_token %}
+            <input type="hidden" name="operation_id" value="{{ operation_id }}">
+            <input type="hidden" name="state" value="{{ status.token }}">
+            <div class="form-row field">
+                <label class="form-row__label" for="revoke-reason">失効の理由 <span class="required">（必須）</span></label>
+                <div class="form-row__control"><input type="text" id="revoke-reason" name="reason" maxlength="500" required value="{{ reason|default:'' }}"></div>
+            </div>
+            <div class="btn-row">
+                <button type="submit" class="btn btn--md btn--danger"><i class="fa-solid fa-ban" aria-hidden="true"></i> 社員証を失効する</button>
+                <a class="btn btn--md btn--outline" href="{% url 'management:id_card' employee.pk %}">戻る</a>
+            </div>
+        </form>
+        {% else %}
+        <div class="btn-row"><a class="btn btn--md btn--outline" href="{% url 'management:id_card' employee.pk %}">社員証の管理へ戻る</a></div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

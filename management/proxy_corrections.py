@@ -109,7 +109,7 @@ def _render_form(request, employee, work_day, session, form, evidence_form, brea
 @never_cache
 @business_admin_required
 def proxy_correction(request, employee_id, year, month, day):
-    employee = get_object_or_404(get_user_model(), pk=employee_id)
+    employee = get_object_or_404(get_user_model(), pk=employee_id, is_staff=False, is_superuser=False)
     try:
         work_day = date(year, month, day)
     except (ValueError, OverflowError):

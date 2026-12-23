@@ -325,7 +325,8 @@ def submit_correction(
     actor = employee if actor_id is None else Employee.objects.select_for_update().get(pk=actor_id)
     is_proxy = actor.pk != employee.pk
     if is_proxy:
-        if employee.is_active or not actor.is_active or not actor.is_business_admin:
+        if (employee.is_active or employee.is_staff or employee.is_superuser
+                or not actor.is_active or not actor.is_business_admin):
             raise CorrectionError("停止中社員の代理申請権限がありません。")
         proxy_reason = proxy_reason.strip()
         evidence = evidence.strip()

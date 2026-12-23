@@ -5,7 +5,9 @@
 <div class="page">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:employee_edit' employee.pk %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員詳細へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:employee_edit' employee.pk %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員詳細へ</a>
+            </div>
             <h1>{% if employee.is_active %}利用を停止{% else %}利用を再開{% endif %}</h1>
         </div>
     </header>
@@ -15,17 +17,17 @@
             <dt>社員名</dt><dd>{{ employee.display_name }}</dd>
             <dt>社員番号</dt><dd>{{ employee.employee_number }}</dd>
             <dt>所属</dt><dd>{{ employee.department|default:"未設定" }}</dd>
-            <dt>利用状態</dt><dd>{% if employee.is_active %}<span class="badge text-bg-primary">利用中</span>{% else %}<span class="badge bg-secondary-subtle text-secondary-emphasis">停止中</span>{% endif %}</dd>
+            <dt>利用状態</dt><dd>{% if employee.is_active %}<span class="badge badge--solid">利用中</span>{% else %}<span class="badge badge--gray">停止中</span>{% endif %}</dd>
         </dl>
 
         {% if is_self %}
-        <div class="alert alert-warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>自分自身を利用停止にはできません。</p></div>
-        <a class="btn btn-md btn-outline-secondary w-100" href="{% url 'management:employee_edit' employee.pk %}">社員詳細へ戻る</a>
+        <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>自分自身を利用停止にはできません。</p></div>
         {% else %}
-        <div class="alert alert-warning" role="note"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div class="notice-box notice-box--warning" role="note"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
             <div>
                 {% if employee.is_active %}
                 <p>停止すると本人はログインできなくなり、ログイン中の画面も使えなくなります。</p>
+                <p>発行済みの社員証は失効し、再開しても戻りません。</p>
                 <p>未完了 {{ incomplete_count }}件・審査中 {{ pending_count }}件はそのまま残ります。停止中の訂正は月次詳細から代理申請します。勤怠記録と申請履歴は削除されません。</p>
                 {% if employee.is_business_admin %}<p>有効な業務管理者が2人未満になる場合は停止できません。</p>{% endif %}
                 {% else %}
@@ -45,14 +47,13 @@
             {% if not employee.is_active %}<input type="hidden" name="is_active" value="on">{% endif %}
             <div class="field">
                 <label for="status-reason">{% if employee.is_active %}停止{% else %}再開{% endif %}の理由 <span class="required">（必須）</span></label>
-                <textarea class="form-control" id="status-reason" name="change_reason" maxlength="500" rows="3" required></textarea>
+                <textarea id="status-reason" name="change_reason" maxlength="500" rows="3" required></textarea>
             </div>
-            <div class="btn-row btn-row--split">
-                <a class="btn btn-md btn-outline-secondary" href="{% url 'management:employee_edit' employee.pk %}">戻る</a>
+            <div class="btn-row btn-row--center">
                 {% if employee.is_active %}
-                <button type="submit" class="btn btn-md btn-outline-danger"><i class="fa-solid fa-ban" aria-hidden="true"></i> 利用を停止する</button>
+                <button type="submit" class="btn btn--md btn--danger"><i class="fa-solid fa-ban" aria-hidden="true"></i> 利用を停止する</button>
                 {% else %}
-                <button type="submit" class="btn btn-primary btn-md"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 利用を再開する</button>
+                <button type="submit" class="btn btn--md"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 利用を再開する</button>
                 {% endif %}
             </div>
         </form>

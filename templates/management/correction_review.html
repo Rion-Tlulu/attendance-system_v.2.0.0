@@ -2,11 +2,13 @@
 {% block title %}申請の審査（修正申請の確認） | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--review">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:corrections' %}{% if request.session.a02_return_query %}?{{ request.session.a02_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 申請一覧へ</a>
-            {% if a04_return_url %}<a class="back-link" href="{{ a04_return_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 月次詳細へ戻る</a>{% endif %}
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:corrections' %}{% if request.session.a02_return_query %}?{{ request.session.a02_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 申請一覧へ</a>
+                {% if a04_return_url %}<a class="btn btn--md btn--outline" href="{{ a04_return_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 月次詳細へ戻る</a>{% endif %}
+            </div>
             <h1>申請の審査</h1>
         </div>
     </header>

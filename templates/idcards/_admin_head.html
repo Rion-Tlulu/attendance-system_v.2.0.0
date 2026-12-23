@@ -1,0 +1,20 @@
+{% load static %}
+<nav class="breadcrumb" aria-label="現在地"><a href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}">社員管理</a><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><a href="{% url 'management:employee_edit' employee.pk %}">社員詳細</a></nav>
+<header class="page-head">
+    <div>
+        <h1><i class="fa-regular fa-id-badge" aria-hidden="true"></i> 社員証の管理</h1>
+    </div>
+</header>
+
+<section class="card holder-card" aria-labelledby="person-name">
+    <div class="holder-card__who">
+        <h2 id="person-name">{{ employee.display_name }}</h2>
+        <p><span>{{ employee.department|default:"部署未設定" }}</span> <span>社員番号 {{ employee.employee_number }}</span></p>
+    </div>
+    <ul class="holder-card__checks">
+        <li class="{% if not employee.is_active %}is-ng{% endif %}"><i class="fa-solid {% if employee.is_active %}fa-circle-check{% else %}fa-circle-xmark{% endif %}" aria-hidden="true"></i>{% if employee.is_active %}利用中{% else %}利用停止中{% endif %}</li>
+        <li class="{% if not employed %}is-ng{% endif %}"><i class="fa-solid {% if employed %}fa-circle-check{% else %}fa-circle-xmark{% endif %}" aria-hidden="true"></i>{% if employed %}在籍中{% else %}在籍期間外{% endif %}</li>
+        <li class="{% if employee.must_change_password %}is-ng{% endif %}"><i class="fa-solid {% if employee.must_change_password %}fa-circle-xmark{% else %}fa-circle-check{% endif %}" aria-hidden="true"></i>{% if employee.must_change_password %}初回パスワード未変更{% else %}初回パスワード変更済み{% endif %}</li>
+    </ul>
+    <img class="holder-card__illust" src="{% static 'img/deskwork.png' %}" alt="" width="180" height="135">
+</section>

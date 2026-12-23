@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static static_version %}
+
+{% block title %}QR打刻 | 勤怠管理{% endblock %}
+
+{% block content %}
+<section class="auth-card qr-card" aria-labelledby="qr-title"
+         data-qr-clock
+         data-start-url="{% url 'idcards:start' %}"
+         data-action-base="{% url 'idcards:reception' %}"
+         data-library-url="{% static_v 'vendor/jsqr/jsQR.js' %}">
+    {% csrf_token %}
+    <h1 id="qr-title" tabindex="-1"><i class="fa-solid fa-qrcode" aria-hidden="true"></i>QR打刻</h1>
+
+    <div class="qr-grid">
+        <div class="qr-main">
+            {% if not reception_open %}
+            <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>QR打刻は現在受け付けていません。通常ログインで打刻してください。</p></div>
+            {% endif %}
+
+            <noscript><div class="notice-box notice-box--warning"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>QR打刻にはJavaScriptが必要です。通常ログインで打刻してください。</p></div></noscript>
+
+            {# 開始画面 #}
+            <div data-view="start">
+                <div class="qr-note">
+                    <p>社員証のQRを読み取って打刻します。</p>
+                    <p><strong>出勤は自動、退勤は確認後に記録します。</strong></p>
+                </div>
+                <button type="button" class="btn btn--block qr-button" data-pick-image disabled><i class="fa-regular fa-file-image" aria-hidden="true"></i> 画像を選んで打刻</button>
+                <input type="file" accept="image/png" data-file-input hidden tabindex="-1" aria-label="社員証のPNG画像">
+                <p class="qr-help">この端末に保存した社員証のPNG画像（5 MB以下）</p>
+                <button type="button" class="btn btn--outline btn--block qr-button" data-start-camera disabled><i class="fa-solid fa-camera" aria-hidden="true"></i> カメラで打刻</button>
+                <hr class="qr-rule">
+                <p class="qr-break-note">休憩開始・休憩終了は通常ログイン後に行います。</p>
+                <p><a class="qr-back" href="{% url 'accounts:login' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>通常ログインへ</span></a></p>
+            </div>
+
+            {# カメラ読み取り中 #}
+            <div data-view="scan" hidden>
+                <div class="qr-camera">
+                    <video data-video playsinline muted aria-label="カメラの映像"></video>
+                    <span class="qr-camera__corner qr-camera__corner--tl" aria-hidden="true"></span>
+                    <span class="qr-camera__corner qr-camera__corner--tr" aria-hidden="true"></span>
+                    <span class="qr-camera__corner qr-camera__corner--bl" aria-hidden="true"></span>
+                    <span class="qr-camera__corner qr-camera__corner--br" aria-hidden="true"></span>
+                    <span class="qr-camera__line" aria-hidden="true"></span>
+                </div>
+                <button type="button" class="btn btn--block btn--danger qr-button" data-stop-camera><i class="fa-regular fa-circle-stop" aria-hidden="true"></i> 読み取りを中止</button>
+            </div>
+
+            {# 送信中 #}
+            <div data-view="busy" hidden>
+                <p class="qr-busy" role="status"><i class="fa-solid fa-spinner" aria-hidden="true"></i> <span data-busy-text>確認しています。</span></p>
+            </div>
+
+            {# 退勤の確認 #}
+            <div data-view="confirm" hidden role="group" aria-labelledby="qr-confirm-title">
+                <div class="qr-result qr-result--confirm">
+                    <h2 class="qr-result__title" id="qr-confirm-title" tabindex="-1">退勤を記録しますか？</h2>
+                    <p data-confirm-message></p>
+                    <p class="qr-remaining">確認の残り時間 <strong data-remaining></strong></p>
+                    <button type="button" class="link-button" data-extend>延長する</button>
+                </div>
+                <button type="button" class="btn btn--block qr-button" data-confirm><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> 退勤を記録する</button>
+                <button type="button" class="btn btn--outline btn--block qr-button" data-cancel><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 戻る</button>
+            </div>
+
+            {# 結果 #}
+            <div data-view="result" hidden>
+                <div class="qr-result" data-result-box>
+                    <h2 class="qr-result__title" tabindex="-1" data-result-title></h2>
+                    <p class="qr-result__time" data-result-time hidden><strong></strong> <span>日本時間</span></p>
+                    <p class="qr-result__message" data-result-message></p>
+                </div>
+                <div class="qr-result__actions" data-result-actions>
+                    <button type="button" class="btn btn--block qr-button" data-next><i class="fa-solid fa-qrcode" aria-hidden="true"></i> 次の打刻を開始</button>
+                    <a class="btn btn--outline btn--block qr-button" data-login href="{% url 'accounts:login' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 通常ログインへ</a>
+                </div>
+            </div>
+
+            <p class="visually-hidden" role="status" aria-live="polite" data-announce></p>
+            <div class="notice-box notice-box--error" role="alert" data-error tabindex="-1" hidden><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p></p></div>
+            <noscript><p><a class="btn btn--block" href="{% url 'accounts:login' %}">通常ログインへ</a></p></noscript>
+        </div>
+
+        <div class="qr-aside">
+            <img class="qr-aside__illust" src="{% static 'img/deskwork.png' %}" alt="" width="240" height="180">
+            <div class="qr-aside__scan" data-scan-guide hidden>
+                <p class="qr-aside__lead">社員証のQRを枠内にかざしてください。</p>
+                <div class="qr-note qr-note--small"><p><strong>出勤は自動、退勤は確認後に記録します。</strong></p></div>
+                <p>1回読み取るとカメラは停止します。</p>
+                <p><a class="qr-back" href="{% url 'accounts:login' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>通常ログインへ</span></a></p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static_v 'js/qr-clock.js' %}" defer></script>
+{% endblock %}

@@ -5,7 +5,9 @@
 <div class="page">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'attendance:daily' correction.work_date.year correction.work_date.month correction.work_date.day %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 日別詳細へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'attendance:daily' correction.work_date.year correction.work_date.month correction.work_date.day %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 日別詳細へ</a>
+            </div>
             <h1>修正申請の詳細</h1>
         </div>
     </header>
@@ -13,7 +15,7 @@
     <section class="card" aria-label="申請情報">
         <dl class="kv-table kv-table--strong">
             <dt>勤務日</dt><dd>{{ correction.work_date|date:"Y年n月j日（D）" }}</dd>
-            <dt>状態</dt><dd><span class="badge{% if correction.status == 'pending' %} bg-warning-subtle text-warning-emphasis{% elif correction.status != 'approved' %} bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ correction.get_status_display }}</span></dd>
+            <dt>状態</dt><dd><span class="badge{% if correction.status == 'pending' %} badge--yellow{% elif correction.status != 'approved' %} badge--gray{% endif %}">{{ correction.get_status_display }}</span></dd>
             <dt>申請日時</dt><dd>{{ correction.created_at|date:"Y/m/d H:i" }}</dd>
             {% if correction.reviewed_at %}<dt>審査日時</dt><dd>{{ correction.reviewed_at|date:"Y/m/d H:i" }}</dd>{% endif %}
         </dl>
@@ -28,20 +30,20 @@
         <dl class="kv kv--top"><dt>修正理由</dt><dd>{{ correction.reason|linebreaksbr }}</dd></dl>
 
         {% if correction.return_reason %}
-        <div class="alert alert-warning" role="note">
+        <div class="notice-box notice-box--warning" role="note">
             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-            <div><p>差戻し理由</p><p class="alert-plain">{{ correction.return_reason|linebreaksbr }}</p></div>
+            <div><p>差戻し理由</p><p class="notice-box--plain">{{ correction.return_reason|linebreaksbr }}</p></div>
         </div>
         {% endif %}
 
         {% if correction.status == "pending" %}
         <form method="post" action="{% url 'corrections:withdraw' correction.pk %}">
             {% csrf_token %}
-            <p class="tw:text-14 tw:text-muted">内容を直したい場合は、申請を取り下げてから新しく申請してください。</p>
-            <button type="submit" class="btn btn-outline-danger w-100"><i class="fa-solid fa-ban" aria-hidden="true"></i> 申請を取り下げる</button>
+            <p class="small muted">内容を直したい場合は、申請を取り下げてから新しく申請してください。</p>
+            <button type="submit" class="btn btn--danger btn--block"><i class="fa-solid fa-ban" aria-hidden="true"></i> 申請を取り下げる</button>
         </form>
         {% elif correction.status == "returned" or correction.status == "withdrawn" %}
-        <a class="btn btn-primary w-100" href="{% url 'corrections:create' correction.work_date.year correction.work_date.month correction.work_date.day %}">再申請する</a>
+        <a class="btn btn--block" href="{% url 'corrections:create' correction.work_date.year correction.work_date.month correction.work_date.day %}">再申請する</a>
         {% endif %}
     </section>
 </div>

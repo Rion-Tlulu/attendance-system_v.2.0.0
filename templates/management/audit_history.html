@@ -6,64 +6,71 @@
 {% block content %}
 {% a05_audit as audit %}
 {% if audit.allowed %}
-<div class="page">
+<div class="page page--fill page--a05">
     <header class="page-head page-head--illust">
         <div>
             <h1><i class="fa-regular fa-file-lines" aria-hidden="true"></i>操作履歴</h1>
             <p class="page-lead">システム上で行われた操作の履歴を確認できます。対象期間や社員、操作種別で絞り込めます。</p>
         </div>
-        <img class="tw:h-auto tw:ml-auto tw:w-30 tw:laptop:hidden" src="{% static 'img/deskwork.png' %}" alt="" width="180" height="135">
+        <img class="page-head__illust" src="{% static 'img/deskwork.png' %}" alt="" width="180" height="135">
     </header>
 
     <form method="get" action="{% url 'management:audit_history' %}" class="card filter-bar" role="search" aria-label="履歴を検索">
         {% if audit.errors %}
-        <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in audit.errors %}<p>{{ error }}</p>{% endfor %}</div></div>
+        <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{% for error in audit.errors %}<p>{{ error }}</p>{% endfor %}</div></div>
         {% endif %}
-        <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-2 tw:gap-x-3">
-            <div class="filter-bar__field a05-period">
+        <div class="filter-bar__row">
+            <div class="filter-bar__field">
                 <label for="a05-from">期間：<span class="visually-hidden">開始日</span></label>
-                <input class="form-control" type="date" name="from_date" id="a05-from" value="{{ audit.filters.from_date }}">
+                <input type="date" name="from_date" id="a05-from" value="{{ audit.filters.from_date }}">
                 <span aria-hidden="true">〜</span>
                 <label for="a05-to" class="visually-hidden">期間の終了日</label>
-                <input class="form-control" type="date" name="to_date" id="a05-to" value="{{ audit.filters.to_date }}">
+                <input type="date" name="to_date" id="a05-to" value="{{ audit.filters.to_date }}">
             </div>
-            <div class="filter-bar__field filter-bar__field--grow a05-search">
+            <div class="filter-bar__field filter-bar__field--grow">
                 <label for="a05-q">対象社員・番号：</label>
                 <span class="input-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input class="form-control" type="search" name="q" id="a05-q" value="{{ audit.filters.q }}" maxlength="100" placeholder="社員名・番号を入力"></span>
+                    <input type="search" name="q" id="a05-q" value="{{ audit.filters.q }}" maxlength="100" placeholder="社員名・番号を入力"></span>
             </div>
         </div>
-        <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-2 tw:gap-x-3">
+        <div class="filter-bar__actions">
             <div class="filter-bar__field">
                 <label for="a05-action">操作種別：</label>
-                <select class="form-select" name="action" id="a05-action">
+                <select name="action" id="a05-action">
                     <option value="">すべて</option>
                     {% for value, label in audit.action_choices %}<option value="{{ value }}" {% if audit.filters.action == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>
             </div>
-            <button type="submit" class="btn btn-primary btn-md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索する</button>
-            <a href="{% url 'management:audit_history' %}" class="btn btn-md btn-outline-danger"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 条件をクリア</a>
+            <button type="submit" class="btn btn--md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索する</button>
+            <a href="{% url 'management:audit_history' %}" class="btn btn--md btn--danger"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 条件をクリア</a>
         </div>
     </form>
 
-    <div class="split-view split-view--wide-list">
-        <section class="card card--flush a05-table-scroll" aria-labelledby="a05-list-title">
-            <h2 class="visually-hidden" id="a05-list-title">操作履歴一覧（{{ audit.total_count }}件）</h2>
-            <div class="table-responsive table-wrap table-wrap--fit fit-a05" role="region" aria-label="操作履歴の一覧表（{{ audit.total_count }}件、閲覧専用）" tabindex="0">
-                <table class="table table-hover data-table stack-table">
+    <div class="split-view split-view--wide-list fill-grid{% if audit.card_view %} split-view--cards{% endif %}">
+        <section class="card card--flush a05-table-scroll fill" aria-labelledby="a05-list-title">
+            <h2 class="{% if audit.card_view %}card-history-title{% else %}visually-hidden{% endif %}" id="a05-list-title">{% if audit.card_view %}<i class="fa-regular fa-id-card" aria-hidden="true"></i> 社員証の履歴<span class="visually-hidden">（{{ audit.total_count }}件）</span>{% else %}操作履歴一覧（{{ audit.total_count }}件）{% endif %}</h2>
+            <div class="table-wrap table-wrap--fit fit-a05 fill-scroll" role="region" aria-label="操作履歴の一覧表（{{ audit.total_count }}件、閲覧専用）" tabindex="0">
+                <table class="data-table">
                     <thead>
-                        <tr><th scope="col">日時</th><th scope="col">実行者</th><th scope="col">対象</th><th scope="col">操作</th><th scope="col">変更前</th><th scope="col">変更後</th><th scope="col">詳細</th></tr>
+                        <tr><th scope="col">日時</th><th scope="col">実行者</th><th scope="col">{% if audit.card_view %}対象社員{% else %}対象{% endif %}</th><th scope="col">操作</th><th scope="col">変更前</th><th scope="col">変更後</th><th scope="col">詳細</th></tr>
                     </thead>
                     <tbody>
                         {% for row in audit.rows %}
                         <tr{% if audit.selected_log and audit.selected_log.pk == row.id or not audit.selected_log and forloop.first %} class="is-selected"{% endif %}>
-                            <td data-label="日時"><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"n/j H:i" }}</time></td>
-                            <td data-label="実行者">{{ row.actor_name }}</td>
-                            <td data-label="対象">{% if row.target_number != "—" %}{{ row.target_number }}{% else %}{{ row.target_name }}{% endif %}</td>
-                            <td data-label="操作" class="a05-action-cell">{{ row.action_label }}</td>
-                            <td data-label="変更前" class="cell-clip">{% with items=row.before_data|audit_rows %}{% for label, value in items %}{{ label }} {{ value }}{% if not forloop.last %}／{% endif %}{% empty %}—{% endfor %}{% endwith %}</td>
-                            <td data-label="変更後" class="cell-clip">{% with items=row.after_data|audit_rows %}{% for label, value in items %}{{ label }} {{ value }}{% if not forloop.last %}／{% endif %}{% empty %}—{% endfor %}{% endwith %}</td>
-                            <td class="stack-table__action"><a class="table-link" href="{{ row.detail_url }}" aria-label="{{ row.occurred_at|date:'n月j日 H:i' }}の{{ row.action_label }}の詳細">詳細</a></td>
+                            <td><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"n/j H:i" }}</time></td>
+                            <td>{{ row.actor_name }}</td>
+                            {% if audit.card_view %}
+                            <td>{{ row.target_name }}</td>
+                            <td>{{ row.card_action }}{% if row.result == "失敗" %}（失敗）{% endif %}</td>
+                            <td>{{ row.before_status }}</td>
+                            <td>{{ row.after_status }}</td>
+                            {% else %}
+                            <td>{% if row.target_number != "—" %}{{ row.target_number }}{% else %}{{ row.target_name }}{% endif %}</td>
+                            <td>{{ row.action_label }}</td>
+                            <td class="cell-clip">{% with items=row.before_data|audit_rows %}{% for label, value in items %}{{ label }} {{ value }}{% if not forloop.last %}／{% endif %}{% empty %}—{% endfor %}{% endwith %}</td>
+                            <td class="cell-clip">{% with items=row.after_data|audit_rows %}{% for label, value in items %}{{ label }} {{ value }}{% if not forloop.last %}／{% endif %}{% empty %}—{% endfor %}{% endwith %}</td>
+                            {% endif %}
+                            <td><a class="table-link" href="{{ row.detail_url }}" aria-label="{{ row.occurred_at|date:'n月j日 H:i' }}の{{ row.action_label }}の詳細">詳細</a></td>
                         </tr>
                         {% empty %}
                         <tr><td colspan="7" class="empty-cell">条件に一致する操作履歴がありません。</td></tr>
@@ -72,7 +79,7 @@
                 </table>
             </div>
             <div class="list-footer list-footer--inset">
-                <p class="tw:text-14 tw:text-muted">検索結果：{{ audit.total_count }}件（閲覧専用）</p>
+                <p class="small muted">検索結果：{{ audit.total_count }}件（閲覧専用）</p>
                 <nav class="pagination" aria-label="操作履歴のページ切替">
                     {% if audit.page_obj.has_previous %}<a href="?{{ audit.previous_query }}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 前へ</a>{% endif %}
                     <span aria-current="page">{{ audit.page_obj.number }} / {{ audit.page_obj.paginator.num_pages }}</span>
@@ -81,9 +88,21 @@
             </div>
         </section>
 
-        <aside class="split-view__detail">
+        <aside class="split-view__detail fill-scroll">
             {% for row in audit.rows %}
             {% if audit.selected_log and audit.selected_log.pk == row.id or not audit.selected_log and forloop.first %}
+            {% if audit.card_view %}
+            <section class="card audit-detail card-history-detail" id="audit-selected" aria-labelledby="audit-detail-title">
+                <h2 class="section-bar" id="audit-detail-title"><span><i class="fa-regular fa-id-card" aria-hidden="true"></i> {{ row.card_action }}の詳細</span></h2>
+                <dl class="kv-table">
+                    <dt>対象社員</dt><dd>{{ row.target_name }}（{{ row.target_number }}）</dd>
+                    <dt>理由</dt><dd>{{ row.reason|default:"—" }}</dd>
+                    <dt>発行ID</dt><dd>{{ row.issue_id }}</dd>
+                    <dt>結果</dt><dd>{{ row.result }}</dd>
+                </dl>
+                <p class="text-right"><a class="chev-link" href="{{ row.full_detail_url }}"><span>操作履歴詳細を開く</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
+            </section>
+            {% else %}
             <section class="card audit-detail" id="audit-selected" aria-labelledby="audit-detail-title">
                 <h2 class="section-bar" id="audit-detail-title"><span><i class="fa-regular fa-file-lines" aria-hidden="true"></i> 操作詳細</span></h2>
                 <dl class="audit-detail__list">
@@ -95,14 +114,15 @@
                     <div><dt><i class="fa-regular fa-square-plus" aria-hidden="true"></i>変更後</dt><dd>{% with items=row.after_data|audit_rows %}{% for label, value in items %}{{ label }}：{{ value }}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}{% endwith %}</dd></div>
                     <div><dt><i class="fa-regular fa-comment-dots" aria-hidden="true"></i>理由</dt><dd>{{ row.reason|default:"—" }}</dd></div>
                 </dl>
-                <p class="tw:text-right"><a class="chev-link" href="{{ row.full_detail_url }}"><span>操作履歴詳細を開く</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
+                <p class="text-right"><a class="chev-link" href="{{ row.full_detail_url }}"><span>操作履歴詳細を開く</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
             </section>
+            {% endif %}
             {% endif %}
             {% endfor %}
         </aside>
     </div>
 </div>
 {% else %}
-<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>操作履歴を表示する権限がありません。</p></div>
+<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>操作履歴を表示する権限がありません。</p></div>
 {% endif %}
 {% endblock %}

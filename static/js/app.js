@@ -67,7 +67,7 @@ window.appPage = (() => {
     let notice = document.querySelector("[data-stale-session]");
     if (!notice) {
       notice = document.createElement("div");
-      notice.className = "alert alert-warning stale-session-notice";
+      notice.className = "notice-box notice-box--warning stale-session-notice";
       notice.setAttribute("data-stale-session", "");
       notice.setAttribute("role", "alert");
       notice.tabIndex = -1;
@@ -76,7 +76,7 @@ window.appPage = (() => {
       text.textContent = "別のタブや画面でログインし直されたため、この画面は古くなっています。"
         + "この画面からは送信できません。入力中の内容がある場合は控えてから、最新の画面を開いてください。";
       const link = document.createElement("a");
-      link.className = "btn btn-primary btn-sm";
+      link.className = "btn btn--sm";
       link.href = "/";
       link.textContent = "最新の画面を開く";
       body.append(text, link);
@@ -625,6 +625,29 @@ window.appPage.onLoad(() => {
   });
   window.addEventListener("hashchange", () => openTarget(window.location.hash));
   window.appPage.onLoad(() => openTarget(window.location.hash));
+})();
+
+/* ==============================================
+   使い方ガイド：目次で選んだ項目だけを表示し、長い1ページにしない。
+   JavaScript が動かない場合は、すべての項目をそのまま表示する。
+============================================== */
+(() => {
+  function showSection() {
+    const root = document.querySelector("[data-guide]");
+    const sections = root ? [...root.querySelectorAll(":scope > section[id]")] : [];
+    if (!sections.length) return;
+    const current = sections.find((section) => `#${section.id}` === window.location.hash) || sections[0];
+    sections.forEach((section) => { section.hidden = section !== current; });
+    root.querySelectorAll('nav a[href^="#"]').forEach((link) => {
+      if (link.getAttribute("href") === `#${current.id}`) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    });
+    current.scrollTop = 0;
+    document.getElementById("main-content").scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", showSection);
+  window.appPage.onLoad(showSection);
 })();
 
 /* ==============================================

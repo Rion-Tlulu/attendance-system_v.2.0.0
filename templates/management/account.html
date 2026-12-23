@@ -2,7 +2,7 @@
 {% block title %}管理者のアカウントと使い方 | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--account">
     <header class="page-head"><h1><i class="fa-solid fa-gear" aria-hidden="true"></i>管理者のアカウントと使い方</h1></header>
 
     {% url 'management:password_change' as password_action %}
@@ -16,6 +16,13 @@
                 <div class="accordion__body">
                     <p>新しい部署は「部署登録」で先に登録します。「社員管理」の社員登録で部署を選び、完了画面の社員番号と初期パスワードを、本人確認後に個別に渡します。</p>
                     <a class="chev-link" href="{% url 'management:guide' %}#employees"><span>詳しい手順を見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+                </div>
+            </details>
+            <details class="accordion">
+                <summary><i class="fa-regular fa-id-card" aria-hidden="true"></i>社員証を発行・失効する</summary>
+                <div class="accordion__body">
+                    <p>「社員管理」で対象の社員を開き、「社員証の発行・失効」から操作します。自分の社員証は別の業務管理者に依頼します。</p>
+                    <a class="chev-link" href="{% url 'management:guide' %}#idcards"><span>詳しい手順を見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
                 </div>
             </details>
             <details class="accordion">
@@ -46,7 +53,7 @@
                 </div>
             </details>
         </div>
-        <p class="tw:mt-4"><a class="chev-link" href="{% url 'management:guide' %}"><span>管理者の使い方ガイドをすべて見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
+        <p class="mt-16"><a class="chev-link" href="{% url 'management:guide' %}"><span>管理者の使い方ガイドをすべて見る</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
     </section>
 </div>
 {% endblock %}

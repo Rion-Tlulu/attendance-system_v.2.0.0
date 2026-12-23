@@ -4,11 +4,13 @@
 {% block title %}{% if creating %}社員登録{% else %}社員詳細{% endif %} | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page{% if not creating %} page--fill page--employee{% endif %}">
 {% if creating %}
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+            </div>
             <h1 id="employee-form-title">社員登録</h1>
         </div>
     </header>
@@ -18,14 +20,14 @@
             {% csrf_token %}
             <input type="hidden" name="operation_id" value="{{ operation_id }}">
             <input type="hidden" name="displayed_candidate" value="">
-            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
+            {% if form.non_field_errors %}<div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><div>{{ form.non_field_errors }}</div></div>{% endif %}
 
             <div class="form-row form-row--plain" role="group" aria-labelledby="name-label">
                 <span class="form-row__label" id="name-label">氏名（必須）</span>
                 <div class="form-row__control">
                     <div class="name-pair">
-                        <div class="field"><label for="{{ form.last_name.id_for_label }}" class="tw:block tw:mb-2 tw:text-17 tw:font-bold tw:tablet:text-16 small-label">{{ form.last_name.label }}</label>{{ form.last_name }}{{ form.last_name.errors }}</div>
-                        <div class="field"><label for="{{ form.first_name.id_for_label }}" class="tw:block tw:mb-2 tw:text-17 tw:font-bold tw:tablet:text-16 small-label">{{ form.first_name.label }}</label>{{ form.first_name }}{{ form.first_name.errors }}</div>
+                        <div class="field"><label for="{{ form.last_name.id_for_label }}" class="field-label small-label">{{ form.last_name.label }}</label>{{ form.last_name }}{{ form.last_name.errors }}</div>
+                        <div class="field"><label for="{{ form.first_name.id_for_label }}" class="field-label small-label">{{ form.first_name.label }}</label>{{ form.first_name }}{{ form.first_name.errors }}</div>
                     </div>
                 </div>
             </div>
@@ -40,7 +42,7 @@
             </div>
 
             <div class="candidate-strip">
-                <span class="tw:pr-7.5 tw:border-r-2 tw:border-r-[#c6d6ba] tw:text-green-900 tw:text-17 tw:font-bold tw:tablet:pr-4 tw:tablet:text-16" id="candidate-label">社員番号候補</span>
+                <span class="candidate-strip__label" id="candidate-label">社員番号候補</span>
                 <output id="employee-number-candidate" class="is-message" aria-live="polite" aria-labelledby="candidate-label">部署を選択すると候補を表示します。</output>
                 <span class="candidate-strip__note">保存時に確定します。</span>
             </div>
@@ -50,23 +52,25 @@
                 <div class="form-row__control">{{ form.hire_date }}{{ form.hire_date.errors }}</div>
             </div>
 
-            <p class="tw:text-14 tw:text-muted">新しい社員は一般社員として登録されます。初期パスワード（16文字）はシステムが自動で発行し、登録完了画面で一度だけ確認できます。発行から72時間有効です。</p>
+            <p class="small muted">新しい社員は一般社員として登録されます。初期パスワード（16文字）はシステムが自動で発行し、登録完了画面で一度だけ確認できます。発行から72時間有効です。</p>
 
-            <div class="tw:w-[min(100%,680px)] tw:mr-auto tw:ml-auto">
-                <button type="submit" name="preview" value="1" class="btn btn-primary btn-lg w-100">登録する</button>
+            <div class="center-narrow">
+                <button type="submit" name="preview" value="1" class="btn btn--lg btn--block">登録する</button>
             </div>
         </form>
     </section>
 {% else %}
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:employees' %}{% if request.session.a03_return_query %}?{{ request.session.a03_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 社員管理へ</a>
+            </div>
             <h1 id="employee-form-title">社員詳細</h1>
         </div>
     </header>
 
     {% if form.errors %}
-    <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+    <div class="notice-box notice-box--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
         <div>
             {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
             {% for error in form.is_active.errors %}<p>{{ error }}</p>{% endfor %}
@@ -76,29 +80,29 @@
     </div>
     {% endif %}
 
-    <section class="card" aria-labelledby="employee-form-title">
+    <div class="employee-columns fill-grid">
+    <section class="card fill-scroll" aria-labelledby="employee-form-title">
         <div class="hero-card">
             <dl class="hero-dl">
                 <dt>社員名</dt><dd>{{ employee.display_name }}</dd>
                 <dt>社員番号</dt><dd>{{ employee.employee_number }}</dd>
                 <dt>所属</dt><dd>{{ employee.department|default:"未設定" }}</dd>
-                <dt>利用状態</dt><dd>{% if employee.is_active %}<span class="badge text-bg-primary">利用中</span>{% else %}<span class="badge bg-secondary-subtle text-secondary-emphasis">停止中</span>{% endif %}{% if employee.is_business_admin %} <span class="badge badge-outline">業務管理者</span>{% endif %}</dd>
+                <dt>利用状態</dt><dd>{% if employee.is_active %}<span class="badge badge--solid">利用中</span>{% else %}<span class="badge badge--gray">停止中</span>{% endif %}{% if employee.is_business_admin %} <span class="badge badge--outline">業務管理者</span>{% endif %}</dd>
             </dl>
         </div>
 
         <dl class="kv-table">
             <dt>未完了勤務</dt><dd>{{ incomplete_count|default:0 }}件</dd>
             <dt>審査中の申請</dt><dd>{{ pending_count|default:0 }}件</dd>
-            {% if qr %}<dt>QR 打刻</dt><dd>{% include "qrcards/eligibility_badge.html" %}</dd>{% endif %}
         </dl>
 
         <div class="action-list">
-            <span class="tw:pt-2.5 tw:text-green-900 tw:text-17 tw:font-bold tw:tablet:pt-0 tw:tablet:text-16">管理</span>
+            <span class="action-list__label">管理</span>
             <ul>
                 <li><a href="#department-change"><i class="fa-solid fa-people-arrows" aria-hidden="true"></i><span>氏名・部署異動を変更</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li>
-                <li><a href="{% url 'management:qr_card' employee.pk %}"><i class="fa-regular fa-id-card" aria-hidden="true"></i><span>社員証・QR コード</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li>
                 <li><a href="{% url 'management:employment_edit' employee.pk %}"><i class="fa-regular fa-calendar" aria-hidden="true"></i><span>所属・在籍日を変更</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li>
                 {% if not employee.is_staff and not employee.is_superuser %}
+                <li><a href="{% url 'management:id_card' employee.pk %}"><i class="fa-regular fa-id-card" aria-hidden="true"></i><span>社員証の発行・失効</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li>
                 <li><a href="{% url 'management:employee_role' employee.pk %}"><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>業務管理者権限を変更</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li>
                 {% endif %}
                 {% if employee.is_active and not employee.is_business_admin and not employee.is_staff and not employee.is_superuser %}
@@ -108,13 +112,13 @@
         </div>
 
         {% if employee.pk != request.user.pk %}
-        <a class="btn btn-md w-100{% if employee.is_active %} btn-outline-secondary{% endif %}" href="{% url 'management:employee_status' employee.pk %}">
+        <a class="btn btn--md btn--block{% if employee.is_active %} btn--outline{% endif %}" href="{% url 'management:employee_status' employee.pk %}">
             {% if employee.is_active %}<i class="fa-solid fa-ban" aria-hidden="true"></i> 利用を停止{% else %}<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 利用を再開{% endif %}
         </a>
         {% endif %}
     </section>
 
-    <section class="card" id="department-change" tabindex="-1" aria-labelledby="department-change-title">
+    <section class="card fill-scroll" id="department-change" tabindex="-1" aria-labelledby="department-change-title">
         <h2 class="section-bar" id="department-change-title">氏名の変更・部署異動</h2>
         <form method="post" autocomplete="off" novalidate data-number-candidate-url="{% url 'management:employee_number_candidate' %}" data-employee-id="{{ employee.pk }}">
             {% csrf_token %}
@@ -133,12 +137,13 @@
                 <div class="form-row__control">{{ form.department_choice }}{{ form.department_choice.errors }}</div>
             </div>
             <div class="candidate-strip">
-                <span class="tw:pr-7.5 tw:border-r-2 tw:border-r-[#c6d6ba] tw:text-green-900 tw:text-17 tw:font-bold tw:tablet:pr-4 tw:tablet:text-16" id="candidate-label">新しい社員番号候補</span>
+                <span class="candidate-strip__label" id="candidate-label">新しい社員番号候補</span>
                 <output id="employee-number-candidate" aria-live="polite" aria-labelledby="candidate-label">{{ employee.employee_number }}</output>
             </div>
-            <p class="tw:text-center">異動すると、次回は新しい社員番号でログインします。パスワードは引き継がれます。</p>
+            <p class="text-center">異動すると、次回は新しい社員番号でログインします。パスワードは引き継がれます。</p>
+            <p class="text-center">氏名や部署を変更すると、発行済みの社員証は失効します。必要に応じて発行し直してください。</p>
 
-            <div class="tw:grid tw:grid-cols-2 tw:gap-y-0 tw:gap-x-10 tw:tablet:grid-cols-[1fr]">
+            <div class="form-grid-2">
                 <div class="field"><label for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>{{ form.last_name }}{{ form.last_name.errors }}</div>
                 <div class="field"><label for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>{{ form.first_name }}{{ form.first_name.errors }}</div>
             </div>
@@ -147,9 +152,10 @@
                 {{ form.change_reason }}
                 {{ form.change_reason.errors }}
             </div>
-            <button type="submit" class="btn btn-primary btn-lg w-100">変更内容を保存</button>
+            <button type="submit" class="btn btn--lg btn--block">変更内容を保存</button>
         </form>
     </section>
+    </div>
 {% endif %}
 </div>
 {% endblock %}

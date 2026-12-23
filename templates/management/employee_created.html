@@ -6,47 +6,30 @@
 <div class="page">
     <h1 class="success-title"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ operation_label }}が完了しました</h1>
     {% if candidate_changed %}
-    <div class="alert alert-warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>候補番号が変わったため、保存時の最新番号を発行しました。</p></div>
+    <div class="notice-box notice-box--warning" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>候補番号が変わったため、保存時の最新番号を発行しました。</p></div>
     {% endif %}
 
     <section class="card" aria-labelledby="issued-person">
-        <p class="tw:border-b tw:border-b-line tw:text-[26px] tw:font-bold tw:m-0 tw:pt-0 tw:pb-3 tw:px-1 tw:tablet:text-22" id="issued-person">{{ employee.display_name }}</p>
-        <p class="tw:border-b tw:border-b-line tw:text-20 tw:font-bold tw:m-0 tw:py-3 tw:px-1 tw:tablet:text-17">{{ employee.department|default:"" }}</p>
-        <dl class="kv kv--lg tw:mt-4"><dt>社員番号</dt><dd>{{ employee.employee_number }}</dd></dl>
+        <p class="person-head" id="issued-person">{{ employee.display_name }}</p>
+        <p class="person-line">{{ employee.department|default:"" }}</p>
+        <dl class="kv kv--lg mt-16"><dt>社員番号</dt><dd>{{ employee.employee_number }}</dd></dl>
     </section>
 
     <section class="card" aria-label="本人に渡す初期パスワード">
         <div class="kv kv--lg">
             <label class="kv__label" for="issued-password">初期パスワード</label>
             <div class="kv__value">
-                <span class="secret-value"><input class="form-control" id="issued-password" type="password" value="{{ initial_password }}" readonly autocomplete="off" data-issued-password></span>
+                <span class="secret-value"><input id="issued-password" type="password" value="{{ initial_password }}" readonly autocomplete="off" data-issued-password></span>
                 <span class="btn-row">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-issued-toggle aria-controls="issued-password" aria-pressed="false">表示する</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-issued-copy>コピー</button>
+                    <button type="button" class="btn btn--sm btn--outline" data-issued-toggle aria-controls="issued-password" aria-pressed="false">表示する</button>
+                    <button type="button" class="btn btn--sm btn--outline" data-issued-copy>コピー</button>
                 </span>
             </div>
         </div>
-        <p data-issued-result role="status" aria-live="polite" class="tw:text-14"></p>
+        <p data-issued-result role="status" aria-live="polite" class="small"></p>
         <dl class="kv kv--lg"><dt>有効期限</dt><dd>{{ expires_at|date:"Y年n月j日 H:i" }}</dd></dl>
-        <p class="tw:text-center">本人を確認し、個別に渡してください。この画面を離れると初期パスワードは再表示できません。</p>
-        {% if show_qr %}
-        <div class="qr-issue-strip">
-            <div>
-                <p class="qr-issue-strip__title"><i class="fa-solid fa-id-card" aria-hidden="true"></i> QR 社員証</p>
-                {% if qr_card %}
-                <p class="qr-issue-strip__text"><span class="badge text-bg-primary">発行済み</span> 発行日 {{ qr_card.issued_at|date:"Y/m/d" }}</p>
-                {% else %}
-                <p class="qr-issue-strip__text"><span class="badge text-bg-warning">未発行</span> 初回発行に失敗しました。下のボタンで再試行できます。社員登録と初期パスワードは保存済みです。</p>
-                {% endif %}
-            </div>
-            {# 別タブで開き、この画面（初期パスワード）を残す。 #}
-            <form method="post" action="{% url 'management:qr_card_generate' employee.pk %}" target="_blank">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-outline-primary btn-md"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> QR コードを生成する</button>
-            </form>
-        </div>
-        {% endif %}
-        <a class="btn btn-primary btn-md w-100" href="{% url 'management:employees' %}">社員管理へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+        <p class="text-center">本人を確認し、個別に渡してください。この画面を離れると初期パスワードは再表示できません。</p>
+        <a class="btn btn--md btn--block" href="{% url 'management:employees' %}">社員管理へ <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
     </section>
 </div>
 {% endblock %}

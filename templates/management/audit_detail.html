@@ -3,18 +3,20 @@
 {% block title %}操作履歴詳細 | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--audit">
     <header class="page-head">
         <div>
-            <a class="back-link" href="{% url 'management:audit_history' %}{% if request.session.a05_return_query %}?{{ request.session.a05_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 操作履歴へ</a>
+            <div class="btn-row">
+                <a class="btn btn--md" href="{% url 'management:audit_history' %}{% if request.session.a05_return_query %}?{{ request.session.a05_return_query }}{% endif %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 操作履歴へ</a>
+            </div>
             <h1>操作履歴詳細</h1>
         </div>
         <p class="page-lead">履歴番号：{{ item.pk }}（閲覧専用）</p>
     </header>
 
-    <section class="card" aria-label="操作の概要">
+    <section class="card audit-overview" aria-label="操作の概要">
         <div class="hero-card">
-            <p class="tw:block tw:text-21 tw:font-bold tw:tablet:text-19">{{ item.occurred_at|date:"Y年n月j日 H:i:s" }}</p>
+            <p class="audit-card__time">{{ item.occurred_at|date:"Y年n月j日 H:i:s" }}</p>
             <dl class="audit-card__meta">
                 <div><dt>実行者</dt><dd>{% if item.actor %}{{ item.actor.display_name }}（{{ item.actor.employee_number }}）{% else %}システム{% endif %}</dd></div>
                 <div><dt>対象</dt><dd>{% if item.target_employee %}{{ item.target_employee.display_name }}（{{ item.target_employee.employee_number }}）{% else %}{{ item.target_model|audit_target_label }}{% endif %}</dd></div>
@@ -27,29 +29,29 @@
         </dl>
     </section>
 
-    <div class="tw:grid tw:grid-cols-2 tw:gap-y-0 tw:gap-x-10 tw:tablet:grid-cols-[1fr]">
+    <div class="form-grid-2 audit-changes">
         <section class="card" aria-labelledby="audit-before-title">
             <h2 class="section-bar" id="audit-before-title">変更前</h2>
             {% with rows=item.before_data|audit_rows %}{% if rows %}
             <dl class="kv-table">{% for label, value in rows %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
-            {% else %}<p class="tw:text-muted">記録された値はありません。</p>{% endif %}{% endwith %}
+            {% else %}<p class="muted">記録された値はありません。</p>{% endif %}{% endwith %}
         </section>
         <section class="card" aria-labelledby="audit-after-title">
             <h2 class="section-bar" id="audit-after-title">変更後</h2>
             {% with rows=item.after_data|audit_rows %}{% if rows %}
             <dl class="kv-table">{% for label, value in rows %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
-            {% else %}<p class="tw:text-muted">記録された値はありません。</p>{% endif %}{% endwith %}
+            {% else %}<p class="muted">記録された値はありません。</p>{% endif %}{% endwith %}
         </section>
     </div>
 
     {% with rows=item.details|audit_rows %}{% if rows %}
-    <section class="card" aria-labelledby="audit-details-title">
+    <section class="card audit-extra" aria-labelledby="audit-details-title">
         <h2 class="section-bar" id="audit-details-title">補足情報</h2>
         <dl class="kv-table">{% for label, value in rows %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
     </section>
     {% endif %}{% endwith %}
 
-    <details class="accordion">
+    <details class="accordion audit-raw">
         <summary>記録された元データを表示（技術情報）</summary>
         <div class="accordion__body">
             <h3>変更前</h3><pre class="pre">{{ item.before_data }}</pre>

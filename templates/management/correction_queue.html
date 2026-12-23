@@ -2,11 +2,11 @@
 {% block title %}申請一覧 | 勤怠管理{% endblock %}
 
 {% block content %}
-<div class="page">
+<div class="page page--fill">
     <header class="page-head"><h1><i class="fa-regular fa-clipboard" aria-hidden="true"></i>申請一覧と詳細</h1></header>
 
     {% if focus_employee or focus_month %}
-    <div class="alert alert-success" role="status">
+    <div class="notice-box" role="status">
         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <div>
             <p>{% if focus_employee %}{{ focus_employee.display_name|default:"氏名未設定" }}（{{ focus_employee.employee_number }}）{% endif %}{% if focus_month %}{% if focus_employee %}の{% endif %}{{ focus_month|date:"Y年n月" }}{% endif %}に関係する申請に絞って表示しています。月をまたいで勤務日を移す申請は、移動元と移動先の両方の月に表示します。</p>
@@ -17,14 +17,14 @@
 
     <form method="get" class="card filter-bar" role="search" aria-label="申請の絞り込み">
         {% if employee_filter %}<input type="hidden" name="employee" value="{{ employee_filter }}">{% endif %}
-        <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-y-2 tw:gap-x-3">
+        <div class="filter-bar__row">
             <div class="filter-bar__field">
                 <label for="review-month">対象月</label>
-                <input type="month" id="review-month" name="month" value="{{ month_filter }}" class="form-control month-field" placeholder="YYYY-MM" pattern="[0-9]{4}-[0-9]{2}" title="年月（例 2026-11）。空欄ならすべての月">
+                <input type="month" id="review-month" name="month" value="{{ month_filter }}" class="month-field" placeholder="YYYY-MM" pattern="[0-9]{4}-[0-9]{2}" title="年月（例 2026-11）。空欄ならすべての月">
             </div>
             <div class="filter-bar__field">
                 <label for="review-status">申請状態</label>
-                <select class="form-select" id="review-status" name="status">
+                <select id="review-status" name="status">
                     <option value="all" {% if status_filter == 'all' %}selected{% endif %}>すべて</option>
                     <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>審査中</option>
                     <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>承認済み</option>
@@ -34,7 +34,7 @@
             </div>
             <div class="filter-bar__field">
                 <label for="review-kind">通常／代理</label>
-                <select class="form-select" id="review-kind" name="kind">
+                <select id="review-kind" name="kind">
                     <option value="all" {% if kind_filter == 'all' %}selected{% endif %}>すべて</option>
                     <option value="normal" {% if kind_filter == 'normal' %}selected{% endif %}>通常</option>
                     <option value="proxy" {% if kind_filter == 'proxy' %}selected{% endif %}>代理</option>
@@ -43,28 +43,28 @@
             <div class="filter-bar__field filter-bar__field--grow">
                 <label for="review-query" class="visually-hidden">社員番号・氏名</label>
                 <span class="input-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input class="form-control" id="review-query" type="search" name="q" value="{{ keyword }}" maxlength="100" placeholder="社員番号・氏名"></span>
+                    <input id="review-query" type="search" name="q" value="{{ keyword }}" maxlength="100" placeholder="社員番号・氏名"></span>
             </div>
-            <button type="submit" class="btn btn-primary btn-md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索する</button>
+            <button type="submit" class="btn btn--md"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 検索する</button>
         </div>
     </form>
 
-    <div class="split-view">
-        <section class="card split-view__list" aria-labelledby="request-list-title">
+    <div class="split-view fill-grid">
+        <section class="card split-view__list fill" aria-labelledby="request-list-title">
             <h2 class="card-title" id="request-list-title"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>申請一覧（{{ page_obj.paginator.count }}件）</h2>
-            <ul class="tw:grid tw:list-none tw:gap-2 tw:m-0 tw:p-0">
+            <ul class="request-list fill-scroll">
                 {% for item in page_obj %}
                 <li>
                     <a class="request-item{% if correction and item.pk == correction.pk %} request-item--current{% endif %}" href="?{{ filter_query }}&amp;page={{ page_obj.number }}&amp;selected={{ item.pk }}#request-review-title"{% if correction and item.pk == correction.pk %} aria-current="true"{% endif %}>
                         <span class="request-item__name">{{ item.employee.employee_number }}　{{ item.employee.display_name }}</span>
-                        <span class="tw:flex tw:gap-1.5"><span class="badge badge-sm{% if item.status == 'pending' %} bg-warning-subtle text-warning-emphasis{% elif item.status != 'approved' %} bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ item.get_status_display }}</span><span class="visually-hidden">、</span><span class="badge badge-sm{% if item.is_proxy %} bg-info-subtle text-info-emphasis{% else %} bg-secondary-subtle text-secondary-emphasis{% endif %}">{% if item.is_proxy %}代理{% else %}通常{% endif %}</span></span>
+                        <span class="request-item__badges"><span class="badge badge--sm{% if item.status == 'pending' %} badge--yellow{% elif item.status != 'approved' %} badge--gray{% endif %}">{{ item.get_status_display }}</span><span class="visually-hidden">、</span><span class="badge badge--sm{% if item.is_proxy %} badge--info{% else %} badge--gray{% endif %}">{% if item.is_proxy %}代理{% else %}通常{% endif %}</span></span>
                         <span class="request-item__dept">{{ item.employee.department|default:"部署未設定" }}<span class="visually-hidden">、</span></span>
                         <span class="request-item__date"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i>{{ item.work_date|date:"Y年n月j日（D）" }}</span>
                         <i class="fa-solid fa-chevron-right request-item__chevron" aria-hidden="true"></i>
                     </a>
                 </li>
                 {% empty %}
-                <li class="tw:text-muted">該当する申請はありません。</li>
+                <li class="muted">該当する申請はありません。</li>
                 {% endfor %}
             </ul>
             {% if page_obj.paginator.num_pages > 1 %}
@@ -80,7 +80,7 @@
             {% if correction %}
             {% include "components/correction_review_card.html" %}
             {% else %}
-            <section class="card"><p class="tw:text-muted">左の一覧から申請を選ぶと、詳細を表示します。</p></section>
+            <section class="card"><p class="muted">左の一覧から申請を選ぶと、詳細を表示します。</p></section>
             {% endif %}
         </div>
     </div>

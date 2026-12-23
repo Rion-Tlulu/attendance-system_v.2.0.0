@@ -4,18 +4,25 @@
 
 {% block content %}
 <div class="page">
-    <header class="page-head"><h1>修正申請の確認</h1></header>
+    <header class="page-head">
+        <div>
+            <div class="btn-row">
+                <button type="submit" form="correction-confirm-form" name="back" value="1" class="btn btn--md"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 入力に戻る</button>
+            </div>
+            <h1>修正申請の確認</h1>
+        </div>
+    </header>
 
     <section class="card" aria-label="申請内容の確認">
         <div class="confirm-head">
             <div>
-                <span class="tw:text-green-900 tw:text-15 tw:font-bold">勤務日</span>
-                <span class="tw:text-22 tw:font-bold tw:tablet:text-18">{{ work_day|date:"Y年n月j日（D）" }}</span>
+                <span class="confirm-head__label">勤務日</span>
+                <span class="confirm-head__value">{{ work_day|date:"Y年n月j日（D）" }}</span>
             </div>
             {% if target_day != work_day %}
             <div>
-                <span class="tw:text-green-900 tw:text-15 tw:font-bold">移動先の勤務日</span>
-                <span class="tw:text-22 tw:font-bold tw:tablet:text-18">{{ target_day|date:"Y年n月j日（D）" }}</span>
+                <span class="confirm-head__label">移動先の勤務日</span>
+                <span class="confirm-head__value">{{ target_day|date:"Y年n月j日（D）" }}</span>
             </div>
             {% endif %}
         </div>
@@ -26,16 +33,15 @@
         <h2 class="section-bar">修正理由</h2>
         <p class="reason-box">{{ reason|linebreaksbr }}</p>
 
-        <div class="alert alert-success alert-plain" role="note">
+        <div class="notice-box notice-box--plain" role="note">
             <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             <p>まだ申請は完了していません。「申請する」を押すと、管理者の審査待ちになります。承認されるまで現在の値は変わりません。</p>
         </div>
 
-        <form method="post" action="{% url 'corrections:create' work_day.year work_day.month work_day.day %}" class="btn-row btn-row--split">
+        <form id="correction-confirm-form" method="post" action="{% url 'corrections:create' work_day.year work_day.month work_day.day %}" class="btn-row btn-row--center">
             {% csrf_token %}
             <input type="hidden" name="confirm_token" value="{{ confirm_token }}">
-            <button type="submit" name="back" value="1" class="btn btn-md btn-outline-secondary">入力に戻る</button>
-            <button type="submit" class="btn btn-primary btn-md">申請する</button>
+            <button type="submit" class="btn btn--md">申請する</button>
         </form>
     </section>
 </div>
