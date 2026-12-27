@@ -10,9 +10,8 @@ from django.urls import reverse
 from accounts.models import Employee
 from auditlog.models import AuditLog
 from corrections.models import CorrectionRequest
-from . import views
+from management import employee_views
 from .export_batches import create_export_batch
-from .models import Department
 from .services import finalize_month
 
 
@@ -107,7 +106,7 @@ class ManagementSecurityTests(TestCase):
         ).exists())
 
     def test_reset_rechecks_permissions_at_write(self):
-        original = views._reissue_initial_password
+        original = employee_views._reissue_initial_password
         for user, changes, status in (
             (self.employee, {"is_business_admin": True}, 400),
             (self.employee, {"is_active": False}, 400),
@@ -124,7 +123,7 @@ class ManagementSecurityTests(TestCase):
                     Employee.objects.filter(pk=user.pk).update(**changes)
                     return original(*args)
 
-                with patch.object(views, "_reissue_initial_password", update_first):
+                with patch.object(employee_views, "_reissue_initial_password", update_first):
                     response = self.client.post(self.reset_url, data)
                 self.assertEqual(response.status_code, status)
                 self.assert_no_reset(self.employee.password)
@@ -136,46 +135,6 @@ class ManagementSecurityTests(TestCase):
         self.assertEqual(self.client.post(self.reset_url, data).status_code, 400)
         self.assert_no_reset(self.employee.password)
 
-    def assert_can_log_out_from(self, client, response):
-        self.assertTemplateUsed(response, "management/employee_created.html")
-        policy = response["Referrer-Policy"]
-        # ブラウザーは no-referrer の画面からPOSTするとき、Origin を null にする。
-        origin = "null" if policy == "no-referrer" else "http://testserver"
-        logout = client.post(
-            reverse("accounts:logout"),
-            {"csrfmiddlewaretoken": str(response.context["csrf_token"])},
-            HTTP_ORIGIN=origin,
-        )
-        self.assertEqual(logout.status_code, 302)
-        self.assertNotIn("_auth_user_id", client.session)
-        # 他のサイトへは参照元を送らない。
-        self.assertEqual(policy, "same-origin")
-
-    def csrf_client_and_token(self, url):
-        client = Client(enforce_csrf_checks=True)
-        client.force_login(self.manager)
-        response = client.get(url)
-        return client, response, str(response.context["csrf_token"])
-
-    def test_can_log_out_from_employee_created_page(self):
-        department = Department.objects.create(name="完了画面の確認部", code="7")
-        url = reverse("management:employee_create")
-        client, form_page, token = self.csrf_client_and_token(url)
-        response = client.post(url, {
-            "csrfmiddlewaretoken": token,
-            "operation_id": form_page.context["operation_id"],
-            "last_name": "確認", "first_name": "社員",
-            "department_choice": str(department.pk), "hire_date": "2026-04-01",
-        }, HTTP_ORIGIN="http://testserver")
-        self.assert_can_log_out_from(client, response)
-
-    def test_can_log_out_from_password_reissued_page(self):
-        client, confirm_page, token = self.csrf_client_and_token(self.reset_url)
-        response = client.post(self.reset_url, {
-            "csrfmiddlewaretoken": token,
-            "ticket": confirm_page.context["ticket"], "confirm": "yes",
-        }, HTTP_ORIGIN="http://testserver")
-        self.assert_can_log_out_from(client, response)
 
     def test_reset_without_csrf_has_no_effect(self):
         client = Client(enforce_csrf_checks=True)

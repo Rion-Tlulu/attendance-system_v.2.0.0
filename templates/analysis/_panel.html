@@ -1,0 +1,26 @@
+{% load static %}
+{# 参考情報のカード。data-ai-state の1つだけを表示し、ai-analysis.js が切り替える。 #}
+<section class="card ai-panel{% if panel_state != 'ready' %} ai-panel--notice{% endif %}" data-ai-panel aria-label="AI分析の状態と結果">
+    <div class="ai-panel__body">
+        <div data-ai-state="ready"{% if panel_state != "ready" %} hidden{% endif %}>
+            <h2>{% include "analysis/_sparkle.html" %}このPCで分析します</h2>
+            <p>集計した数値だけを使います。分析はボタンを押すと始まります。</p>
+        </div>
+        <div data-ai-state="running" hidden>
+            <h2>{% include "analysis/_sparkle.html" %}分析中</h2>
+            <div class="ai-running"><span class="ai-spinner" aria-hidden="true"></span><p>このPCで勤怠の集計を分析しています。<br>分析中も集計表を確認できます。</p></div>
+        </div>
+        <div data-ai-state="result" hidden>
+            <h2>{% include "analysis/_sparkle.html" %}AIによる参考情報</h2>
+            <div data-ai-lines></div>
+        </div>
+        <div data-ai-state="failed"{% if panel_state == "ready" %} hidden{% endif %}>
+            <h2><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span data-ai-title>{% if panel_state == "blocked" %}AI分析の対象がありません{% else %}AI分析を利用できません{% endif %}</span></h2>
+            <p><span data-ai-message>{% if panel_state == "blocked" %}{{ summary.blocked_reason }}{% else %}このPCでOllamaの設定が完了していません。{% endif %}</span><br>集計表は引き続き確認できます。</p>
+        </div>
+        {% if links_in_panel %}{% include "analysis/_links.html" %}{% endif %}
+    </div>
+    <img class="ai-panel__illust" src="{% static 'img/deskwork.png' %}" alt="" width="200" height="150">
+</section>
+<p class="visually-hidden" role="status" data-ai-announce></p>
+<noscript><p class="notice-box">AI分析にはJavaScriptが必要です。集計表はこのまま確認できます。</p></noscript>

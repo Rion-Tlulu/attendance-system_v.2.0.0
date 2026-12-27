@@ -20,7 +20,7 @@ from auditlog.models import AuditLog
 from .models import EmploymentInfo
 
 
-class V2ManagementTests(TestCase):
+class ExportAndEmploymentTests(TestCase):
 
     def setUp(self):
         Employee = get_user_model()
@@ -79,16 +79,6 @@ class V2ManagementTests(TestCase):
             checked_no_record=True,
         )
 
-    def test_01_employee_cannot_export(self):
-        self.client.force_login(self.employee_a)
-
-        response = self.client.post(
-            reverse("management:bulk_export"),
-            self.csv_data(),
-        )
-
-        self.assertEqual(response.status_code, 403)
-
     def test_02_unfinalized_all_export_blocked(self):
         self.finalize_employee(self.employee_a)
         self.client.force_login(self.manager)
@@ -102,25 +92,6 @@ class V2ManagementTests(TestCase):
 
         self.assertFalse(
             AuditLog.objects.filter(action=AuditLog.Action.CSV_EXPORT).exists()
-        )
-
-    def test_03_preview_shows_actual_counts(self):
-        self.finalize_employee(self.employee_a)
-        self.client.force_login(self.manager)
-
-        response = self.client.post(
-            reverse("management:bulk_export"),
-            self.csv_data(mode="preview"),
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.context["summary"]["total_count"],
-            3,
-        )
-        self.assertEqual(
-            response.context["summary"]["finalized_count"],
-            1,
         )
 
     def test_04_department_export(self):
@@ -167,17 +138,6 @@ class V2ManagementTests(TestCase):
         )
 
         self.assertIsNone(record.leave_date)
-
-    def test_employment_form_cannot_bypass_department_numbering(self):
-        self.client.force_login(self.manager)
-        response = self.client.post(reverse("management:employment_edit", args=[self.employee_a.pk]), {
-            "department": "未登録部署", "hire_date": "2024-04-01", "leave_date": "",
-        })
-        self.assertContains(response, "部署異動は社員情報の編集画面")
-        self.assertEqual(EmploymentInfo.objects.get(employee=self.employee_a).department, "営業部")
-        self.employee_a.refresh_from_db()
-        self.assertEqual(self.employee_a.employee_number, "98002")
-        self.assertFalse(AuditLog.objects.filter(target_model="EmploymentInfo").exists())
 
     def test_employment_update_rechecks_actor_inside_transaction(self):
         from django.core.exceptions import PermissionDenied

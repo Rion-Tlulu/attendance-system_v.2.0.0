@@ -10,6 +10,7 @@ MANAGEMENT_MENU = [
     ("勤怠管理", "fa-regular fa-calendar-days", [
         ("勤怠一覧", "management:attendance_list", {"management:attendance_list", "management:home"}, "fa-regular fa-file-lines"),
         ("申請一覧", "management:corrections", {"management:corrections", "management:correction_detail"}, "fa-regular fa-file-lines"),
+        ("AI勤怠分析", "management:ai_analysis", {"management:ai_analysis"}, "fa-solid fa-chart-simple"),
     ]),
     ("月次管理", "fa-solid fa-chart-simple", [
         ("月次詳細と出力", "management:month_select", {
@@ -44,6 +45,7 @@ EMPLOYEE_MENU = [
     ]),
     ("勤怠メニュー", "fa-regular fa-calendar-days", [
         ("自分の勤怠", "attendance:monthly", {"attendance:monthly", "attendance:daily", "corrections:*"}, "fa-regular fa-file-lines"),
+        ("自分のAI勤怠分析", "analysis:own", {"analysis:own"}, "fa-solid fa-chart-simple"),
     ]),
     ("アカウントメニュー", "fa-solid fa-gear", [
         ("アカウントと使い方", "accounts:overview", {"accounts:*"}, "fa-regular fa-circle-question"),

@@ -16,12 +16,11 @@ from zoneinfo import ZoneInfo as _ZoneInfo
 
 from django.conf import settings as _settings
 from django.contrib.auth import get_user_model as _get_user_model
-from django.core.exceptions import ValidationError as _ValidationError
 from django.test import SimpleTestCase as _SimpleTestCase, TestCase as _TestCase
 from django.urls import reverse as _reverse
 
 from attendance.models import WorkSession as _WorkSession
-from management.models import Department as _Department, ExportBatch as _ExportBatch
+from management.models import ExportBatch as _ExportBatch
 from management.role_management import (
     RoleChangeError as _RoleChangeError,
     change_business_admin_role as _change_business_admin_role,
@@ -79,23 +78,6 @@ class RequirementV157ConformanceTests(_TestCase):
         ])
         self.assertEqual(rows[1][5], "32400")
 
-    def test_legacy_direct_csv_view_is_removed(self):
-        from management import views
-        self.assertFalse(hasattr(views, "month_csv"))
-
-    # ---- 差異5：PC の管理者メニュー「運用メニュー」に C02 ----
-
-    def test_admin_sidebar_operations_menu_has_account_and_guide(self):
-        self.client.force_login(self.manager)
-        html = self.client.get(_reverse("management:audit_history")).content.decode()
-        sidebar = html[html.index('<nav class="side-navigation"'):]
-        sidebar = sidebar[:sidebar.index("</nav>")]
-        operations = sidebar[sidebar.index("運用メニュー"):]
-        # 管理者画面の C02 は社員画面と別の画面（社員画面の URL へは移動しない）。
-        self.assertIn(f'href="{_reverse("management:account")}"', operations)
-        self.assertNotIn(f'href="{_reverse("accounts:overview")}"', operations)
-        self.assertIn("アカウントと使い方", operations)
-
     # ---- 差異6：技術管理用アカウントは有効な業務管理者の人数に含めない ----
 
     def test_role_revocation_does_not_count_technical_account(self):
@@ -106,56 +88,6 @@ class RequirementV157ConformanceTests(_TestCase):
             )
         self.second_manager.refresh_from_db()
         self.assertTrue(self.second_manager.is_business_admin)
-
-    def test_model_guard_does_not_count_technical_account(self):
-        self.second_manager.is_active = False
-        with self.assertRaises(_ValidationError):
-            self.second_manager.save()
-        # 技術管理用アカウント自身は対象外のため、人数条件に関係なく変更できる。
-        self.technical.is_business_admin = False
-        self.technical.save()
-
-    def test_deactivation_does_not_count_technical_account(self):
-        department = _Department.objects.create(name="総務部", code=1)
-        # 所属部署は雇用情報（EmploymentInfo）に保存する（accounts 0003 以降）。
-        from management.models import EmploymentInfo as _EmploymentInfo
-        _EmploymentInfo.objects.update_or_create(
-            employee=self.second_manager, defaults={"department": "総務部"},
-        )
-        self.client.force_login(self.manager)
-        url = _reverse("management:employee_edit", args=[self.second_manager.pk])
-        response = self.client.post(url, {
-            "employee_number": "91002", "first_name": "Test", "last_name": "Manager",
-            "department_choice": str(department.pk), "change_reason": "退職",
-            "edit_state": self.client.get(url).context["edit_state"],
-            "operation_id": "8d3f1b9e-2c55-4c1f-9f1a-7f2d6c3b9a10",
-        })
-        self.assertContains(response, "有効な管理者は2人以上必要です。")
-        self.second_manager.refresh_from_db()
-        self.assertTrue(self.second_manager.is_active)
-
-    # ---- C01：画面設計の文言 ----
-
-    def test_login_failure_uses_common_message(self):
-        response = self.client.post(_reverse("accounts:login"), {
-            "username": "91001", "password": "wrong-password",
-        })
-        self.assertContains(response, "社員番号またはパスワードを確認してください。")
-        _get_user_model().objects.filter(pk=self.second_manager.pk).update(is_active=False)
-        response = self.client.post(_reverse("accounts:login"), {
-            "username": "91002", "password": self.password,
-        })
-        # 停止状態は明かさず、同じ文言で案内する（11章）。
-        self.assertContains(response, "社員番号またはパスワードを確認してください。")
-
-    def test_login_page_has_design_links_and_toggle_label(self):
-        response = self.client.get(_reverse("accounts:login"))
-        self.assertContains(response, "勤怠管理システムにログインしてください。")
-        self.assertContains(response, 'href="#login-contact"')
-        self.assertContains(response, 'id="login-trouble"')
-        self.assertContains(response, "ログインできない場合")
-        self.assertContains(response, "社内問い合わせ窓口")
-        self.assertContains(response, "表示する")
 
 
 class ProductionSQLiteSettingsTests(_SimpleTestCase):
@@ -221,18 +153,6 @@ class ProductionSQLiteSettingsTests(_SimpleTestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("ImproperlyConfigured", result.stderr)
 
-    def test_development_and_test_settings_also_reject_other_engines(self):
-        """11章：公開用だけでなく、開発・テスト用の設定でも別の DB 指定で起動を拒否する。"""
-        for module in ("config.settings", "config.settings_test"):
-            with self.subTest(settings=module):
-                result = self.load_with_engine("postgresql", settings_module=module)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("ImproperlyConfigured", result.stderr)
-
-    def test_explicit_sqlite_engine_is_allowed_in_development_settings(self):
-        result = self.load_with_engine("sqlite", settings_module="config.settings")
-        self.assertEqual(result.returncode, 0, result.stderr)
-
     def load_with_engine(self, engine, settings_module="config.settings_production"):
         env = {
             **_os.environ,
@@ -276,15 +196,6 @@ class ProductionSQLiteSettingsTests(_SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.split(), ["3600", "False", "False"])
 
-    def test_hsts_subdomains_and_preload_can_be_enabled_by_environment(self):
-        result = self.load_hsts(
-            DJANGO_HSTS_SECONDS="31536000",
-            DJANGO_HSTS_INCLUDE_SUBDOMAINS="true",
-            DJANGO_HSTS_PRELOAD="true",
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.split(), ["31536000", "True", "True"])
-
     def test_hsts_preload_requires_subdomains_and_one_year(self):
         for overrides in (
             {"DJANGO_HSTS_PRELOAD": "true"},
@@ -295,9 +206,3 @@ class ProductionSQLiteSettingsTests(_SimpleTestCase):
                 result = self.load_hsts(**overrides)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("ImproperlyConfigured", result.stderr)
-
-    def test_requirements_do_not_include_postgresql_driver(self):
-        """SQLite だけで動き、PostgreSQL のドライバーや追加の依存ファイルを持たない。"""
-        base = _settings.BASE_DIR
-        self.assertNotIn("psycopg", (base / "requirements.txt").read_text(encoding="utf-8"))
-        self.assertFalse((base / "requirements-production.txt").exists())

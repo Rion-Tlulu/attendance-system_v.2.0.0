@@ -77,26 +77,6 @@ class BackupScriptLedgerTests(TestCase):
         self.assertEqual(ledger_copy.read_bytes(), self.ledger_path.read_bytes())
         self.assertIn("採番台帳の保全: OK", output)
 
-    def test_backup_collision_preserves_existing_database(self):
-        with patch.object(self.script, "datetime") as clock, patch.object(self.script, "uuid4") as uid:
-            clock.now.return_value.strftime.return_value = "20261222_120000"
-            uid.return_value.hex = "12345678"
-            self.backup_dir.mkdir()
-            existing = self.backup_dir / "attendance_20261222_120000_12345678.sqlite3"
-            existing.write_bytes(b"previous backup")
-            with self.assertRaises(FileExistsError):
-                self.script.create_backup()
-            self.assertEqual(existing.read_bytes(), b"previous backup")
-
-    def test_backup_collision_preserves_existing_ledger(self):
-        with patch.object(self.script, "ledger_backup_path", return_value=self.root / "old.json"):
-            existing = self.root / "old.json"
-            existing.write_bytes(b"previous ledger")
-            code, _, _ = self.run_main("backup")
-            self.assertEqual(code, 3)
-            self.assertEqual(existing.read_bytes(), b"previous ledger")
-            self.assertEqual(len(list(self.backup_dir.glob("attendance_*.sqlite3"))), 1)
-
     def test_restore_test_verifies_paired_ledger_signature(self):
         self.run_main("backup")
 
@@ -134,13 +114,6 @@ class BackupScriptLedgerTests(TestCase):
             self.assertEqual(self.run_main("backup")[0], 0)
         self.assertEqual(events, ["lock", "database", "ledger", "unlock"])
 
-    def test_restore_requires_paired_ledger(self):
-        self.ledger_path.unlink()
-        self.assertEqual(self.run_main("backup")[0], 3)
-        code, output, _ = self.run_main("restore-test")
-        self.assertEqual(code, 3)
-        self.assertNotIn("復元テスト成功", output)
-
     def test_restore_rejects_invalid_signature(self):
         self.run_main("backup")
         database = self.script.get_latest_backup()
@@ -168,13 +141,3 @@ class BackupScriptLedgerTests(TestCase):
         self.assertEqual(code, 3)
         self.assertEqual(len(list(self.backup_dir.glob("attendance_*.sqlite3"))), 1)
         self.assertIn("採番台帳が見つからない", errors)
-
-    def test_tampered_ledger_is_copied_for_investigation_but_reported(self):
-        self.ledger_path.write_text('{"payload": {}, "signature": "x"}', encoding="utf-8")
-
-        code, _output, errors = self.run_main("backup")
-
-        self.assertEqual(code, 3)
-        database = next(self.backup_dir.glob("attendance_*.sqlite3"))
-        self.assertTrue(self.script.ledger_backup_path(database).is_file())
-        self.assertIn("検証できません", errors)

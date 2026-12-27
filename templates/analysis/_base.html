@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static static_version %}
+{# E05・A08 の共通部分。フォントとアイコンは外部から読まず、このPC内の素材を使う（30章）。 #}
+
+{% block html_attributes %} data-assets="local"{% endblock %}
+
+{% block font_assets %}
+    <link rel="stylesheet" href="{% static_v 'css/local-fonts.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/fontawesome.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/solid.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/regular.min.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static_v 'js/ai-analysis.js' %}" defer></script>
+{% endblock %}

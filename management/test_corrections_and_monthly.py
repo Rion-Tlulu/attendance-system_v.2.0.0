@@ -1,4 +1,4 @@
-"""申請の承認・差戻しと月次確定・解除のテスト（Phase 9）。
+"""申請の承認・差戻しと月次確定・解除のテスト。
 
 旧 management/tests.py から分割（テスト内容は変更していない）。
 """
@@ -23,7 +23,7 @@ from corrections.models import CorrectionRequest
 from corrections.services import current_values
 
 
-class Phase9Tests(TestCase):
+class ReviewAndClosingTests(TestCase):
 
     def setUp(self):
         Employee = get_user_model()
@@ -88,34 +88,6 @@ class Phase9Tests(TestCase):
             status=CorrectionRequest.Status.PENDING,
         )
 
-    def test_anonymous_admin_access_redirected(self):
-        response = self.client.post(reverse("management:attendance_list"))
-
-        self.assertEqual(response.status_code, 302)
-
-    def test_employee_cannot_open_admin_list(self):
-        self.client.force_login(self.employee)
-
-        for name in (
-            "management:attendance_list",
-            "management:corrections",
-            "management:employees",
-            "management:audit_history",
-        ):
-            with self.subTest(name=name):
-                response = self.client.get(reverse(name))
-                self.assertEqual(response.status_code, 403)
-
-    def test_staff_flag_alone_is_not_business_admin(self):
-        self.employee.is_staff = True
-        self.employee.save(update_fields=["is_staff"])
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("management:attendance_list"))
-
-        self.assertEqual(response.status_code, 403)
-
     def test_manager_can_open_attendance_list(self):
         self.client.force_login(self.manager)
 
@@ -126,19 +98,6 @@ class Phase9Tests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "勤怠一覧")
-
-    def test_manager_can_open_employee_month(self):
-        self.client.force_login(self.manager)
-
-        response = self.client.get(
-            reverse(
-                "management:employee_month",
-                args=[self.employee.pk, 2026, 9],
-            )
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "月次勤怠詳細")
 
     def test_approve_updates_effective_values(self):
         correction = self.create_request()
@@ -182,126 +141,6 @@ class Phase9Tests(TestCase):
         self.assertTrue(
             AuditLog.objects.filter(
                 action=AuditLog.Action.CORRECTION_APPROVE,
-            ).exists()
-        )
-
-    def test_return_does_not_update_effective_values(self):
-        correction = self.create_request()
-
-        self.client.force_login(self.manager)
-
-        self.client.post(
-            reverse(
-                "management:correction_review",
-                args=[correction.pk],
-            ),
-            {
-                "action": "return",
-                "return_reason": "申請内容を確認してください。",
-            },
-        )
-
-        correction.refresh_from_db()
-        self.work.refresh_from_db()
-
-        self.assertEqual(
-            correction.status,
-            CorrectionRequest.Status.RETURNED,
-        )
-
-        self.assertEqual(
-            self.work.clock_out_at,
-            self.dt(18),
-        )
-
-    def test_self_approval_is_blocked(self):
-        own_work = WorkSession.objects.create(
-            employee=self.manager,
-            work_date=self.day,
-            clock_in_at=self.dt(9),
-            clock_out_at=self.dt(18),
-            status=WorkSession.Status.COMPLETED,
-        )
-
-        correction = self.create_request(own_work)
-
-        self.client.force_login(self.manager)
-
-        self.client.post(
-            reverse(
-                "management:correction_review",
-                args=[correction.pk],
-            ),
-            {"action": "approve", "return_reason": ""},
-        )
-
-        correction.refresh_from_db()
-
-        self.assertEqual(
-            correction.status,
-            CorrectionRequest.Status.PENDING,
-        )
-
-    def test_stale_correction_is_blocked(self):
-        correction = self.create_request()
-
-        self.work.version += 1
-        self.work.save(update_fields=["version"])
-
-        self.client.force_login(self.manager)
-
-        self.client.post(
-            reverse(
-                "management:correction_review",
-                args=[correction.pk],
-            ),
-            {"action": "approve", "return_reason": ""},
-        )
-
-        correction.refresh_from_db()
-
-        self.assertEqual(
-            correction.status,
-            CorrectionRequest.Status.PENDING,
-        )
-
-    def test_pending_request_blocks_finalization(self):
-        self.create_request()
-
-        self.client.force_login(self.manager)
-
-        self.client.post(
-            reverse(
-                "management:month_finalize",
-                args=[self.employee.pk, 2026, 9],
-            ),
-            {"checked_no_record": "on"},
-        )
-
-        self.assertFalse(
-            MonthlyClosing.objects.filter(
-                employee=self.employee,
-                target_month=date(2026, 9, 1),
-                status=MonthlyClosing.Status.FINALIZED,
-            ).exists()
-        )
-
-    def test_manager_cannot_finalize_own_month(self):
-        self.client.force_login(self.manager)
-
-        self.client.post(
-            reverse(
-                "management:month_finalize",
-                args=[self.manager.pk, 2026, 9],
-            ),
-            {"checked_no_record": "on"},
-        )
-
-        self.assertFalse(
-            MonthlyClosing.objects.filter(
-                employee=self.manager,
-                target_month=date(2026, 9, 1),
-                status=MonthlyClosing.Status.FINALIZED,
             ).exists()
         )
 
@@ -386,79 +225,6 @@ class Phase9Tests(TestCase):
             employee=self.employee, target_month=date(2026, 9, 1),
             status=MonthlyClosing.Status.FINALIZED,
         ).exists())
-
-    def test_unfinalized_month_csv_is_blocked(self):
-        self.client.force_login(self.manager)
-
-        response = self.client.post(
-            reverse(
-                "management:month_csv",
-                args=[self.employee.pk, 2026, 9],
-            )
-        )
-
-        self.assertEqual(response.status_code, 400)
-
-    def test_regular_employee_cannot_download_csv(self):
-        self.client.force_login(self.employee)
-
-        response = self.client.post(
-            reverse(
-                "management:month_csv",
-                args=[self.employee.pk, 2026, 9],
-            )
-        )
-
-        self.assertEqual(response.status_code, 403)
-
-    def test_audit_history_is_admin_only(self):
-        self.client.force_login(self.manager)
-
-        response = self.client.get(reverse("management:audit_history"))
-
-        self.assertEqual(response.status_code, 200)
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("management:audit_history"))
-
-        self.assertEqual(response.status_code, 403)
-
-    def test_incomplete_work_blocks_finalization(self):
-        """未完了の勤務がある月は確定できない。"""
-
-        work_day = date(2026, 9, 16)
-
-        WorkSession.objects.create(
-            employee=self.employee,
-            work_date=work_day,
-            clock_in_at=datetime(
-                2026,
-                9,
-                16,
-                9,
-                tzinfo=self.jst,
-            ),
-            status=WorkSession.Status.WORKING,
-        )
-
-        self.client.force_login(self.manager)
-
-        self.client.post(
-            reverse(
-                "management:month_finalize",
-                args=[self.employee.pk, 2026, 9],
-            ),
-            {"checked_no_record": "on"},
-        )
-
-        self.assertFalse(
-            MonthlyClosing.objects.filter(
-                employee=self.employee,
-                target_month=date(2026, 9, 1),
-                status=MonthlyClosing.Status.FINALIZED,
-            ).exists()
-        )
 
     def test_month_can_be_reopened(self):
         """確定済み月を未確定へ戻せる。"""

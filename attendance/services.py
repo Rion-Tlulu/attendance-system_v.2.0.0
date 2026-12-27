@@ -7,14 +7,9 @@ from django.utils import timezone
 
 from auditlog.models import AuditLog
 
-from .models import (
-    BreakInterval,
-    ClockEvent,
-    MonthlyClosing,
-    WorkSession,
-)
-from .validation import is_employed_on, overlapping_sessions
 from .incomplete import sync_incomplete_occurrences
+from .models import BreakInterval, ClockEvent, MonthlyClosing, WorkSession
+from .validation import is_employed_on, overlapping_sessions
 
 
 class ClockActionError(Exception):
@@ -57,9 +52,7 @@ def _recorded_result(employee, kind, operation_id, request_snapshot):
     """同じ操作 ID の再送なら元の結果を返す。内容が違う再送は拒否する（06章）。"""
 
     event = (
-        ClockEvent.objects.select_related("work_session")
-        .filter(operation_id=operation_id)
-        .first()
+        ClockEvent.objects.select_related("work_session").filter(operation_id=operation_id).first()
     )
     if event is None:
         return None
@@ -80,9 +73,7 @@ def _check_screen_is_current(employee, kind, session, today, expected):
     if kind == ClockEvent.Kind.CLOCK_IN:
         if work_date != today:
             raise ClockActionError("古い出勤画面です。画面を開き直してください。")
-        current = session or WorkSession.objects.filter(
-            employee=employee, work_date=today
-        ).first()
+        current = session or WorkSession.objects.filter(employee=employee, work_date=today).first()
     else:
         current = session
 
@@ -108,14 +99,13 @@ def _clock_in(employee, now, today):
     if overlapping_sessions(employee, now, None):
         raise ClockActionError("別の勤務と時間が重複しています。")
 
-    session = WorkSession.objects.select_for_update().filter(
-        employee=employee, work_date=today,
-    ).first()
+    session = (
+        WorkSession.objects.select_for_update().filter(employee=employee, work_date=today).first()
+    )
 
     if session is None:
         return WorkSession.objects.create(
-            employee=employee, work_date=today, clock_in_at=now,
-            status=WorkSession.Status.WORKING,
+            employee=employee, work_date=today, clock_in_at=now, status=WorkSession.Status.WORKING
         )
 
     # 使い回せるのは、原打刻も勤務値もない仮レコードだけ
@@ -143,9 +133,7 @@ def _start_break(session, now):
     if now <= session.clock_in_at:
         raise ClockActionError("休憩開始日時が出勤日時以前です。")
 
-    last_break = (
-        BreakInterval.objects.filter(work_session=session).order_by("-started_at").first()
-    )
+    last_break = BreakInterval.objects.filter(work_session=session).order_by("-started_at").first()
     if last_break is not None and (last_break.ended_at is None or now <= last_break.ended_at):
         raise ClockActionError("休憩時間が重複しています。")
 
@@ -157,9 +145,11 @@ def _end_break(session, now):
     if session.status != WorkSession.Status.ON_BREAK:
         raise ClockActionError("休憩中ではありません。")
 
-    current_break = BreakInterval.objects.select_for_update().filter(
-        work_session=session, ended_at__isnull=True,
-    ).first()
+    current_break = (
+        BreakInterval.objects.select_for_update()
+        .filter(work_session=session, ended_at__isnull=True)
+        .first()
+    )
 
     if current_break is None:
         raise ClockActionError("終了していない休憩が見つかりません。")
@@ -235,7 +225,8 @@ def record_clock_action(
             "session_id": expected_session_id,
             "version": expected_version,
         }
-        if expected_work_date is not None else {}
+        if expected_work_date is not None
+        else {}
     )
 
     recorded = _recorded_result(employee, kind, operation_id, request_snapshot)
@@ -247,14 +238,20 @@ def record_clock_action(
     today = timezone.localtime(now).date()
 
     # 進行中の勤務（前日以前から続くものを含む）
-    session = WorkSession.objects.select_for_update().filter(
-        employee=employee,
-        status__in=[WorkSession.Status.WORKING, WorkSession.Status.ON_BREAK],
-    ).first()
+    session = (
+        WorkSession.objects.select_for_update()
+        .filter(
+            employee=employee, status__in=[WorkSession.Status.WORKING, WorkSession.Status.ON_BREAK]
+        )
+        .first()
+    )
 
     if expected_work_date is not None:
         _check_screen_is_current(
-            employee, kind, session, today,
+            employee,
+            kind,
+            session,
+            today,
             (expected_work_date, expected_session_id, expected_version),
         )
 
@@ -275,9 +272,15 @@ def record_clock_action(
         before_data = {"status": session.status, "version": session.version}
         _SESSION_ACTIONS[kind](session, now)
         session.version += 1
-        session.save(update_fields=[
-            "clock_out_at", "status", "incomplete_notified_version", "version", "updated_at",
-        ])
+        session.save(
+            update_fields=[
+                "clock_out_at",
+                "status",
+                "incomplete_notified_version",
+                "version",
+                "updated_at",
+            ]
+        )
 
     # 原打刻を追加する（後から変更しない）
     event = ClockEvent.objects.create(
@@ -309,7 +312,8 @@ def record_clock_action(
             "operation_id": str(operation_id),
             **(
                 {"route": route, "issue_id": id_card.issue_id, "result": "成功"}
-                if id_card is not None else {}
+                if id_card is not None
+                else {}
             ),
         },
     )

@@ -1,0 +1,55 @@
+{% extends "analysis/_base.html" %}
+
+{% block title %}AI勤怠分析 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page ai-page"{% if summary %} data-ai-analysis data-run-url="{% url 'management:ai_analysis_run' %}" data-cancel-url="{% url 'management:ai_analysis_cancel' %}" data-month="{{ month|date:'Y-m' }}" data-scope="{{ scope }}" data-employee="{{ selected_employee.pk|default:'' }}" data-token="{{ summary.token }}"{% endif %}>
+    <header class="page-head"><h1>{% include "analysis/_title_icon.html" %}AI勤怠分析</h1></header>
+
+    <div class="ai-toolbar">
+        <nav class="ai-scope" aria-label="分析の範囲">
+            <a href="?scope=all{% if month %}&amp;month={{ month|date:'Y-m' }}{% endif %}"{% if scope == "all" %} aria-current="page"{% endif %}>全社員</a>
+            <a href="?scope=individual{% if month %}&amp;month={{ month|date:'Y-m' }}{% endif %}"{% if scope == "individual" %} aria-current="page"{% endif %}>社員別</a>
+        </nav>
+        {% if scope == "individual" %}
+        <div class="ai-employee">
+            <label for="ai-employee">対象社員</label>
+            <select id="ai-employee" name="employee" form="ai-target-form" required>
+                <option value="">社員を選択してください</option>
+                {% for item in employees %}<option value="{{ item.pk }}"{% if item.pk == selected_employee.pk %} selected{% endif %}>{{ item.display_name }}（{{ item.employee_number }}）{% if not item.is_active %}・停止中{% endif %}</option>{% endfor %}
+            </select>
+        </div>
+        <span class="ai-toolbar__break" aria-hidden="true"></span>
+        {% endif %}
+        {% include "analysis/_month_nav.html" %}
+        {% if summary and scope == "all" %}
+        {% include "analysis/_buttons.html" %}
+        <span class="ai-toolbar__break" aria-hidden="true"></span>
+        {% endif %}
+        {% if summary %}{% include "analysis/_state.html" %}{% endif %}
+    </div>
+    {% if form.month.errors %}<div class="field-error" role="alert">{{ form.month.errors }}</div>{% endif %}
+    {% if employee_error %}<div class="field-error" role="alert">{{ employee_error }}</div>{% endif %}
+
+    {% if summary %}
+    {% include "analysis/_table.html" %}
+    {% if scope == "all" and summary.current.people %}
+    <p class="ai-closing"><strong>{{ summary.current.label }}の確定状況</strong><span>確定 <b>{{ summary.current.finalized_people }}人</b></span><span>未確定 <b>{{ summary.current.unfinalized_people }}人</b></span>{% if summary.previous.unfinalized_people %}<strong>{{ summary.previous.label }}</strong><span>確定 <b>{{ summary.previous.finalized_people }}人</b></span><span>未確定 <b>{{ summary.previous.unfinalized_people }}人</b></span>{% endif %}</p>
+    {% endif %}
+    {% url 'management:guide' as setup_url %}
+    {% if scope == "all" %}
+    {% url 'management:attendance_list' as list_url %}
+    {% with detail_url=list_url|add:"?month="|add:form_month detail_label="勤怠一覧を開く" links_in_panel=True %}
+    {% include "analysis/_panel.html" %}
+    {% endwith %}
+    {% else %}
+    {% url 'management:employee_month' selected_employee.pk month.year month.month as detail_url %}
+    {% with detail_label="月次詳細を開く" links_in_panel=True action_in_links=True %}
+    {% include "analysis/_panel.html" %}
+    {% endwith %}
+    {% endif %}
+    {% elif month and not employee_error %}
+    <div class="notice-box" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>対象社員を選んで「表示」を押してください。</p></div>
+    {% endif %}
+</div>
+{% endblock %}

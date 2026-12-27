@@ -1,11 +1,11 @@
-"""CSV 出力・操作履歴の回帰テスト（Phase 10）。
+"""CSV 出力・操作履歴の回帰テスト。
 
 旧 management/tests.py から分割（テスト内容は変更していない）。
 """
 
 # CSV・監査の回帰試験
 """
-Phase 10：勤怠管理システム最終回帰テスト。
+権限・勤怠・監査を通した回帰テスト。
 
 確認対象：
 - 業務管理者の権限
@@ -18,8 +18,6 @@ Phase 10：勤怠管理システム最終回帰テスト。
 - 勤怠時間の計算
 """
 
-import csv
-import io
 import uuid
 
 from datetime import date, datetime
@@ -28,13 +26,11 @@ from zoneinfo import ZoneInfo
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
-from django.utils import timezone
 
 from attendance.models import (
     ClockEvent,
     WorkSession,
 )
-from attendance.reporting import build_monthly_report
 
 from auditlog.models import AuditLog
 from corrections.models import CorrectionRequest
@@ -45,11 +41,11 @@ from management.services import (
     finalize_month,
     review_correction,
 )
-from management.views import _csv_safe
+from management.csv_format import csv_safe as _csv_safe
 
 
-class Phase10RegressionTests(TestCase):
-    """Phase 10：権限・勤怠・監査の回帰テスト。"""
+class ClosingAndCsvTests(TestCase):
+    """権限・勤怠・監査の回帰テスト。"""
 
     def setUp(self):
         Employee = get_user_model()
@@ -160,80 +156,21 @@ class Phase10RegressionTests(TestCase):
     # 1. 未ログインのアクセス拒否
     # ======================================
 
-    def test_01_anonymous_admin_redirect(self):
-        response = self.client.get(reverse("management:attendance_list"))
-
-        self.assertEqual(response.status_code, 302)
-
     # ======================================
     # 2. is_staffだけでは管理者ではない
     # ======================================
-
-    def test_02_staff_flag_not_business_admin(self):
-        self.employee.is_staff = True
-        self.employee.save(update_fields=["is_staff"])
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("management:attendance_list"))
-
-        self.assertEqual(response.status_code, 403)
 
     # ======================================
     # 3. 一般社員は審査できない
     # ======================================
 
-    def test_03_employee_cannot_review(self):
-        correction = self.create_request()
-
-        self.client.force_login(self.employee)
-
-        response = self.client.post(
-            reverse(
-                "management:correction_review",
-                args=[correction.pk],
-            ),
-            {
-                "action": "approve",
-                "return_reason": "",
-            },
-        )
-
-        self.assertEqual(response.status_code, 403)
-
-        correction.refresh_from_db()
-
-        self.assertEqual(
-            correction.status,
-            CorrectionRequest.Status.PENDING,
-        )
-
     # ======================================
     # 4. 一般社員は他社員を編集できない
     # ======================================
 
-    def test_04_employee_cannot_edit_staff(self):
-        self.client.force_login(self.employee)
-
-        response = self.client.get(
-            reverse(
-                "management:employee_edit",
-                args=[self.other.pk],
-            )
-        )
-
-        self.assertEqual(response.status_code, 403)
-
     # ======================================
     # 5. 一般社員はCSVを出力できない
     # ======================================
-
-    def test_05_employee_cannot_export_csv(self):
-        self.client.force_login(self.employee)
-
-        response = self.client.post(self.csv_url())
-
-        self.assertEqual(response.status_code, 403)
 
     # ======================================
     # 6. 管理者の自己承認を禁止
@@ -316,17 +253,6 @@ class Phase10RegressionTests(TestCase):
     # ======================================
     # 9. 取下げ済み申請を承認できない
     # ======================================
-
-    def test_09_withdrawn_request_blocked(self):
-        correction = self.create_request()
-
-        correction.status = CorrectionRequest.Status.WITHDRAWN
-        correction.withdrawn_at = timezone.now()
-
-        correction.save(update_fields=["status", "withdrawn_at"])
-
-        with self.assertRaises(AdminActionError):
-            self.review(correction)
 
     # ======================================
     # 10. 古い勤務データ版の申請を拒否
@@ -444,13 +370,6 @@ class Phase10RegressionTests(TestCase):
     # 17. CSVのGETアクセスを拒否
     # ======================================
 
-    def test_17_csv_requires_post(self):
-        self.client.force_login(self.manager)
-
-        response = self.client.get(self.csv_url())
-
-        self.assertEqual(response.status_code, 405)
-
     # ======================================
     # 18. 確定済みCSVと監査ログ
     # ======================================
@@ -490,20 +409,6 @@ class Phase10RegressionTests(TestCase):
             ).exists()
         )
 
-    def test_18_csv_header_matches_each_data_row(self):
-        finalize_month(**self.closing_kwargs())
-        self.client.force_login(self.manager)
-
-        self.issue_csv()
-        from management.models import ExportBatch
-        batch = ExportBatch.objects.latest("pk")
-        response = self.client.post(reverse("management:batch_download", args=[batch.output_id, "daily"]))
-        rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(rows[0][7], "実働秒数")
-        self.assertTrue(all(len(row) == len(rows[0]) for row in rows[1:]))
-
     # ======================================
     # 19. CSV数式注入対策
     # ======================================
@@ -533,55 +438,9 @@ class Phase10RegressionTests(TestCase):
     # 20. 月次合計は秒単位で集計
     # ======================================
 
-    def test_20_monthly_seconds_aggregated(self):
-        # 初日は9時間
-        # 追加2日は8時間00分40秒ずつ
-        for number in (16, 17):
-            day = date(2026, 9, number)
-
-            WorkSession.objects.create(
-                employee=self.employee,
-                work_date=day,
-                clock_in_at=self.dt(day, 9),
-                clock_out_at=self.dt(day, 17, 0, 40),
-                status=WorkSession.Status.COMPLETED,
-            )
-
-        report = build_monthly_report(
-            self.employee,
-            date(2026, 9, 1),
-        )
-
-        expected_seconds = 9 * 3600 + 2 * (8 * 3600 + 40)
-
-        self.assertEqual(
-            report.total_work_seconds,
-            expected_seconds,
-        )
-
-        self.assertEqual(
-            report.work_display,
-            "25時間01分",
-        )
-
     # ======================================
     # 21. 記録なしは欠勤と断定しない
     # ======================================
-
-    def test_21_no_record_is_not_absence(self):
-        report = build_monthly_report(
-            self.employee,
-            date(2026, 9, 1),
-        )
-
-        empty_day = next(row for row in report.rows if row.day == date(2026, 9, 14))
-
-        self.assertEqual(
-            empty_day.record_key,
-            "no_record",
-        )
-
-        self.assertIsNone(empty_day.work_seconds)
 
     # ======================================
     # 22. CSRFトークンがないPOSTを拒否

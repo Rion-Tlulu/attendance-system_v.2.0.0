@@ -1,0 +1,4 @@
+<p class="ai-state">
+    <span class="ai-chip{% if summary.current.is_finalized %} ai-chip--ok{% endif %}">{% if summary.current.is_finalized %}<i class="fa-solid fa-circle-check" aria-hidden="true"></i>確定済み{% else %}暫定{% endif %}</span>
+    <span class="ai-state__time">集計時点 <time datetime="{{ summary.generated_at|date:'c' }}">{{ summary.generated_at|date:"Y/m/d H:i" }}</time></span>
+</p>

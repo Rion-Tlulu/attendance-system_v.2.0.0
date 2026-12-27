@@ -126,6 +126,16 @@
       && userId(nextDocument) === userId(document);
   }
 
+  /*
+   * 分析画面は、フォントとアイコンもこのPC内の素材だけで表示する（要件定義書 30章）。
+   * 外部のフォントを読み込んだ画面から差し替えると、文字の追加で外部への通信が起き得るため、
+   * 文書を読み直して読み込み元ごと切り替える。
+   */
+  function needsLocalAssets(nextDocument) {
+    return nextDocument.documentElement.dataset.assets === "local"
+      && document.documentElement.dataset.assets !== "local";
+  }
+
   /* 文書を読み直したときと同じく、キーボードと読み上げの位置を画面の先頭へ戻し、画面名を伝える。 */
   function resetFocus() {
     document.body.tabIndex = -1;
@@ -166,7 +176,7 @@
         return;
       }
       const nextDocument = new DOMParser().parseFromString(await response.text(), "text/html");
-      if (!isSameLayoutAndUser(nextDocument)) {
+      if (!isSameLayoutAndUser(nextDocument) || needsLocalAssets(nextDocument)) {
         fullLoad(target.href);
         return;
       }

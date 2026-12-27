@@ -167,7 +167,7 @@ window.appPage.onLoad((signal) => {
 
   function updateRemaining() {
     const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
-    remaining.textContent = seconds >= 60 ? `${Math.floor(seconds / 60)}分${seconds % 60}秒` : `${seconds}秒`;
+    remaining.textContent = `${seconds}秒`;
     if (seconds <= 30 && seconds > 0 && !warned) {
       warned = true;
       announce.textContent = "確認の残り時間は30秒です。続ける場合は「延長する」を押してください。";

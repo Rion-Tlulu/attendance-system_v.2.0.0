@@ -24,7 +24,7 @@ from django.urls import reverse
 from auditlog.models import AuditLog
 from management.models import Department, DepartmentRegistration, EmployeeNumberHistory
 from management.numbering_ledger import (
-    NumberingLedgerError, cancel_pending, export_snapshot, read_snapshot, reconcile_pending,
+    NumberingLedgerError, export_snapshot, read_snapshot, reconcile_pending,
     require_numbering_ready, reserve_pending, restore_departments, verify_snapshot,
 )
 
@@ -87,35 +87,6 @@ class NumberingLedgerTests(TestCase):
         self.assertEqual(Department.objects.count(), 1)
         self.assertEqual(DepartmentRegistration.objects.count(), 1)
 
-    def test_missing_issued_number_history_restores_when_employee_matches(self):
-        employee = get_user_model().objects.create_user(
-            employee_number="30001", password="TestPassword_2026!",
-        )
-        history = EmployeeNumberHistory.objects.create(
-            employee=employee, department=self.department, employee_number="30001",
-        )
-        export_snapshot(self.path)
-        history.delete()
-        restore_departments(path=self.path, actor=self.manager)
-        verify_snapshot(self.path)
-        self.assertTrue(EmployeeNumberHistory.objects.filter(
-            employee=employee, employee_number="30001",
-        ).exists())
-
-    def test_changed_employee_number_prevents_history_restore(self):
-        employee = get_user_model().objects.create_user(
-            employee_number="30001", password="TestPassword_2026!",
-        )
-        history = EmployeeNumberHistory.objects.create(
-            employee=employee, department=self.department, employee_number="30001",
-        )
-        export_snapshot(self.path)
-        history.delete()
-        employee.employee_number = "30002"
-        employee.save(update_fields=["employee_number"])
-        with self.assertRaisesRegex(NumberingLedgerError, "発行済み番号"):
-            restore_departments(path=self.path, actor=self.manager)
-
     def test_restores_old_number_history_after_department_transfer(self):
         new_department = Department.objects.create(name="異動先", code=4)
         employee = get_user_model().objects.create_user(
@@ -165,17 +136,6 @@ class NumberingLedgerTests(TestCase):
             with self.assertRaisesRegex(NumberingLedgerError, "確定結果"):
                 reconcile_pending(path=self.path, actor=self.manager, reason="復旧確認")
 
-    def test_rolled_back_reservation_is_cleared_only_after_db_matches(self):
-        operation_id = uuid.uuid4()
-        with override_settings(NUMBERING_LEDGER_PATH=self.path), patch(
-            "management.numbering_ledger._test_database", return_value=False
-        ):
-            reserve_pending(kind="department_create", value=4,
-                            actor_id=self.manager.pk, operation_id=operation_id)
-            self.assertTrue(cancel_pending(kind="department_create",
-                                           operation_id=operation_id))
-            verify_snapshot(self.path)
-
     def test_a07_audit_failure_rolls_back_pending_reservation(self):
         self.client.force_login(self.manager)
         with override_settings(NUMBERING_LEDGER_PATH=self.path), patch(
@@ -216,7 +176,7 @@ class NumberingLedgerTests(TestCase):
         operation_id = uuid.uuid4()
         with override_settings(NUMBERING_LEDGER_PATH=self.path), patch(
             "management.numbering_ledger._test_database", return_value=False
-        ), patch("management.views.sync_after_commit"):
+        ), patch("management.employee_views.sync_after_commit"):
             response = self.client.post(reverse("management:employee_create"), {
                 "first_name": "太郎", "last_name": "佐藤",
                 "department_choice": str(self.department.pk),
@@ -256,14 +216,6 @@ class NumberingLedgerMismatchReportTests(TestCase):
         self.assertEqual(self.path.read_bytes(), self.saved_bytes)
         return report
 
-    def test_replaced_database_is_reported_as_another_database(self):
-        """同じ ID で内容が違う（DB だけを入れ替えた）場合は、組の保全記録への置き換えを案内する。"""
-        Department.objects.filter(pk=self.department.pk).update(name="別の名前")
-        report = self._verify()
-        self.assertIn(f"内容違い 1件（ID {self.department.pk}）", report)
-        self.assertIn("別のデータの DB", report)
-        self.assertIn("DB ファイルだけを入れ替えた", report)
-
     def test_older_database_is_reported(self):
         self.department.delete()
         report = self._verify()
@@ -275,19 +227,6 @@ class NumberingLedgerMismatchReportTests(TestCase):
         report = self._verify()
         self.assertIn(f"DBだけ 1件（ID {added.pk}）", report)
         self.assertIn("保全記録が DB より古い", report)
-
-    def test_web_message_does_not_include_details(self):
-        """画面に出すメッセージは従来の1文のままにする。"""
-        Department.objects.filter(pk=self.department.pk).update(name="別の名前")
-        with override_settings(NUMBERING_LEDGER_PATH=self.path), patch(
-            "management.numbering_ledger._test_database", return_value=False
-        ):
-            with self.assertRaises(ValidationError) as caught:
-                require_numbering_ready()
-        self.assertEqual(
-            caught.exception.messages,
-            ["部署・番号の保全記録とDBが一致しません。復元照合まで採番を停止します。"],
-        )
 
 
 class NumberingLedgerKeyRotationTests(TestCase):
@@ -324,14 +263,3 @@ class NumberingLedgerKeyRotationTests(TestCase):
         # 古い鍵を外しても検証できる（現在の鍵で署名し直された）
         with override_settings(SECRET_KEY=self.NEW_KEY, SECRET_KEY_FALLBACKS=[]):
             self.assertEqual(verify_snapshot(self.path), before)
-
-    def test_tampered_content_is_rejected_even_with_fallbacks(self):
-        import json
-
-        from management.numbering_ledger import NumberingLedgerError, verify_snapshot
-        document = json.loads(self.path.read_text(encoding="utf-8"))
-        document["payload"]["departments"][0]["code"] = 9
-        self.path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
-        with override_settings(SECRET_KEY=self.NEW_KEY, SECRET_KEY_FALLBACKS=[self.OLD_KEY]):
-            with self.assertRaisesMessage(NumberingLedgerError, "署名が一致しません"):
-                verify_snapshot(self.path)

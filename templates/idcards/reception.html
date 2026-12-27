@@ -22,13 +22,12 @@
 
             {# 開始画面 #}
             <div data-view="start">
-                <div class="qr-note">
-                    <p>社員証のQRを読み取って打刻します。</p>
-                    <p><strong>出勤は自動、退勤は確認後に記録します。</strong></p>
+                <div class="qr-note qr-note--large">
+                    <p><strong><span>出勤は自動、</span><span>退勤は確認後に記録します。</span></strong></p>
                 </div>
                 <button type="button" class="btn btn--block qr-button" data-pick-image disabled><i class="fa-regular fa-file-image" aria-hidden="true"></i> 画像を選んで打刻</button>
                 <input type="file" accept="image/png" data-file-input hidden tabindex="-1" aria-label="社員証のPNG画像">
-                <p class="qr-help">この端末に保存した社員証のPNG画像（5 MB以下）</p>
+                <p class="qr-help">このPCに保存した社員証のPNG画像（5 MB以下）</p>
                 <button type="button" class="btn btn--outline btn--block qr-button" data-start-camera disabled><i class="fa-solid fa-camera" aria-hidden="true"></i> カメラで打刻</button>
                 <hr class="qr-rule">
                 <p class="qr-break-note">休憩開始・休憩終了は通常ログイン後に行います。</p>
@@ -55,14 +54,16 @@
 
             {# 退勤の確認 #}
             <div data-view="confirm" hidden role="group" aria-labelledby="qr-confirm-title">
-                <div class="qr-result qr-result--confirm">
-                    <h2 class="qr-result__title" id="qr-confirm-title" tabindex="-1">退勤を記録しますか？</h2>
-                    <p data-confirm-message></p>
-                    <p class="qr-remaining">確認の残り時間 <strong data-remaining></strong></p>
-                    <button type="button" class="link-button" data-extend>延長する</button>
+                <h2 class="qr-confirm__title" id="qr-confirm-title" tabindex="-1">退勤を記録しますか？</h2>
+                <p class="qr-confirm__lead">まだ退勤は記録されていません。<span data-confirm-message></span></p>
+                <div class="qr-remaining">
+                    <p><i class="fa-regular fa-clock" aria-hidden="true"></i> <span>残り <strong data-remaining></strong></span></p>
+                    <button type="button" class="btn btn--outline" data-extend>延長する</button>
                 </div>
+                <p class="qr-help">延長すると、残り時間が120秒に戻ります。</p>
                 <button type="button" class="btn btn--block qr-button" data-confirm><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> 退勤を記録する</button>
                 <button type="button" class="btn btn--outline btn--block qr-button" data-cancel><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 戻る</button>
+                <p class="qr-help">戻ると退勤は記録されません。</p>
             </div>
 
             {# 結果 #}

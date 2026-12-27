@@ -1,0 +1,12 @@
+<section id="ai-setup" class="card" aria-labelledby="ai-setup-title">
+    <h2 class="section-bar" id="ai-setup-title">AI分析の設定方法（システム運用担当者向け）</h2>
+    <p>設定は、このシステムを動かしているPCで運用担当者が行います。一般の利用者は、運用担当者に依頼してください。設定が済むまでも、集計表はそのまま使えます。</p>
+    <ol>
+        <li><strong>Ollamaを入れる。</strong>公式サイトのWindows版をインストールし、PowerShellで <code>ollama pull qwen3:1.7b</code> を実行します。このときだけインターネット接続が必要です。</li>
+        <li><strong>クラウド機能を止める。</strong>Windowsのユーザー環境変数 <code>OLLAMA_NO_CLOUD</code> を <code>1</code> にし、Ollamaを完全に終了して起動し直します。</li>
+        <li><strong>モデルを登録する。</strong><code>python manage.py ai_analysis status</code> に表示された2行を <code>.env</code> に書きます。</li>
+        <li><strong>架空データで試す。</strong>インターネットを切り、<code>python manage.py ai_analysis trial</code> で結果が出ることを確かめます。</li>
+        <li><strong>有効にする。</strong><code>.env</code> に <code>AI_ANALYSIS_ENABLED=True</code> を書き、サーバーを起動し直します。</li>
+    </ol>
+    <p>クラウド機能が有効なままの場合や、登録したモデルと一致しない場合は、分析を実行しません。モデルの自動取得や外部サービスへの切替は行いません。</p>
+</section>

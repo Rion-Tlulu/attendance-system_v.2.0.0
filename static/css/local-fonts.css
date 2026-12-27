@@ -1,0 +1,20 @@
+/*
+ * 分析画面（E05・A08）で使う Noto Sans JP。
+ * 要件定義書 30章：分析画面はフォント・アイコンを含めて、このPC内の素材だけで表示する。
+ * ほかの画面は 09章のとおり Google Fonts を使う（templates/base.html）。
+ */
+@font-face {
+  font-family: "Noto Sans JP";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/notosansjp/noto-sans-jp-japanese-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans JP";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../vendor/notosansjp/noto-sans-jp-japanese-700-normal.woff2") format("woff2");
+}

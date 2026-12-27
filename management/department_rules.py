@@ -2,11 +2,7 @@ import re
 
 from django.core.exceptions import ValidationError
 
-from .models import (
-    Department,
-    DepartmentRegistration,
-    EmployeeNumberHistory,
-)
+from .models import Department, DepartmentRegistration, EmployeeNumberHistory
 
 from accounts.models import Employee
 
@@ -35,9 +31,7 @@ def used_department_codes():
         if re.fullmatch(r"[1-9][0-9]{4}", number or ""):
             used.add(int(number[0]))
 
-    for number in EmployeeNumberHistory.objects.values_list(
-        "employee_number", flat=True
-    ):
+    for number in EmployeeNumberHistory.objects.values_list("employee_number", flat=True):
         if re.fullmatch(r"[1-9][0-9]{4}", number or ""):
             used.add(int(number[0]))
 

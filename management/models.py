@@ -17,11 +17,7 @@ class EmploymentInfo(models.Model):
         verbose_name="社員",
     )
 
-    department = models.CharField(
-        "部署",
-        max_length=100,
-        blank=True,
-    )
+    department = models.CharField("部署", max_length=100, blank=True)
 
     department_ref = models.ForeignKey(
         "Department",
@@ -33,17 +29,9 @@ class EmploymentInfo(models.Model):
         db_column="department_id",
     )
 
-    hire_date = models.DateField(
-        "入社日",
-        null=True,
-        blank=True,
-    )
+    hire_date = models.DateField("入社日", null=True, blank=True)
 
-    leave_date = models.DateField(
-        "退職日",
-        null=True,
-        blank=True,
-    )
+    leave_date = models.DateField("退職日", null=True, blank=True)
 
     class Meta:
         verbose_name = "雇用情報"
@@ -77,13 +65,17 @@ class EmploymentInfo(models.Model):
             employees.select_for_update().only("pk").get(pk=self.employee_id)
             if update_fields is None or "department" in update_fields:
                 self.department_ref_id = (
-                    Department.objects.using(using).filter(name=self.department)
-                    .values_list("pk", flat=True).first()
+                    Department.objects.using(using)
+                    .filter(name=self.department)
+                    .values_list("pk", flat=True)
+                    .first()
                 )
                 if update_fields is not None:
                     kwargs["update_fields"] = set(update_fields) | {"department_ref"}
             super().save(*args, **kwargs)
-            saved = self if update_fields is None else type(self).objects.using(using).get(pk=self.pk)
+            saved = (
+                self if update_fields is None else type(self).objects.using(using).get(pk=self.pk)
+            )
             retained = {
                 f"retained_{attribute}": getattr(saved, column)
                 for attribute, column in EMPLOYMENT_ATTRIBUTES.items()
@@ -98,11 +90,7 @@ class EmploymentInfo(models.Model):
         super().clean()
 
         if self.hire_date and self.leave_date and self.leave_date < self.hire_date:
-            raise ValidationError(
-                {
-                    "leave_date": "退職日は入社日以降にしてください",
-                }
-            )
+            raise ValidationError({"leave_date": "退職日は入社日以降にしてください"})
 
 
 class ExportBatch(models.Model):
@@ -123,32 +111,19 @@ class ExportBatch(models.Model):
 class Department(models.Model):
     """部署マスター。採番用コードは再利用しない。"""
 
-    name = models.CharField(
-        "部署名",
-        max_length=100,
-        unique=True,
-    )
+    name = models.CharField("部署名", max_length=100, unique=True)
     code = models.PositiveSmallIntegerField(
-        "採番用コード",
-        unique=True,
-        validators=[
-            MinValueValidator(1),
-            MaxValueValidator(9),
-        ],
+        "採番用コード", unique=True, validators=[MinValueValidator(1), MaxValueValidator(9)]
     )
-    is_active = models.BooleanField(
-        "有効",
-        default=True,
-    )
+    is_active = models.BooleanField("有効", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["code"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(code__gte=1) & Q(code__lte=9),
-                name="department_code_1_to_9",
-            ),
+                condition=Q(code__gte=1) & Q(code__lte=9), name="department_code_1_to_9"
+            )
         ]
 
     def __str__(self):
@@ -159,14 +134,10 @@ class DepartmentRegistration(models.Model):
     """部署登録の操作IDと確定結果を保存する。"""
 
     department = models.OneToOneField(
-        Department,
-        on_delete=models.PROTECT,
-        related_name="registration",
+        Department, on_delete=models.PROTECT, related_name="registration"
     )
     actor = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="department_registrations",
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="department_registrations"
     )
     operation_id = models.UUIDField()
     name = models.CharField(max_length=100)
@@ -179,13 +150,9 @@ class DepartmentRegistration(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["actor", "operation_id"],
-                name="unique_department_registration_operation",
+                fields=["actor", "operation_id"], name="unique_department_registration_operation"
             ),
-            models.UniqueConstraint(
-                fields=["code"],
-                name="unique_department_registration_code",
-            ),
+            models.UniqueConstraint(fields=["code"], name="unique_department_registration_code"),
         ]
 
     def __str__(self):
@@ -196,21 +163,12 @@ class EmployeeNumberHistory(models.Model):
     """発行済み番号を永久に再利用しないための履歴。"""
 
     department = models.ForeignKey(
-        Department,
-        on_delete=models.PROTECT,
-        related_name="number_histories",
-        null=True,
-        blank=True,
+        Department, on_delete=models.PROTECT, related_name="number_histories", null=True, blank=True
     )
     employee = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="number_histories",
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="number_histories"
     )
-    employee_number = models.CharField(
-        max_length=20,
-        unique=True,
-    )
+    employee_number = models.CharField(max_length=20, unique=True)
     issued_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -229,9 +187,7 @@ class EmployeeNumberOperation(models.Model):
         related_name="employee_number_operations",
     )
     employee = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="number_operations",
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="number_operations"
     )
     operation_id = models.UUIDField()
     kind = models.CharField(max_length=10)
@@ -242,9 +198,8 @@ class EmployeeNumberOperation(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["actor", "operation_id"],
-                name="unique_employee_number_operation",
-            ),
+                fields=["actor", "operation_id"], name="unique_employee_number_operation"
+            )
         ]
 
     def __str__(self):

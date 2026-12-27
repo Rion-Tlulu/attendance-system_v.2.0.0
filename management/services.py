@@ -1,5 +1,4 @@
 import calendar
-
 from datetime import date
 
 from django.contrib.auth import get_user_model
@@ -8,27 +7,29 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from attendance.forms import is_supported_month
-from attendance.models import (
-    BreakInterval,
-    MonthlyClosing,
-    WorkSession,
-)
-from attendance.reporting import build_monthly_report
-from attendance.validation import employed_during_month, is_employed_on, month_integrity_issues, overlapping_sessions
 from attendance.incomplete import sync_incomplete_occurrences
+from attendance.models import BreakInterval, MonthlyClosing, WorkSession
+from attendance.reporting import build_monthly_report
 from attendance.snapshots import build_closing_snapshot
+from attendance.validation import (
+    employed_during_month,
+    is_employed_on,
+    month_integrity_issues,
+    overlapping_sessions,
+)
 from auditlog.models import AuditLog
 from corrections.models import CorrectionRequest
 from corrections.services import (
     CorrectionError,
     correction_work_days,
     current_values,
+    is_month_finalized,
     pending_for_month,
     proposal_work_day,
     validate_proposal,
 )
-
 from notifications.services import notify_correction_reviewed, notify_month_changed
+
 from .export_batches import invalidate_batches_for_closing
 from .reconciliation import reconciliation_matches
 
@@ -55,26 +56,17 @@ def _employee_locked(employee_id):
 
     Employee = get_user_model()
 
-    employee = Employee.objects.select_for_update().filter(
-        pk=employee_id, is_staff=False, is_superuser=False,
-    ).first()
+    employee = (
+        Employee.objects.select_for_update()
+        .filter(pk=employee_id, is_staff=False, is_superuser=False)
+        .first()
+    )
     if employee is None:
         raise AdminActionError("対象の社員を確認できません。")
     return employee
 
 
-def _audit(
-    *,
-    actor,
-    employee,
-    action,
-    model,
-    record_id,
-    before,
-    after,
-    reason,
-    details=None,
-):
+def _audit(*, actor, employee, action, model, record_id, before, after, reason, details=None):
     AuditLog.objects.create(
         actor=actor,
         target_employee=employee,
@@ -119,32 +111,26 @@ def _check_reviewable(manager, employee, correction):
         if employee.is_active or not author.is_active or not author.is_business_admin:
             raise AdminActionError("代理申請の対象または申請者の状態が変わりました。")
 
-    if _month_is_finalized(employee, correction.work_date):
+    if is_month_finalized(employee, correction.work_date):
         raise AdminActionError("確定済みの勤務月は変更できません。")
-
-
-def _month_is_finalized(employee, work_date):
-    return MonthlyClosing.objects.filter(
-        employee=employee,
-        target_month=work_date.replace(day=1),
-        status=MonthlyClosing.Status.FINALIZED,
-    ).exists()
 
 
 def _check_destination(employee, correction, target_day):
     """勤務日の移動先に反映できるかを確認し、移動先の勤務（なければ None）を返す（07章）。"""
 
-    if _month_is_finalized(employee, target_day):
+    if is_month_finalized(employee, target_day):
         raise AdminActionError("移動先の勤務月は確定済みです。")
 
-    destination = WorkSession.objects.select_for_update().filter(
-        employee=employee, work_date=target_day,
-    ).first()
+    destination = (
+        WorkSession.objects.select_for_update()
+        .filter(employee=employee, work_date=target_day)
+        .first()
+    )
     if destination and destination.status != WorkSession.Status.NO_RECORD:
         raise AdminActionError("移動先に有効な勤務があります。")
 
     others = CorrectionRequest.objects.filter(
-        employee=employee, status=CorrectionRequest.Status.PENDING,
+        employee=employee, status=CorrectionRequest.Status.PENDING
     ).exclude(pk=correction.pk)
     if any(target_day in correction_work_days(item.work_date, item.proposal) for item in others):
         raise AdminActionError("移動先に別の審査中申請があります。")
@@ -202,21 +188,25 @@ def _apply_approval(employee, session, correction):
         if not is_employed_on(employee, target_day):
             raise AdminActionError("在籍期間外の勤務は承認できません。")
         if overlapping_sessions(
-            employee, start, end, exclude_session_id=session.pk if session else None,
+            employee, start, end, exclude_session_id=session.pk if session else None
         ):
             raise AdminActionError("別の勤務と時間が重複しています。")
 
     # 別の進行中勤務がある場合に、新たな進行中勤務を作らない
-    if start is not None and end is None and WorkSession.objects.filter(
-        employee=employee,
-        status__in=[WorkSession.Status.WORKING, WorkSession.Status.ON_BREAK],
-    ).exclude(pk=session.pk if session else None).exists():
+    if (
+        start is not None
+        and end is None
+        and WorkSession.objects.filter(
+            employee=employee, status__in=[WorkSession.Status.WORKING, WorkSession.Status.ON_BREAK]
+        )
+        .exclude(pk=session.pk if session else None)
+        .exists()
+    ):
         raise AdminActionError("別の進行中勤務があるため承認できません。")
 
     if session is None:
         session = WorkSession.objects.create(
-            employee=employee, work_date=correction.work_date,
-            status=WorkSession.Status.NO_RECORD,
+            employee=employee, work_date=correction.work_date, status=WorkSession.Status.NO_RECORD
         )
 
     if not moves:
@@ -239,13 +229,7 @@ def _apply_approval(employee, session, correction):
 
 
 @transaction.atomic
-def review_correction(
-    *,
-    manager_id,
-    correction_id,
-    action,
-    return_reason="",
-):
+def review_correction(*, manager_id, correction_id, action, return_reason=""):
     """審査中申請を承認または差し戻す。"""
 
     if action not in ("approve", "return"):
@@ -315,10 +299,7 @@ def review_correction(
         before=before,
         after=after,
         reason=reason,
-        details={
-            "work_date": correction.work_date.isoformat(),
-            "correction_id": correction.pk,
-        },
+        details={"work_date": correction.work_date.isoformat(), "correction_id": correction.pk},
     )
 
     notify_correction_reviewed(correction)
@@ -347,12 +328,20 @@ def validate_target_month(year, month):
 
 
 def _month_has_finished(target_month):
-    last_day = calendar.monthrange(
-        target_month.year,
-        target_month.month,
-    )[1]
+    """対象月の末日を過ぎているかどうか。"""
 
+    last_day = calendar.monthrange(target_month.year, target_month.month)[1]
     return target_month.replace(day=last_day) < timezone.localdate()
+
+
+def _locked_closing(employee, target_month):
+    """対象月の月次確定レコードを、書き込み用に取得する（まだなければ None）。"""
+
+    return (
+        MonthlyClosing.objects.select_for_update()
+        .filter(employee=employee, target_month=target_month)
+        .first()
+    )
 
 
 # ==========================================
@@ -360,16 +349,58 @@ def _month_has_finished(target_month):
 # ==========================================
 
 
+def _check_month_is_ready(employee, target_month, report):
+    """未完了・審査中・不整合が残っていれば、月次確定を止める。"""
+
+    if report.incomplete_count:
+        raise AdminActionError("未完了の勤務があるため確定できません。")
+
+    if report.pending_count:
+        raise AdminActionError("審査中の修正申請があるため確定できません。")
+
+    if pending_for_month(employee, target_month):
+        raise AdminActionError("関係する勤務日の修正申請が審査中です。")
+
+    issues = month_integrity_issues(employee, target_month)
+    if issues:
+        first_day, first_reason = issues[0]
+        raise AdminActionError(
+            f"勤務の不整合が{len(issues)}件あります。最初の対象: {first_day}（{first_reason}）。"
+        )
+
+
+def _save_closing(closing, employee, target_month, manager, report):
+    """確定状態と、確定した時点の勤怠の記録（スナップショット）を保存する。"""
+
+    if closing is None:
+        closing = MonthlyClosing(employee=employee, target_month=target_month)
+    else:
+        closing.version += 1
+
+    now = timezone.now()
+    closing.status = MonthlyClosing.Status.FINALIZED
+    closing.finalized_by = manager
+    closing.finalized_at = now
+    closing.reconciled_by = manager
+    closing.reconciled_at = now
+    closing.integrity_check_result = {
+        "data_version": closing.version,
+        "checked_at": now.isoformat(),
+        "issue_count": 0,
+        "checked_no_record": True,
+    }
+    closing.snapshot = build_closing_snapshot(employee, target_month, report, closing)
+    closing.save()
+    return closing
+
+
 @transaction.atomic
 def finalize_month(
-    *,
-    manager_id,
-    employee_id,
-    target_month,
-    checked_no_record,
-    expected_reconciliation=None,
+    *, manager_id, employee_id, target_month, checked_no_record, expected_reconciliation=None
 ):
     """対象社員の月次勤怠を確定する。"""
+
+    # ---- 操作する管理者と対象月の確認 ----
 
     manager = _manager(manager_id)
 
@@ -382,6 +413,8 @@ def finalize_month(
     if not checked_no_record:
         raise AdminActionError("別管理資料との照合確認が必要です。")
 
+    # ---- 対象社員と勤務の確認 ----
+
     employee = _employee_locked(employee_id)
 
     if expected_reconciliation is not None and not reconciliation_matches(
@@ -392,82 +425,17 @@ def finalize_month(
     if not employed_during_month(employee, target_month):
         raise AdminActionError("対象月に在籍日がありません。")
 
-    # 勤務レコードをロック
-    list(
-        WorkSession.objects.select_for_update()
-        .filter(
-            employee=employee,
-            work_date__year=target_month.year,
-            work_date__month=target_month.month,
-        )
-        .values_list("pk", flat=True)
-    )
-
-    closing = (
-        MonthlyClosing.objects.select_for_update()
-        .filter(
-            employee=employee,
-            target_month=target_month,
-        )
-        .first()
-    )
-
+    closing = _locked_closing(employee, target_month)
     if closing is not None and closing.status == MonthlyClosing.Status.FINALIZED:
         raise AdminActionError("この月はすでに確定済みです。")
-
-    report = build_monthly_report(
-        employee,
-        target_month,
-    )
-
-    if report.incomplete_count:
-        raise AdminActionError("未完了の勤務があるため確定できません。")
-
-    if report.pending_count:
-        raise AdminActionError("審査中の修正申請があるため確定できません。")
-    if pending_for_month(employee, target_month):
-        raise AdminActionError("関係する勤務日の修正申請が審査中です。")
-
-    issues = month_integrity_issues(employee, target_month)
-    if issues:
-        first_day, first_reason = issues[0]
-        raise AdminActionError(
-            f"勤務の不整合が{len(issues)}件あります。最初の対象: {first_day}（{first_reason}）。"
-        )
-
-    no_record_count = sum(row.record_key == "no_record" for row in report.rows)
-
     before_status = closing.status if closing else "未作成"
 
-    if closing is None:
-        closing = MonthlyClosing.objects.create(
-            employee=employee,
-            target_month=target_month,
-            status=MonthlyClosing.Status.FINALIZED,
-            finalized_by=manager,
-            finalized_at=timezone.now(),
-        )
+    report = build_monthly_report(employee, target_month)
+    _check_month_is_ready(employee, target_month, report)
 
-    else:
-        closing.status = MonthlyClosing.Status.FINALIZED
-        closing.finalized_by = manager
-        closing.finalized_at = timezone.now()
-        closing.version += 1
-        closing.save()
+    # ---- 保存・通知・操作履歴 ----
 
-    closing.reconciled_by = manager
-    closing.reconciled_at = closing.finalized_at
-    closing.integrity_check_result = {
-        "data_version": closing.version,
-        "checked_at": closing.finalized_at.isoformat(),
-        "issue_count": 0,
-        "checked_no_record": True,
-    }
-    closing.snapshot = build_closing_snapshot(employee, target_month, report, closing)
-    closing.save(update_fields=[
-        "reconciled_by", "reconciled_at", "integrity_check_result", "snapshot",
-    ])
-
+    closing = _save_closing(closing, employee, target_month, manager, report)
     notify_month_changed(closing)
 
     _audit(
@@ -485,7 +453,7 @@ def finalize_month(
         reason="別管理資料と照合して月次確定",
         details={
             "target_month": target_month.isoformat(),
-            "no_record_count": no_record_count,
+            "no_record_count": sum(row.record_key == "no_record" for row in report.rows),
             "checked_no_record": True,
         },
     )
@@ -499,13 +467,7 @@ def finalize_month(
 
 
 @transaction.atomic
-def reopen_month(
-    *,
-    manager_id,
-    employee_id,
-    target_month,
-    reason,
-):
+def reopen_month(*, manager_id, employee_id, target_month, reason):
     """確定済み月を未確定へ戻す。"""
 
     manager = _manager(manager_id)
@@ -520,24 +482,18 @@ def reopen_month(
 
     employee = _employee_locked(employee_id)
 
-    closing = (
-        MonthlyClosing.objects.select_for_update()
-        .filter(
-            employee=employee,
-            target_month=target_month,
-        )
-        .first()
-    )
+    closing = _locked_closing(employee, target_month)
 
     if closing is None or closing.status != MonthlyClosing.Status.FINALIZED:
         raise AdminActionError("対象の月は確定済みではありません。")
 
-    previous_status = closing.status
-    previous_snapshot = closing.snapshot
-    previous_integrity_result = closing.integrity_check_result
-    open_status = MonthlyClosing.Status.OPEN
+    before = {
+        "status": closing.status,
+        "snapshot": closing.snapshot,
+        "integrity_check_result": closing.integrity_check_result,
+    }
 
-    closing.status = open_status
+    closing.status = MonthlyClosing.Status.OPEN
     closing.finalized_by = None
     closing.finalized_at = None
     closing.unlocked_at = timezone.now()
@@ -556,16 +512,10 @@ def reopen_month(
         action=AuditLog.Action.MONTH_REOPEN,
         model="MonthlyClosing",
         record_id=closing.pk,
-        before={
-            "status": previous_status,
-            "snapshot": previous_snapshot,
-            "integrity_check_result": previous_integrity_result,
-        },
-        after={"status": open_status},
+        before=before,
+        after={"status": closing.status},
         reason=reason,
-        details={
-            "target_month": target_month.isoformat(),
-        },
+        details={"target_month": target_month.isoformat()},
     )
 
     return closing

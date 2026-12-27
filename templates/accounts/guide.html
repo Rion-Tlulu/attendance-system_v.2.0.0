@@ -19,6 +19,8 @@
             <a class="chev-link" href="#idcard"><span>社員証とQR打刻</span></a>
             <a class="chev-link" href="#monthly"><span>自分の勤怠</span></a>
             <a class="chev-link" href="#correction"><span>修正申請</span></a>
+            <a class="chev-link" href="#ai-analysis"><span>AI勤怠分析</span></a>
+            <a class="chev-link" href="#ai-setup"><span>AI分析の設定方法</span></a>
             <a class="chev-link" href="#security"><span>パスワードと安全な利用</span></a>
             <a class="chev-link" href="#troubleshoot"><span>困ったとき</span></a>
         </div>
@@ -75,6 +77,19 @@
         <p>申請しただけでは原記録や現在の値は変わりません。管理者が承認すると、修正内容が反映されます。同じ勤務に審査中の申請がある場合や、対象月が確定済みの場合は申請できません。</p>
         <a class="btn" href="{% url 'corrections:list' %}">申請履歴を開く</a>
     </section>
+
+    <section id="ai-analysis" class="card" aria-labelledby="ai-analysis-title">
+        <h2 class="section-bar" id="ai-analysis-title">自分の勤怠をAIで分析する</h2>
+        <ol>
+            <li><strong>「自分のAI勤怠分析」を開く。</strong>「社員メニュー」→「勤怠メニュー」から選びます。当月が表示されます。過去の月は「前月」か年月欄で選びます。</li>
+            <li><strong>「AIで分析する」を押す。</strong>表の対象月と集計時点を確認してから押します。分析中も表を読めます。やめるときは「分析を中止する」を押します。</li>
+            <li><strong>参考情報を読む。</strong>前月との違いと確認事項が表示されます。直したい記録があれば「自分の勤怠を開く」から日付を選び、修正を申請します。</li>
+        </ol>
+        <p>分析はこのシステムを動かしているPCの中だけで行い、集計した数値だけを使います。当月は途中経過のため、前月との差は表示しません。未完了には勤務中の記録も含まれます。結果は保存されず、勤怠や申請、人事評価には使いません。</p>
+        <a class="btn" href="{% url 'analysis:own' %}">自分のAI勤怠分析を開く</a>
+    </section>
+
+    {% include "analysis/_setup_guide.html" %}
 
     <section id="security" class="card" aria-labelledby="security-title">
         <h2 class="section-bar" id="security-title">パスワードと安全な利用</h2>

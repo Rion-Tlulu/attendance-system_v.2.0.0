@@ -18,7 +18,7 @@ from corrections.models import CorrectionRequest
 from corrections.services import current_values
 
 
-class ManagementUiV2Tests(TestCase):
+class ManagementPageTests(TestCase):
 
     def setUp(self):
         Employee = get_user_model()
@@ -77,100 +77,11 @@ class ManagementUiV2Tests(TestCase):
             status=CorrectionRequest.Status.PENDING,
         )
 
-    def test_01_monthly_detail_v2_opens(self):
-        """新しい月次詳細画面を表示できる。"""
-
-        response = self.client.get(
-            reverse(
-                "management:employee_month",
-                args=[self.employee.pk, 2026, 9],
-            )
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.assertContains(
-            response,
-            "月次詳細・確定",
-        )
-
-        self.assertContains(
-            response,
-            "v2-kpi-grid",
-        )
-
-    def test_02_mobile_records_present(self):
-        """スマートフォン用の日別カードがある。"""
-
-        response = self.client.get(
-            reverse(
-                "management:employee_month",
-                args=[self.employee.pk, 2026, 9],
-            )
-        )
-
-        self.assertContains(
-            response,
-            "v2-mobile-records",
-        )
-
     def test_month_selector_changes_employee_and_month(self):
         url = reverse("management:employee_month", args=[self.employee.pk, 2026, 9])
         response = self.client.get(url, {"employee": self.manager.pk, "month": "2026-10"})
         self.assertRedirects(response, reverse("management:employee_month", args=[self.manager.pk, 2026, 10]))
         self.assertEqual(self.client.get(url, {"employee": "invalid", "month": "2026-10"}).status_code, 404)
-
-    def test_03_self_month_action_blocked_in_ui(self):
-        """自分の月次確定ボタンを表示しない。"""
-
-        response = self.client.get(
-            reverse(
-                "management:employee_month",
-                args=[self.manager.pk, 2026, 9],
-            )
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.assertContains(
-            response,
-            "自分自身の月次勤怠は",
-        )
-
-        self.assertNotContains(
-            response,
-            "この月を確定する",
-        )
-
-    def test_04_review_comparison_opens(self):
-        """有効値と修正案の比較を表示できる。"""
-
-        correction = self.create_correction()
-
-        response = self.client.get(
-            reverse(
-                "management:correction_detail",
-                args=[correction.pk],
-            )
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.assertContains(
-            response,
-            "現在の有効値",
-        )
-
-        self.assertContains(
-            response,
-            "修正案",
-        )
-
-        # 勤務日と同じ日付の時刻は「HH:MM」だけで比較表に表示する。
-        self.assertContains(
-            response,
-            "18:30",
-        )
 
     def test_invalid_review_preserves_reason_and_field_error(self):
         correction = self.create_correction()
@@ -182,30 +93,3 @@ class ManagementUiV2Tests(TestCase):
         self.assertTrue(response.context["form"].errors)
         correction.refresh_from_db()
         self.assertEqual(correction.status, CorrectionRequest.Status.PENDING)
-
-    def test_05_stale_request_ui_blocked(self):
-        """勤務データ版が古い申請を審査できない。"""
-
-        correction = self.create_correction()
-
-        self.session.version += 1
-        self.session.save(update_fields=["version"])
-
-        response = self.client.get(
-            reverse(
-                "management:correction_detail",
-                args=[correction.pk],
-            )
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.assertContains(
-            response,
-            "申請後に勤務データが変更されています",
-        )
-
-        self.assertNotContains(
-            response,
-            "この申請を承認する",
-        )

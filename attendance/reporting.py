@@ -1,19 +1,14 @@
 import calendar
-
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 
 from django.db.models import Prefetch
 from django.utils import timezone
 
-from .models import (
-    BreakInterval,
-    ClockEvent,
-    MonthlyClosing,
-    WorkSession,
-)
-from .validation import is_employed_on
 from corrections.models import CorrectionRequest
+
+from .models import BreakInterval, ClockEvent, MonthlyClosing, WorkSession
+from .validation import is_employed_on
 
 WEEKDAYS = ("月", "火", "水", "木", "金", "土", "日")
 
@@ -32,7 +27,7 @@ def format_duration(seconds):
 
 def format_day(day):
     """日付を10/27（火）の形式にする。"""
-    return f"{day.month}/{day.day}" f"（{WEEKDAYS[day.weekday()]}）"
+    return f"{day.month}/{day.day}（{WEEKDAYS[day.weekday()]}）"
 
 
 def format_datetime(value):
@@ -90,10 +85,7 @@ def calculate_duration(session, breaks):
     total_break = 0
     previous_end = start
 
-    for item in sorted(
-        breaks,
-        key=lambda value: value.started_at,
-    ):
+    for item in sorted(breaks, key=lambda value: value.started_at):
         if item.ended_at is None:
             return DurationResult(False)
 
@@ -115,11 +107,7 @@ def calculate_duration(session, breaks):
     if work_seconds < 0:
         return DurationResult(False)
 
-    return DurationResult(
-        complete=True,
-        work_seconds=work_seconds,
-        break_seconds=total_break,
-    )
+    return DurationResult(complete=True, work_seconds=work_seconds, break_seconds=total_break)
 
 
 def get_breaks(session):
@@ -136,9 +124,11 @@ def get_breaks(session):
 def get_corrections(session, employee=None, work_day=None):
     """勤務に関連する申請履歴を取得する。"""
     if employee is not None and work_day is not None:
-        return list(CorrectionRequest.objects.filter(
-            employee=employee, work_date=work_day,
-        ).order_by("-created_at", "-pk"))
+        return list(
+            CorrectionRequest.objects.filter(employee=employee, work_date=work_day).order_by(
+                "-created_at", "-pk"
+            )
+        )
     if session is None:
         return []
 
@@ -257,9 +247,7 @@ def build_daily_row(day, session, is_finalized=False, corrections=None):
         correction_key = "none"
         correction_label = "なし"
 
-    has_pending = any(
-        item.status == CorrectionRequest.Status.PENDING for item in corrections
-    )
+    has_pending = any(item.status == CorrectionRequest.Status.PENDING for item in corrections)
 
     if duration.complete:
         work_display = format_duration(duration.work_seconds)
@@ -330,121 +318,110 @@ def adjacent_month(month, offset):
     return f"{year:04d}-{zero_month + 1:02d}"
 
 
-def build_monthly_report(employee, target_month):
-    """対象月全体の勤怠集計を作成する。"""
+def _corrections_by_day(employee, first_day, last_day):
+    """期間内の修正申請を {勤務日: [新しい順の申請]} で返す。"""
 
-    first_day = target_month.replace(day=1)
+    result = {}
+    corrections = CorrectionRequest.objects.filter(
+        employee=employee, work_date__range=(first_day, last_day)
+    ).order_by("-created_at", "-pk")
+    for correction in corrections:
+        result.setdefault(correction.work_date, []).append(correction)
+    return result
 
-    last_day_number = calendar.monthrange(
-        first_day.year,
-        first_day.month,
-    )[1]
 
-    last_day = first_day.replace(day=last_day_number)
+def _frozen_row(row, data):
+    """1日分の表示内容を、確定した時点の値（data）に置き換える。"""
 
-    sessions = get_work_queryset(employee).filter(
-        work_date__range=(first_day, last_day)
+    if data is None:
+        # 確定版は在籍期間内の日だけを持つ。それ以外の日は在籍対象外として表示する。
+        return mark_out_of_employment(row)
+
+    def clock(field):
+        value = datetime.fromisoformat(data[field]) if data[field] else None
+        return format_clock(value, row.day)
+
+    def duration(seconds):
+        return "—" if seconds is None else format_duration(seconds)
+
+    return replace(
+        row,
+        clock_in=clock("clock_in_at"),
+        clock_out=clock("clock_out_at"),
+        work_seconds=data["work_seconds"],
+        break_seconds=data["break_seconds"],
+        work_display=duration(data["work_seconds"]),
+        break_display=duration(data["break_seconds"]),
+        record_key="no_record" if data["work_seconds"] is None else "recorded",
+        record_label=data["record_state"],
     )
 
-    session_map = {session.work_date: session for session in sessions}
-    correction_map = {}
-    for correction in CorrectionRequest.objects.filter(
-        employee=employee, work_date__range=(first_day, last_day),
-    ).order_by("-created_at", "-pk"):
-        correction_map.setdefault(correction.work_date, []).append(correction)
 
-    closing = MonthlyClosing.objects.filter(
-        employee=employee,
-        target_month=first_day,
-    ).first()
+def build_monthly_report(employee, target_month):
+    """対象月全体の勤怠集計を作成する。
 
-    is_finalized = bool(closing and closing.status == MonthlyClosing.Status.FINALIZED)
+    確定済みの月は、現在の勤務データではなく、確定した時点の記録（スナップショット）を使う。
+    """
 
-    rows = []
-    total_work_seconds = 0
-    total_break_seconds = 0
-    incomplete_count = 0
-    pending_count = 0
+    first_day = target_month.replace(day=1)
+    day_count = calendar.monthrange(first_day.year, first_day.month)[1]
+    last_day = first_day.replace(day=day_count)
+
+    # 日ごとに SQL を実行しないよう、1か月分をまとめて読む。
+    sessions = {
+        session.work_date: session
+        for session in get_work_queryset(employee).filter(work_date__range=(first_day, last_day))
+    }
+    corrections = _corrections_by_day(employee, first_day, last_day)
+
+    closing = MonthlyClosing.objects.filter(employee=employee, target_month=first_day).first()
+    is_finalized = closing is not None and closing.status == MonthlyClosing.Status.FINALIZED
 
     # 04章：選んだ月の1日から月末まで、日付の昇順で1日1行
-    for number in range(1, last_day_number + 1):
+    rows = []
+    for number in range(1, day_count + 1):
         day = first_day.replace(day=number)
-
         row = build_daily_row(
-            day,
-            session_map.get(day),
-            is_finalized,
-            corrections=correction_map.get(day, []),
+            day, sessions.get(day), is_finalized, corrections=corrections.get(day, [])
         )
-
         # 04章：「記録なし」と「在籍対象外」を区別する。
         # 期間外の旧勤務は訂正用に参照できるよう、記録がある日はそのまま表示する。
         if row.record_key == "no_record" and not is_employed_on(employee, day):
             row = mark_out_of_employment(row)
-
         rows.append(row)
 
-        if row.record_key == "recorded":
-            total_work_seconds += row.work_seconds
-            total_break_seconds += row.break_seconds
+    if is_finalized and closing.snapshot:
+        snapshot = closing.snapshot
+        daily = {item["day"]: item for item in snapshot["daily"]}
+        rows = [_frozen_row(row, daily.get(row.day.isoformat())) for row in rows]
+        work_seconds = snapshot["work_seconds"]
+        break_seconds = snapshot["break_seconds"]
+        incomplete_count = snapshot["incomplete_count"]
+        pending_count = 0
+    else:
+        recorded = [row for row in rows if row.record_key == "recorded"]
+        work_seconds = sum(row.work_seconds for row in recorded)
+        break_seconds = sum(row.break_seconds for row in recorded)
+        incomplete_count = sum(row.record_key == "incomplete" for row in rows)
+        pending_count = sum(row.has_pending for row in rows)
 
-        elif row.record_key == "incomplete":
-            incomplete_count += 1
-
-        if row.has_pending:
-            pending_count += 1
-
-    # 完了勤務0件の場合も、月次集計の値は0
-    # 記録なしの日別表示とは区別する
-    report = MonthlyReport(
+    return MonthlyReport(
         month=first_day,
-        month_label=(f"{first_day.year}年{first_day.month}月"),
+        month_label=f"{first_day.year}年{first_day.month}月",
         month_query=first_day.strftime("%Y-%m"),
         rows=rows,
-        total_work_seconds=total_work_seconds,
-        total_break_seconds=total_break_seconds,
-        work_display=format_duration(total_work_seconds),
-        break_display=format_duration(total_break_seconds),
+        total_work_seconds=work_seconds,
+        total_break_seconds=break_seconds,
+        # 完了した勤務がない月の合計は「—」ではなく0時間と表示する。
+        work_display=format_duration(work_seconds),
+        break_display=format_duration(break_seconds),
         incomplete_count=incomplete_count,
         pending_count=pending_count,
         is_finalized=is_finalized,
-        closing_label=("確定済み" if is_finalized else "未確定"),
+        closing_label="確定済み" if is_finalized else "未確定",
         previous_month=adjacent_month(first_day, -1),
         next_month=adjacent_month(first_day, 1),
     )
-    if is_finalized and closing.snapshot:
-        frozen = closing.snapshot
-        by_day = {item["day"]: item for item in frozen["daily"]}
-        frozen_rows = []
-        for row in report.rows:
-            data = by_day.get(row.day.isoformat())
-            if data is None:
-                # 確定版は在籍期間内の日だけを持つ。それ以外の日は在籍対象外として1行表示する。
-                frozen_rows.append(mark_out_of_employment(row))
-                continue
-            clock_in = datetime.fromisoformat(data["clock_in_at"]) if data["clock_in_at"] else None
-            clock_out = datetime.fromisoformat(data["clock_out_at"]) if data["clock_out_at"] else None
-            work_seconds = data["work_seconds"]
-            break_seconds = data["break_seconds"]
-            frozen_rows.append(replace(
-                row,
-                clock_in=format_clock(clock_in, row.day),
-                clock_out=format_clock(clock_out, row.day),
-                work_seconds=work_seconds,
-                break_seconds=break_seconds,
-                work_display=format_duration(work_seconds) if work_seconds is not None else "—",
-                break_display=format_duration(break_seconds) if break_seconds is not None else "—",
-                record_key="recorded" if work_seconds is not None else "no_record",
-                record_label=data["record_state"],
-            ))
-        report.rows = frozen_rows
-        report.total_work_seconds = frozen["work_seconds"]
-        report.total_break_seconds = frozen["break_seconds"]
-        report.work_display = format_duration(frozen["work_seconds"])
-        report.break_display = format_duration(frozen["break_seconds"])
-        report.incomplete_count = frozen["incomplete_count"]
-        report.pending_count = 0
-    return report
 
 
 def get_daily_session(employee, work_day):
@@ -472,19 +449,26 @@ def count_work_days(employee_ids, first_day, next_first_day):
     """
 
     # 全社員・1か月分を読むため、判定に使う列だけを取得する（一覧の表示を遅くしない）。
-    sessions = WorkSession.objects.filter(
-        employee_id__in=employee_ids,
-        work_date__gte=first_day,
-        work_date__lt=next_first_day,
-    ).exclude(status=WorkSession.Status.NO_RECORD).order_by("work_date").values_list(
-        "pk", "employee_id", "work_date", "status", "clock_in_at", "clock_out_at", named=True,
+    sessions = (
+        WorkSession.objects.filter(
+            employee_id__in=employee_ids, work_date__gte=first_day, work_date__lt=next_first_day
+        )
+        .exclude(status=WorkSession.Status.NO_RECORD)
+        .order_by("work_date")
+        .values_list(
+            "pk", "employee_id", "work_date", "status", "clock_in_at", "clock_out_at", named=True
+        )
     )
     breaks = {}
-    for item in BreakInterval.objects.filter(
-        work_session__employee_id__in=employee_ids,
-        work_session__work_date__gte=first_day,
-        work_session__work_date__lt=next_first_day,
-    ).order_by().values_list("work_session_id", "started_at", "ended_at", named=True):
+    for item in (
+        BreakInterval.objects.filter(
+            work_session__employee_id__in=employee_ids,
+            work_session__work_date__gte=first_day,
+            work_session__work_date__lt=next_first_day,
+        )
+        .order_by()
+        .values_list("work_session_id", "started_at", "ended_at", named=True)
+    ):
         breaks.setdefault(item.work_session_id, []).append(item)
 
     result = {}
@@ -538,14 +522,10 @@ def build_comparison_rows(session, breaks, events):
             label="出勤",
             original=format_datetime(first(raw_in)),
             effective=format_datetime(session.clock_in_at if session else None),
-        ),
+        )
     ]
 
-    count = max(
-        len(raw_break_starts),
-        len(raw_break_ends),
-        len(breaks),
-    )
+    count = max(len(raw_break_starts), len(raw_break_ends), len(breaks))
 
     for index in range(count):
         current = breaks[index] if index < len(breaks) else None

@@ -1,5 +1,5 @@
 {% load static static_version %}<!DOCTYPE html>
-<html lang="ja">
+<html lang="ja"{% block html_attributes %}{% endblock %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,6 +8,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}">
     <link rel="apple-touch-icon" href="{% static 'img/favicon-180.png' %}">
 
+    {# 分析画面（E05・A08）だけは、このPC内の素材に置き換える（30章）。 #}
+    {% block font_assets %}
     <!-- Google Fonts（Noto Sans JP 400・700） -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +28,7 @@
           href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/regular.min.css"
           integrity="sha384-2RNNQHI9yrjVDjr8zReHCzBa25B4jlokRSel4Cnp9s+PCUDvwxBq8ZbIODO51CZL"
           crossorigin="anonymous">
+    {% endblock %}
 
     {# 全画面共通のスタイル（旧 theme.css と旧 refresh.css を統合。構成はファイル冒頭の説明を参照）。 #}
     <link rel="stylesheet" href="{% static_v 'css/app.css' %}">

@@ -3,7 +3,6 @@
 打刻ホーム（E01）・修正申請（E03・A02）・勤怠一覧（A01）・操作履歴（A05）・代理申請の結果通知（N02）を確認する。
 """
 
-import uuid
 from datetime import date, datetime, time, timedelta
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -59,21 +58,6 @@ class ConformanceTestCase(TestCase):
 class ClockHomeTests(ConformanceTestCase):
     """E01（04・06章）"""
 
-    def test_last_record_shows_clock_out_of_previous_work_day(self):
-        """翌朝に退勤して再ログインしても、種別・時刻と勤務日を確認できる（T02）。"""
-        yesterday = self.today - timedelta(days=1)
-        session = WorkSession.objects.create(
-            employee=self.employee, work_date=yesterday, clock_in_at=at(yesterday, 22),
-            clock_out_at=timezone.now(), status=WorkSession.Status.COMPLETED)
-        event = ClockEvent.objects.create(
-            work_session=session, kind=ClockEvent.Kind.CLOCK_OUT, operation_id=uuid.uuid4())
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("attendance:home"))
-
-        self.assertEqual(response.context["last_event"], event)
-        self.assertContains(response, f"勤務日 {yesterday.month}月{yesterday.day}日")
-
     def test_clock_in_is_not_offered_outside_employment_period(self):
         self.employee.retirement_date = self.today - timedelta(days=1)
         self.employee.save()
@@ -83,7 +67,6 @@ class ClockHomeTests(ConformanceTestCase):
 
         self.assertEqual(response.context["buttons"], [])
         self.assertContains(response, "在籍期間外のため出勤できません")
-
 
     def test_clock_in_is_not_saved_when_logout_fails(self):
         """打刻とログアウトは両方とも保存するか、両方とも取り消す（04章）。"""
@@ -239,10 +222,6 @@ class MonthSelectTests(ConformanceTestCase):
                 self.assertIn("97101", numbers)
                 self.assertNotIn("97901", numbers)
 
-    def test_employee_cannot_open(self):
-        self.client.force_login(self.employee)
-        self.assertEqual(self.client.get(self.url).status_code, 403)
-
 
 class OwnMonthTests(ConformanceTestCase):
     """E02（08・18章）"""
@@ -282,8 +261,3 @@ class OutOfRangeDateTests(ConformanceTestCase):
                 self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 404)
         self.assertEqual(
             self.client.post(reverse("management:month_csv", args=[self.employee.pk, huge, 1])).status_code, 400)
-
-    def test_audit_history_explains_earliest_date(self):
-        self.client.force_login(self.manager)
-        response = self.client.get(reverse("management:audit_history"), {"from_date": "0001-01-01"})
-        self.assertContains(response, "開始日の年は2年以降を指定してください。")

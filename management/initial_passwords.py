@@ -17,14 +17,8 @@ INITIAL_PASSWORD_LIFETIME = timedelta(hours=72)
 
 def generate_initial_password():
     """大文字・小文字・数字を各1文字以上含む、16文字の安全な乱数。"""
-    chars = [
-        secrets.choice(UPPER),
-        secrets.choice(LOWER),
-        secrets.choice(DIGITS),
-    ]
-    chars += [
-        secrets.choice(PASSWORD_ALPHABET) for _ in range(INITIAL_PASSWORD_LENGTH - 3)
-    ]
+    chars = [secrets.choice(UPPER), secrets.choice(LOWER), secrets.choice(DIGITS)]
+    chars += [secrets.choice(PASSWORD_ALPHABET) for _ in range(INITIAL_PASSWORD_LENGTH - 3)]
     # secretsの乱数でFisher-Yatesシャッフル。
     for i in range(len(chars) - 1, 0, -1):
         j = secrets.randbelow(i + 1)

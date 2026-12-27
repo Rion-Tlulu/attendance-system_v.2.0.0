@@ -1,0 +1,11 @@
+{# 前月・年月・翌月。A08 の対象社員の選択欄も、このフォーム（ai-target-form）で送る。 #}
+<div class="month-nav ai-month-nav">
+    {% if previous_month %}<a class="btn btn--md btn--outline" href="?{{ link_prefix }}month={{ previous_month }}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 前月</a>{% else %}<button type="button" class="btn btn--md btn--outline" disabled><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 前月</button>{% endif %}
+    <form method="get" class="month-nav__form" id="ai-target-form" aria-label="分析の対象">
+        {% if scope %}<input type="hidden" name="scope" value="{{ scope }}">{% endif %}
+        <label for="{{ form.month.id_for_label }}" class="visually-hidden">対象月</label>
+        {{ form.month }}
+        <button type="submit" class="btn btn--sm btn--outline">表示</button>
+    </form>
+    {% if next_month %}<a class="btn btn--md btn--outline" href="?{{ link_prefix }}month={{ next_month }}">翌月 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% else %}<button type="button" class="btn btn--md btn--outline" disabled>翌月 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>{% endif %}
+</div>

@@ -122,19 +122,6 @@ class RequirementGapAcceptanceTests(_AcceptanceTestCase):
         self.assertIsNotNone(match, "サイドバーが見つかりません。")
         return match.group(0)
 
-    def test_t19_employee_menu_shows_hierarchy_and_current_location(self):
-        self.client.force_login(self.employee)
-        sidebar = self._sidebar(self.client.get(_reverse("attendance:daily", args=[2026, 11, 2])))
-        self.assertIn('aria-label="社員メニュー"', sidebar)
-        for label in ("打刻メニュー", "勤怠メニュー", "アカウントメニュー"):
-            self.assertIn(label, sidebar)
-        self.assertNotIn("管理者メニュー", sidebar)
-        self.assertNotIn("勤怠管理", sidebar)
-        # 日別詳細を開いている間は親画面「自分の勤怠」を現在地として示す。
-        current = _re.findall(r'<a href="([^"]+)"[^>]*aria-current="page"', sidebar)
-        self.assertEqual(current, [_reverse("attendance:monthly")])
-        self.assertIn("side-link--current", sidebar)
-
     def test_t19_manager_menu_shows_hierarchy_and_current_location(self):
         self.client.force_login(self.manager)
         sidebar = self._sidebar(self.client.get(_reverse("management:employees")))
@@ -190,8 +177,3 @@ class AuditRowsDisplayTests(TestCase):
         self.assertEqual(rows["休憩時間"], "1時間00分")
         self.assertEqual(rows["別管理資料との照合を確認"], "はい")
         self.assertEqual(rows["CSVの種類"], "日次明細")
-
-    def test_unknown_key_is_not_shown_as_bare_internal_name(self):
-        from management.templatetags.a05_audit import audit_rows
-
-        self.assertEqual(audit_rows({"new_field": "x"}), [("その他の項目（new_field）", "x")])

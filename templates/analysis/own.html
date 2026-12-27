@@ -1,0 +1,30 @@
+{% extends "analysis/_base.html" %}
+
+{% block title %}自分のAI勤怠分析 | 勤怠管理{% endblock %}
+
+{% block content %}
+<div class="page ai-page"{% if summary %} data-ai-analysis data-run-url="{% url 'analysis:run' %}" data-cancel-url="{% url 'analysis:cancel' %}" data-month="{{ month|date:'Y-m' }}" data-token="{{ summary.token }}"{% endif %}>
+    <header class="page-head"><h1>{% include "analysis/_title_icon.html" %}自分のAI勤怠分析</h1></header>
+
+    <div class="ai-toolbar">
+        {% include "analysis/_month_nav.html" %}
+        {% if summary %}
+        {% include "analysis/_state.html" %}
+        {% include "analysis/_buttons.html" %}
+        {% endif %}
+    </div>
+    {% if form.month.errors %}<div class="field-error" role="alert">{{ form.month.errors }}</div>{% endif %}
+
+    {% if summary %}
+    {% include "analysis/_table.html" %}
+    {% include "analysis/_panel.html" %}
+    {% url 'attendance:monthly' as monthly_url %}
+    {% url 'accounts:guide' as setup_url %}
+    {% with detail_url=monthly_url|add:"?month="|add:form_month detail_label="自分の勤怠を開く" %}
+    {% include "analysis/_links.html" %}
+    {% endwith %}
+    {% else %}
+    <p role="status">対象月の集計を表示できません。月の指定を確認してください。</p>
+    {% endif %}
+</div>
+{% endblock %}

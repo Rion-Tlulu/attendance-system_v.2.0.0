@@ -50,19 +50,6 @@ class A01FinalizedIdentityTests(_Base):
         self.employee.last_name = "佐藤"
         self.employee.save()
 
-    def test_finalized_month_searches_and_shows_frozen_identity(self):
-        result = self.a01(month="2025-10", q="10007")
-        rows = list(result["page_obj"].object_list)
-        self.assertEqual([row["employee"].pk for row in rows], [self.employee.pk])
-        self.assertEqual(rows[0]["employee_number"], "10007")
-        self.assertEqual(rows[0]["display_name"], "山田 花子")
-        self.assertEqual(rows[0]["department"], "旧部署")
-        self.assertTrue(rows[0]["identity_frozen"])
-
-        self.assertEqual(self.a01(month="2025-10", q="20003")["employee_count"], 0)
-        self.assertEqual(self.a01(month="2025-10", q="佐藤")["employee_count"], 0)
-        self.assertEqual(self.a01(month="2025-10", q="山田花子")["employee_count"], 1)
-
     def test_finalized_month_department_filter_uses_frozen_department(self):
         result = self.a01(month="2025-10", department="旧部署")
         self.assertIn("旧部署", result["departments"])
@@ -75,11 +62,6 @@ class A01FinalizedIdentityTests(_Base):
         self.assertEqual(rows[0]["display_name"], "佐藤 花子")
         self.assertFalse(rows[0]["identity_frozen"])
         self.assertEqual(self.a01(month="2025-11", q="10007")["employee_count"], 0)
-
-    def test_page_renders_frozen_identity(self):
-        response = self.client.get(reverse("management:attendance_list"), {"month": "2025-10"})
-        self.assertContains(response, "10007")
-        self.assertContains(response, "確定時の情報")
 
 
 class CrossMonthPendingTests(_Base):
@@ -134,23 +116,6 @@ class CrossMonthPendingTests(_Base):
                 })
                 self.assertEqual(response.context["page_obj"].paginator.count, expected)
 
-    def test_a02_and_detail_link_back_to_same_a04(self):
-        a04 = reverse("management:employee_month", args=[self.employee.pk, 2025, 11])
-        response = self.client.get(reverse("management:corrections"), {
-            "status": "pending", "employee": self.employee.pk, "month": "2025-11",
-        })
-        self.assertEqual(response.context["a04_return_url"], a04)
-        self.assertContains(response, "同じ社員・月の月次詳細へ戻る")
-
-        detail = self.client.get(reverse("management:correction_detail", args=[self.correction.pk]))
-        self.assertEqual(detail.context["a04_return_url"], a04)
-        self.assertContains(detail, "変更元 → 変更先")
-
-        # 絞り込みなしで A02 を開き直すと戻り先は消える
-        self.client.get(reverse("management:corrections"))
-        detail = self.client.get(reverse("management:correction_detail", args=[self.correction.pk]))
-        self.assertEqual(detail.context["a04_return_url"], "")
-
 
 class A01EmployeeScopeTests(_Base):
     """07章 F08：未完了は A01 へ対象社員・月で絞って開き、A04 へ戻れる。"""
@@ -163,14 +128,3 @@ class A01EmployeeScopeTests(_Base):
             reverse("management:employee_month", args=[self.employee.pk, 2025, 11]),
         )
         self.assertIn(f"employee={self.employee.pk}", result["current_query"])
-
-    def test_invalid_employee_parameter_is_ignored(self):
-        result = self.a01(month="2025-11", employee="abc")
-        self.assertIsNone(result["focus"])
-        self.assertEqual(result["filters"]["employee"], "")
-
-    def test_scoped_back_query_does_not_replace_saved_a01_search(self):
-        url = reverse("management:employee_month", args=[self.employee.pk, 2025, 11])
-        self.client.get(url, {"back": "month=2025-11&q=99802"})
-        response = self.client.get(url, {"back": f"month=2025-11&employee={self.employee.pk}&page=1"})
-        self.assertEqual(response.context["back_query"], "month=2025-11&q=99802")

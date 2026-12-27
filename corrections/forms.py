@@ -18,47 +18,27 @@ class CorrectionValuesForm(forms.Form):
     clock_in_at = forms.DateTimeField(
         label="出勤日時",
         required=False,
-        input_formats=[
-            "%Y-%m-%dT%H:%M:%S",
-            "%Y-%m-%dT%H:%M",
-        ],
+        input_formats=["%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"],
         widget=forms.DateTimeInput(
-            format=DATETIME_FORMAT,
-            attrs={
-                "type": "datetime-local",
-                "step": "1",
-            },
+            format=DATETIME_FORMAT, attrs={"type": "datetime-local", "step": "1"}
         ),
     )
 
     clock_out_at = forms.DateTimeField(
         label="退勤日時",
         required=False,
-        input_formats=[
-            "%Y-%m-%dT%H:%M:%S",
-            "%Y-%m-%dT%H:%M",
-        ],
+        input_formats=["%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"],
         widget=forms.DateTimeInput(
-            format=DATETIME_FORMAT,
-            attrs={
-                "type": "datetime-local",
-                "step": "1",
-            },
+            format=DATETIME_FORMAT, attrs={"type": "datetime-local", "step": "1"}
         ),
     )
 
     clock_in_op = forms.ChoiceField(
-        label="出勤の操作",
-        choices=OPERATION_CHOICES,
-        required=False,
-        widget=forms.RadioSelect,
+        label="出勤の操作", choices=OPERATION_CHOICES, required=False, widget=forms.RadioSelect
     )
 
     clock_out_op = forms.ChoiceField(
-        label="退勤の操作",
-        choices=OPERATION_CHOICES,
-        required=False,
-        widget=forms.RadioSelect,
+        label="退勤の操作", choices=OPERATION_CHOICES, required=False, widget=forms.RadioSelect
     )
 
     reason = forms.CharField(
@@ -70,7 +50,7 @@ class CorrectionValuesForm(forms.Form):
                 "rows": 4,
                 "maxlength": 500,
                 "placeholder": ("修正が必要な理由を入力してください"),
-            },
+            }
         ),
     )
 
@@ -108,40 +88,23 @@ class CorrectionBreakForm(forms.Form):
     started_at = forms.DateTimeField(
         label="休憩開始",
         required=False,
-        input_formats=[
-            "%Y-%m-%dT%H:%M:%S",
-            "%Y-%m-%dT%H:%M",
-        ],
+        input_formats=["%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"],
         widget=forms.DateTimeInput(
-            format=DATETIME_FORMAT,
-            attrs={
-                "type": "datetime-local",
-                "step": "1",
-            },
+            format=DATETIME_FORMAT, attrs={"type": "datetime-local", "step": "1"}
         ),
     )
 
     ended_at = forms.DateTimeField(
         label="休憩終了",
         required=False,
-        input_formats=[
-            "%Y-%m-%dT%H:%M:%S",
-            "%Y-%m-%dT%H:%M",
-        ],
+        input_formats=["%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"],
         widget=forms.DateTimeInput(
-            format=DATETIME_FORMAT,
-            attrs={
-                "type": "datetime-local",
-                "step": "1",
-            },
+            format=DATETIME_FORMAT, attrs={"type": "datetime-local", "step": "1"}
         ),
     )
 
     op = forms.ChoiceField(
-        label="休憩の操作",
-        choices=OPERATION_CHOICES,
-        required=False,
-        widget=forms.HiddenInput,
+        label="休憩の操作", choices=OPERATION_CHOICES, required=False, widget=forms.HiddenInput
     )
 
     def clean(self):
@@ -166,10 +129,5 @@ class CorrectionBreakForm(forms.Form):
 
 
 CorrectionBreakFormSet = formset_factory(
-    CorrectionBreakForm,
-    extra=0,
-    can_delete=True,
-    max_num=20,
-    validate_max=True,
-    absolute_max=25,
+    CorrectionBreakForm, extra=0, can_delete=True, max_num=20, validate_max=True, absolute_max=25
 )

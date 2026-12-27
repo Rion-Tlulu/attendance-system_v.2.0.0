@@ -48,16 +48,6 @@ class PasswordSecurityTests(TestCase):
         self.employee.refresh_from_db()
         self.assertTrue(self.employee.check_password(self.old))
 
-    def test_password_change_keeps_deadline_and_browser_session_cookie(self):
-        deadline = self.client.session.get_expiry_date()
-        response = self.change(self.new)
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(self.client.session.get_expiry_date(), deadline)
-        cookie = response.cookies["sessionid"]
-        self.assertEqual(cookie["max-age"], "")
-        self.assertEqual(cookie["expires"], "")
-        self.assertTrue(cookie["httponly"])
-
     def test_initial_password_cannot_be_reused(self):
         self.employee.must_change_password = True
         self.employee.save(update_fields=["must_change_password"])

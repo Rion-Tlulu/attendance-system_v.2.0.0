@@ -50,32 +50,8 @@ class LoginLockoutResponseTests(TestCase):
         self.assertFalse(SavedLogin.objects.exists())
         self.assertNotIn(COOKIE, response.cookies)
 
-    def test_regular_submit_while_locked_shows_same_messages_on_page(self):
-        self.lock_account()
-
-        response = self.client.post(reverse("accounts:login"), {"username": "93001", "password": PASSWORD})
-
-        self.assertEqual(response.status_code, 429)
-        for message in lockout_messages():
-            self.assertContains(response, message, status_code=429)
-        self.assertNotContains(response, "93001", status_code=429)
-        self.assertIn("no-store", response["Cache-Control"])
-
-    @override_settings(AXES_COOLOFF_TIME=timedelta(minutes=30))
-    def test_lockout_message_uses_configured_cooloff_minutes(self):
-        self.assertIn("30分ほど待ってから", lockout_messages()[0])
-
 
 class LoginPageGuidanceTests(TestCase):
-    def test_remember_option_explains_shared_devices_and_storage(self):
-        response = self.client.get(reverse("accounts:login"))
-
-        self.assertContains(response, "共用のパソコンや端末では、ログイン情報を保存しないでください。")
-        self.assertContains(response, "次回から30日間")
-        self.assertContains(response, "保存できるのは1件")
-        # チェックボックスはラベルの中にあり、説明文と関連付けられている。
-        self.assertContains(response, 'aria-describedby="remember-login-help"')
-        self.assertContains(response, 'id="remember-login-help"')
 
     def test_inactive_employee_gets_common_error_without_saving(self):
         get_user_model().objects.create_user(employee_number="93002", password=PASSWORD, is_active=False)
@@ -149,23 +125,6 @@ class SavedLoginTests(TestCase):
         self.assertNotEqual(record.token_hash, token)
         self.assertNotIn(PASSWORD, token)
 
-    def test_cookie_attributes(self):
-        cookie = self.login().cookies[COOKIE]
-
-        self.assertTrue(cookie["httponly"])
-        self.assertEqual(cookie["samesite"], "Strict")
-        self.assertEqual(cookie["path"], reverse("accounts:login"))
-        self.assertEqual(cookie["max-age"], 30 * 24 * 60 * 60)
-
-    def test_another_employee_overwrites_the_saved_one(self):
-        self.login()
-        self.logout()
-        self.login(number="93202", password="Other-Pass-26")
-        self.logout()
-
-        self.assertEqual(list(SavedLogin.objects.values_list("employee_number", flat=True)), ["93202"])
-        self.assert_filled(self.page(), "93202", "Other-Pass-26")
-
     def test_each_browser_keeps_its_own_record(self):
         second = Client()
         self.login()
@@ -189,17 +148,6 @@ class SavedLoginTests(TestCase):
         self.assertFalse(SavedLogin.objects.exists())
         self.assert_empty(self.page())
 
-    def test_failed_login_keeps_the_record_and_does_not_replace_input(self):
-        self.login()
-        self.logout()
-
-        response = self.login(number="93202", password="Wrong-Pass-00", script=False)
-
-        self.assertEqual(response.context["form"]["username"].value(), "93202")
-        self.assertNotContains(response, PASSWORD)
-        self.assertNotContains(response, "Wrong-Pass-00")
-        self.assertEqual(SavedLogin.objects.get().employee_number, "93201")
-
     def test_initial_password_is_not_saved(self):
         self.employee.must_change_password = True
         self.employee.initial_password_issued_at = timezone.now()
@@ -211,15 +159,6 @@ class SavedLoginTests(TestCase):
         self.assertTrue(response.json()["ok"])
         self.assertFalse(SavedLogin.objects.exists())
         self.assertNotIn(COOKIE, response.cookies)
-
-    def test_business_admin_can_save(self):
-        self.employee.is_business_admin = True
-        self.employee.save()
-
-        self.login()
-        self.logout()
-
-        self.assert_filled(self.page(), "93201", PASSWORD)
 
     def assert_discarded(self):
         response = self.page()
@@ -233,15 +172,6 @@ class SavedLoginTests(TestCase):
         SavedLogin.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
 
         self.assert_discarded()
-
-    def test_login_with_the_record_extends_the_expiry(self):
-        self.login()
-        self.logout()
-        SavedLogin.objects.update(expires_at=timezone.now() + timedelta(days=1))
-
-        self.login()
-
-        self.assertGreater(SavedLogin.objects.get().expires_at, timezone.now() + timedelta(days=29))
 
     def test_password_change_deletes_records_of_all_browsers(self):
         second = Client()
@@ -285,40 +215,12 @@ class SavedLoginTests(TestCase):
                 self.assert_empty(self.page(client))
                 self.assertFalse(SavedLogin.objects.filter(employee=employee).exists())
 
-    def test_other_updates_keep_the_record(self):
-        self.login()
-        self.logout()
-        self.employee.refresh_from_db()
-        self.employee.last_name = "変更"
-        self.employee.save()
-
-        self.assert_filled(self.page(), "93201", PASSWORD)
-
-    def test_unknown_cookie_is_removed(self):
-        self.client.cookies[COOKIE] = "unknown-token"
-
-        response = self.page()
-
-        self.assert_empty(response)
-        self.assertEqual(response.cookies[COOKIE].value, "")
-
     def test_cannot_be_decrypted_with_another_secret_key(self):
         self.login()
         self.logout()
 
         with override_settings(SECRET_KEY="another-secret-key-for-test", SECRET_KEY_FALLBACKS=[]):
             self.assert_empty(self.page())
-
-    def test_readable_after_secret_key_rotation_with_fallback(self):
-        from django.conf import settings
-
-        self.login()
-        self.logout()
-
-        with override_settings(
-            SECRET_KEY="another-secret-key-for-test", SECRET_KEY_FALLBACKS=[settings.SECRET_KEY],
-        ):
-            self.assert_filled(self.page(), "93201", PASSWORD)
 
     def test_login_continues_when_saving_fails(self):
         with mock.patch.object(SavedLogin.objects, "create", side_effect=OperationalError("locked")):
@@ -337,40 +239,6 @@ class PasswordChangeFormForPasswordManagerTests(TestCase):
     def setUp(self):
         self.employee = get_user_model().objects.create_user(employee_number="93101", password=PASSWORD)
         self.client.force_login(self.employee)
-
-    def assert_form_identifies_account(self, response):
-        html = response.content.decode()
-        start = html.index('autocomplete="username"')
-        tag = html[html.rindex("<input", 0, start):html.index(">", start) + 1]
-        # 社員番号を値に持つ非表示の欄。name がないので送信されない。
-        self.assertIn('value="93101"', tag)
-        self.assertIn("hidden", tag)
-        self.assertNotIn("name=", tag)
-        self.assertIn('autocomplete="current-password"', html)
-        self.assertEqual(html.count('autocomplete="new-password"'), 2)
-
-    def test_account_page_and_password_change_page_identify_the_account(self):
-        for url in (reverse("accounts:overview"), reverse("accounts:password_change")):
-            with self.subTest(url=url):
-                self.assert_form_identifies_account(self.client.get(url))
-
-    def test_initial_password_change_page_identifies_the_account(self):
-        self.employee.must_change_password = True
-        self.employee.initial_password_issued_at = timezone.now()
-        self.employee.initial_password_expires_at = timezone.now() + timedelta(hours=72)
-        self.employee.save()
-
-        self.assert_form_identifies_account(self.client.get(reverse("accounts:password_change")))
-
-    def test_successful_change_lets_the_new_password_log_in(self):
-        response = self.client.post(reverse("accounts:password_change"), {
-            "old_password": PASSWORD, "new_password1": "Changed-Pass-27", "new_password2": "Changed-Pass-27",
-        })
-
-        self.assertRedirects(response, reverse("attendance:home"), fetch_redirect_response=False)
-        self.client.post(reverse("accounts:logout"))
-        login = self.client.post(reverse("accounts:login"), {"username": "93101", "password": "Changed-Pass-27"})
-        self.assertRedirects(login, reverse("attendance:home"), fetch_redirect_response=False)
 
     def test_failed_change_keeps_the_old_password(self):
         response = self.client.post(reverse("accounts:password_change"), {

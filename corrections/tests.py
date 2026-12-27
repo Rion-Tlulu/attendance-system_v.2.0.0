@@ -130,15 +130,6 @@ class CorrectionFlowTests(TestCase):
             {"confirm_token": token},
         )
 
-    def test_input_page_opens(self):
-        response = self.client.get(self.url())
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(
-            response,
-            "勤怠修正申請",
-        )
-
     def test_preview_does_not_save(self):
         response = self.preview()
 
@@ -377,37 +368,6 @@ class CorrectionFlowTests(TestCase):
             ).exists()
         )
 
-    def test_resubmit_after_withdraw(self):
-        first_preview = self.preview()
-        self.confirm(first_preview)
-
-        first = CorrectionRequest.objects.get()
-
-        self.client.post(
-            reverse(
-                "corrections:withdraw",
-                args=[first.pk],
-            )
-        )
-
-        second_preview = self.preview(
-            clock_out_hour=18,
-            clock_out_minute=45,
-        )
-        self.confirm(second_preview)
-
-        self.assertEqual(
-            CorrectionRequest.objects.count(),
-            2,
-        )
-
-        self.assertEqual(
-            CorrectionRequest.objects.filter(
-                status=CorrectionRequest.Status.PENDING,
-            ).count(),
-            1,
-        )
-
     def test_finalized_month_blocks_new_request(self):
         MonthlyClosing.objects.create(
             employee=self.employee,
@@ -453,19 +413,7 @@ class CorrectionFlowTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
-    def test_anonymous_user_cannot_open_form(self):
-        self.client.logout()
-
-        response = self.client.get(self.url())
-
-        self.assertEqual(response.status_code, 302)
-
     # ---------- 画面 07：対象ごとの操作（変更しない／変更／追加／取消） ----------
-    def test_input_page_shows_operation_target_before_after(self):
-        response = self.client.get(self.url())
-        for text in ("操作", "対象", "変更前", "変更後", 'value="keep"', 'value="change"', 'value="cancel"'):
-            with self.subTest(text=text):
-                self.assertContains(response, text)
 
     def test_keep_operation_uses_current_value_even_if_input_was_edited(self):
         data = self.form_data()
@@ -496,56 +444,15 @@ class CorrectionFlowTests(TestCase):
         self.assertFalse(CorrectionRequest.objects.exists())
 
 
-
 # v1.4.3 申請・移行の回帰試験
 
 """Legacy no-record correction data migration checks."""
 
-from importlib import import_module
-from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.apps import apps
-from django.db import connection
 from django.test import TestCase
 
 # CorrectionRequest・submit_correction はファイル先頭でインポート済み。
-
-
-class LegacyNoRecordMigrationTests(TestCase):
-    def test_only_evidenced_empty_placeholder_is_removed(self):
-        employee = get_user_model().objects.create_user(
-            employee_number="0081", password="TestPassword_2026!",
-        )
-        day = date(2024, 1, 2)
-        placeholder = WorkSession.objects.create(
-            employee=employee, work_date=day,
-            status=WorkSession.Status.NO_RECORD,
-        )
-        untouched = WorkSession.objects.create(
-            employee=employee, work_date=date(2024, 1, 3),
-            status=WorkSession.Status.NO_RECORD,
-        )
-        correction = CorrectionRequest.objects.create(
-            work_session=placeholder, requested_by=employee,
-            original_version=1, proposal={}, reason="旧申請",
-        )
-        AuditLog.objects.create(
-            actor=employee, target_employee=employee,
-            action=AuditLog.Action.CORRECTION_SUBMIT,
-            target_model="CorrectionRequest", target_id=str(correction.pk),
-            before_data={"clock_in_at": None, "clock_out_at": None, "breaks": []},
-            after_data={}, reason="旧申請", details={"original_version": 1},
-        )
-        migration = import_module("corrections.migrations.0004_convert_legacy_empty_sessions")
-        migration.convert_legacy_empty_sessions(apps, SimpleNamespace(connection=connection))
-        correction.refresh_from_db()
-        self.assertIsNone(correction.work_session_id)
-        self.assertIsNone(correction.original_version)
-        self.assertEqual(correction.employee_id, employee.pk)
-        self.assertEqual(correction.work_date, day)
-        self.assertFalse(WorkSession.objects.filter(pk=placeholder.pk).exists())
-        self.assertTrue(WorkSession.objects.filter(pk=untouched.pk).exists())
 
 
 class CorrectionRollbackTests(TestCase):

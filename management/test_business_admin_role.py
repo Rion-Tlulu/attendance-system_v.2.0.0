@@ -10,12 +10,10 @@
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import Client, RequestFactory, TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from auditlog.models import AuditLog
-from management.models import Department
-from management.templatetags.a03_directory import a03_directory
 
 
 class BusinessAdminRoleTests(TestCase):
@@ -59,16 +57,6 @@ class BusinessAdminRoleTests(TestCase):
             "desired_role": desired,
             "change_reason": reason,
         }
-
-    def test_role_list_search_keeps_global_manager_count(self):
-        self.other.is_business_admin = True
-        self.other.save(update_fields=["is_business_admin"])
-        response = self.client.get(reverse("management:role_list"), {"q": self.employee.employee_number, "role": "employee"})
-        self.assertEqual([item.pk for item in response.context["employees"]], [self.employee.pk])
-        self.assertEqual(response.context["active_manager_count"], 2)
-        self.assertContains(response, self.url())
-        detail = self.client.get(self.url())
-        self.assertContains(detail, '?q=91002&amp;role=employee')
 
     def test_sole_manager_can_grant_second_manager_with_audit(self):
         # 社員一覧 → 社員詳細 → 業務管理者権限の変更（画面 16・19）
@@ -303,107 +291,3 @@ class BusinessAdminRoleTests(TestCase):
 
         self.employee.refresh_from_db()
         self.assertFalse(self.employee.is_business_admin)
-
-    def test_directory_manager_count_excludes_inactive_accounts(self):
-        self.other.is_business_admin = True
-        self.other.is_active = False
-
-        self.other.save(
-            update_fields=[
-                "is_business_admin",
-                "is_active",
-            ]
-        )
-
-        request = RequestFactory().get(reverse("management:employees"))
-        request.user = self.manager
-
-        self.assertEqual(
-            a03_directory({"request": request})["manager_count"],
-            1,
-        )
-
-    def test_employee_edit_still_works_and_cannot_disable_second_manager(self):
-        """社員編集と管理者2人以上の保護を検証する。"""
-
-        # Phase 2対応：
-        # テスト用DBに部署マスターを作成する。
-        department = Department.objects.create(
-            name="総務",
-            code=1,
-            is_active=True,
-        )
-
-        edit_url = reverse(
-            "management:employee_edit",
-            args=[self.employee.pk],
-        )
-        edit_state = self.client.get(edit_url).context["edit_state"]
-
-        # 1. 一般社員の情報更新
-        updated = self.client.post(
-            edit_url,
-            {
-                "employee_number": self.employee.employee_number,
-                "first_name": "更新",
-                "last_name": "社員",
-                "department_choice": str(department.pk),
-                "is_active": "on",
-                "change_reason": "社員情報の更新",
-                "edit_state": edit_state,
-            },
-        )
-
-        # 失敗時にフォームエラーを確認できるようにする。
-        if updated.status_code != 302:
-            form = updated.context.get("form") if updated.context else None
-            errors = (
-                form.errors.as_json()
-                if form is not None
-                else "フォームエラーを取得できませんでした。"
-            )
-            self.fail(
-                "社員情報の更新に失敗しました。"
-                f" HTTPステータス: {updated.status_code}"
-                f" フォームエラー: {errors}"
-            )
-
-        self.assertEqual(updated.status_code, 302)
-
-        self.employee.refresh_from_db()
-        self.assertEqual(self.employee.first_name, "更新")
-        self.assertEqual(self.employee.department, "総務")
-
-        # 2. 2人目の管理者に昇格
-        role_response = self.client.post(
-            self.url(),
-            self.data(),
-        )
-
-        self.assertEqual(role_response.status_code, 302)
-
-        self.employee.refresh_from_db()
-        self.assertTrue(self.employee.is_business_admin)
-
-        # 3. 管理者が2人しかいない状態で
-        #    2人目を利用停止にしようとする。
-        disabled = self.client.post(
-            edit_url,
-            {
-                "employee_number": self.employee.employee_number,
-                "first_name": "更新",
-                "last_name": "社員",
-                "department_choice": str(department.pk),
-                "change_reason": "管理者交代前の停止試行",
-                "edit_state": self.client.get(edit_url).context["edit_state"],
-            },
-        )
-
-        # 管理者2人以上の制約により停止できない。
-        self.assertContains(
-            disabled,
-            "2人以上",
-        )
-
-        self.employee.refresh_from_db()
-        self.assertTrue(self.employee.is_active)

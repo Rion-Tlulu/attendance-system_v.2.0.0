@@ -1,4 +1,3 @@
-
 """
 SQLiteデータベースのバックアップ・復元確認。
 
@@ -39,15 +38,9 @@ from uuid import uuid4
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-sys.path.insert(
-    0,
-    str(PROJECT_ROOT),
-)
+sys.path.insert(0, str(PROJECT_ROOT))
 
-os.environ.setdefault(
-    "DJANGO_SETTINGS_MODULE",
-    "config.settings",
-)
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 import django
 
@@ -60,31 +53,26 @@ from django.conf import settings
 # バックアップ先
 # ==========================================
 
-BACKUP_DIR = (
-    Path.home()
-    / "attendance_private_backups"
-)
+BACKUP_DIR = Path.home() / "attendance_private_backups"
 
 
 # ==========================================
 # SQLiteの接続
 # ==========================================
 
+
 def connect_readonly(path):
     """SQLiteを読み取り専用で開く。"""
 
     path = Path(path).resolve()
 
-    return sqlite3.connect(
-        path.as_uri() + "?mode=ro",
-        uri=True,
-        timeout=30,
-    )
+    return sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=30)
 
 
 # ==========================================
 # 現在のDBファイルを取得
 # ==========================================
+
 
 def get_database_path():
     """開発環境のSQLiteデータベースを取得。"""
@@ -92,23 +80,17 @@ def get_database_path():
     database = settings.DATABASES["default"]
 
     if database["ENGINE"] != "django.db.backends.sqlite3":
-        raise RuntimeError(
-            "このスクリプトはSQLite専用です。"
-        )
+        raise RuntimeError("このスクリプトはSQLite専用です。")
 
     db_name = str(database["NAME"])
 
     if db_name == ":memory:":
-        raise RuntimeError(
-            "メモリDBのバックアップには対応していません。"
-        )
+        raise RuntimeError("メモリDBのバックアップには対応していません。")
 
     db_path = Path(db_name).resolve()
 
     if not db_path.is_file():
-        raise FileNotFoundError(
-            "SQLiteデータベースが見つかりません。"
-        )
+        raise FileNotFoundError("SQLiteデータベースが見つかりません。")
 
     return db_path
 
@@ -116,6 +98,7 @@ def get_database_path():
 # ==========================================
 # 整合性確認
 # ==========================================
+
 
 def check_integrity(db_path):
     """
@@ -126,15 +109,10 @@ def check_integrity(db_path):
     """
 
     with closing(connect_readonly(db_path)) as conn:
-
-        result = conn.execute(
-            "PRAGMA integrity_check"
-        ).fetchone()
+        result = conn.execute("PRAGMA integrity_check").fetchone()
 
         if result is None or result[0] != "ok":
-            raise RuntimeError(
-                "SQLite整合性チェックに失敗しました。"
-            )
+            raise RuntimeError("SQLite整合性チェックに失敗しました。")
 
         count = conn.execute(
             """
@@ -145,9 +123,7 @@ def check_integrity(db_path):
         ).fetchone()[0]
 
         if count == 0:
-            raise RuntimeError(
-                "テーブルが存在しません。"
-            )
+            raise RuntimeError("テーブルが存在しません。")
 
         return count
 
@@ -156,62 +132,35 @@ def check_integrity(db_path):
 # バックアップ処理
 # ==========================================
 
+
 def create_backup():
     """SQLiteのオンラインバックアップを作成。"""
 
     source_path = get_database_path()
 
-    BACKUP_DIR.mkdir(
-        mode=0o700,
-        parents=True,
-        exist_ok=True,
-    )
+    BACKUP_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
 
-    timestamp = datetime.now().strftime(
-        "%Y%m%d_%H%M%S"
-    )
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-    backup_name = (
-        f"attendance_{timestamp}_"
-        f"{uuid4().hex[:8]}.sqlite3"
-    )
+    backup_name = f"attendance_{timestamp}_{uuid4().hex[:8]}.sqlite3"
 
     destination_path = BACKUP_DIR / backup_name
 
     # 既存の控えは上書きも失敗時の削除もしない。新規作成できた場合だけ先へ進む。
     os.close(os.open(destination_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
     try:
-        with closing(
-            connect_readonly(source_path)
-        ) as source:
+        with closing(connect_readonly(source_path)) as source:
+            with closing(sqlite3.connect(str(destination_path), timeout=30)) as destination:
+                source.backup(destination, pages=128, sleep=0.25)
 
-            with closing(
-                sqlite3.connect(
-                    str(destination_path),
-                    timeout=30,
-                )
-            ) as destination:
-
-                source.backup(
-                    destination,
-                    pages=128,
-                    sleep=0.25,
-                )
-
-        table_count = check_integrity(
-            destination_path
-        )
+        table_count = check_integrity(destination_path)
 
         if destination_path.stat().st_size == 0:
-            raise RuntimeError(
-                "バックアップファイルが空です。"
-            )
+            raise RuntimeError("バックアップファイルが空です。")
 
     except Exception:
         # 作成失敗時の不完全ファイルを削除
-        destination_path.unlink(
-            missing_ok=True
-        )
+        destination_path.unlink(missing_ok=True)
         raise
 
     print("バックアップ成功")
@@ -266,29 +215,22 @@ def backup_numbering_ledger(database_backup_path, copy_ledger):
 # 最新バックアップの検索
 # ==========================================
 
+
 def get_latest_backup():
     """保存済みの最新バックアップを取得。"""
 
-    backups = list(
-        BACKUP_DIR.glob(
-            "attendance_*.sqlite3"
-        )
-    )
+    backups = list(BACKUP_DIR.glob("attendance_*.sqlite3"))
 
     if not backups:
-        raise FileNotFoundError(
-            "バックアップが見つかりません。"
-        )
+        raise FileNotFoundError("バックアップが見つかりません。")
 
-    return max(
-        backups,
-        key=lambda path: path.stat().st_mtime,
-    )
+    return max(backups, key=lambda path: path.stat().st_mtime)
 
 
 # ==========================================
 # 復元テスト
 # ==========================================
+
 
 def restore_test():
     """
@@ -299,39 +241,19 @@ def restore_test():
 
     backup_path = get_latest_backup()
 
-    original_table_count = check_integrity(
-        backup_path
-    )
+    original_table_count = check_integrity(backup_path)
 
-    with tempfile.TemporaryDirectory(
-        prefix="attendance_restore_test_"
-    ) as temp_directory:
+    with tempfile.TemporaryDirectory(prefix="attendance_restore_test_") as temp_directory:
+        restore_path = Path(temp_directory) / "restored.sqlite3"
 
-        restore_path = (
-            Path(temp_directory)
-            / "restored.sqlite3"
-        )
-
-        with closing(
-            connect_readonly(backup_path)
-        ) as source:
-
-            with closing(
-                sqlite3.connect(
-                    str(restore_path)
-                )
-            ) as destination:
-
+        with closing(connect_readonly(backup_path)) as source:
+            with closing(sqlite3.connect(str(restore_path))) as destination:
                 source.backup(destination)
 
-        restored_table_count = check_integrity(
-            restore_path
-        )
+        restored_table_count = check_integrity(restore_path)
 
         if restored_table_count != original_table_count:
-            raise RuntimeError(
-                "復元後のテーブル数が一致しません。"
-            )
+            raise RuntimeError("復元後のテーブル数が一致しません。")
 
         print("DB の復元確認: OK")
         print("復元元:", backup_path)
@@ -356,10 +278,7 @@ def restore_test():
         return 3
 
     print("復元テスト成功")
-    print(
-        "一時ファイルを削除しました。"
-        "元のデータベースは変更していません。"
-    )
+    print("一時ファイルを削除しました。元のデータベースは変更していません。")
     return 0
 
 
@@ -367,21 +286,11 @@ def restore_test():
 # 実行コマンド
 # ==========================================
 
-def main():
-    parser = argparse.ArgumentParser(
-        description=(
-            "SQLiteバックアップ・復元テスト"
-        )
-    )
 
-    parser.add_argument(
-        "command",
-        choices=[
-            "backup",
-            "restore-test",
-        ],
-        help="実行する操作",
-    )
+def main():
+    parser = argparse.ArgumentParser(description=("SQLiteバックアップ・復元テスト"))
+
+    parser.add_argument("command", choices=["backup", "restore-test"], help="実行する操作")
 
     args = parser.parse_args()
 

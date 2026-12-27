@@ -1,0 +1,32 @@
+{% if summary.in_progress %}
+<div class="notice-box notice-box--warning ai-notice"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>今月は途中経過のため、前月との差は表示していません。</p></div>
+{% elif summary.lacks_comparison and summary.current.has_records %}
+<div class="notice-box ai-notice"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>前月に比べられる勤務記録がないため、前月との差は表示していません。</p></div>
+{% endif %}
+{% with current_label=summary.current.label previous_label=summary.previous.label|default:"前月" previous_note=summary.previous.unfinalized_people %}
+<div class="ai-table-area">
+    <div class="table-wrap ai-table-wrap desktop-only" role="region" aria-label="{{ current_label }}の集計表" tabindex="0">
+        <table class="data-table data-table--center ai-table{% if not summary.shows_difference %} ai-table--plain{% endif %}">
+            <caption class="visually-hidden">{{ summary.current.month|date:"Y年n月" }}と前月の集計</caption>
+            <thead>
+                <tr>
+                    <th scope="col">項目</th>
+                    <th scope="col">{{ current_label }}{% if summary.in_progress %}（途中経過）{% endif %}</th>
+                    <th scope="col">{{ previous_label }}{% if previous_note %}（暫定）{% endif %}</th>
+                    {% if summary.shows_difference %}<th scope="col">前月差</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary.rows %}
+                <tr><th scope="row">{{ row.label }}</th><td>{{ row.current }}</td><td>{{ row.previous }}</td>{% if summary.shows_difference %}<td>{{ row.difference }}</td>{% endif %}</tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <dl class="mobile-cards ai-list" aria-label="{{ current_label }}の集計">
+        {% for row in summary.rows %}
+        <div><dt>{{ row.label }}</dt><dd><strong>{{ row.current }}</strong><span>前月 {{ row.previous }}{% if previous_note %}（暫定）{% endif %}{% if row.direction %}・{{ row.difference }}{% endif %}</span></dd></div>
+        {% endfor %}
+    </dl>
+</div>
+{% endwith %}

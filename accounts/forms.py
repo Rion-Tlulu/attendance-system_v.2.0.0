@@ -1,9 +1,5 @@
-
 from django import forms
-from django.contrib.auth.forms import (
-    AuthenticationForm,
-    PasswordChangeForm,
-)
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 
 
 class EmployeeAuthenticationForm(AuthenticationForm):
@@ -11,10 +7,7 @@ class EmployeeAuthenticationForm(AuthenticationForm):
 
     # 11章：アカウントの有無や停止状態は表示せず、共通の文言で案内する（画面設計 C01）。
     LOGIN_ERROR_MESSAGE = "社員番号またはパスワードを確認してください。"
-    error_messages = {
-        "invalid_login": LOGIN_ERROR_MESSAGE,
-        "inactive": LOGIN_ERROR_MESSAGE,
-    }
+    error_messages = {"invalid_login": LOGIN_ERROR_MESSAGE, "inactive": LOGIN_ERROR_MESSAGE}
 
     username = forms.CharField(
         label="社員番号",
@@ -32,13 +25,7 @@ class EmployeeAuthenticationForm(AuthenticationForm):
     )
 
     password = forms.CharField(
-        label="パスワード",
-        strip=False,
-        widget=forms.PasswordInput(
-            attrs={
-                "autocomplete": "off",
-            }
-        ),
+        label="パスワード", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "off"})
     )
 
     # 11章：C01 のパスワード欄の下に置く。初期オフ。認証に成功した場合に、
@@ -48,10 +35,7 @@ class EmployeeAuthenticationForm(AuthenticationForm):
         required=False,
         initial=False,
         widget=forms.CheckboxInput(
-            attrs={
-                "aria-describedby": "remember-login-help",
-                "data-remember-login": "",
-            }
+            attrs={"aria-describedby": "remember-login-help", "data-remember-login": ""}
         ),
     )
 
@@ -69,26 +53,18 @@ class EmployeePasswordChangeForm(PasswordChangeForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.fields["old_password"].label = (
-            "現在のパスワード"
-        )
-        self.fields["new_password1"].label = (
-            "新しいパスワード"
-        )
-        self.fields["new_password2"].label = (
-            "新しいパスワード（確認）"
+        self.fields["old_password"].label = "現在のパスワード"
+        self.fields["new_password1"].label = "新しいパスワード"
+        self.fields["new_password2"].label = "新しいパスワード（確認）"
+
+        self.fields["old_password"].widget.attrs.update({"autocomplete": "current-password"})
+
+        self.fields["new_password1"].widget.attrs.update(
+            {
+                "autocomplete": "new-password",
+                # 15章：入力前に 8〜16 文字の範囲を示す（password_fields.html の説明と関連付け）。
+                "aria-describedby": "id_new_password1-range id_new_password1_helptext",
+            }
         )
 
-        self.fields["old_password"].widget.attrs.update({
-            "autocomplete": "current-password",
-        })
-
-        self.fields["new_password1"].widget.attrs.update({
-            "autocomplete": "new-password",
-            # 15章：入力前に 8〜16 文字の範囲を示す（password_fields.html の説明と関連付け）。
-            "aria-describedby": "id_new_password1-range id_new_password1_helptext",
-        })
-
-        self.fields["new_password2"].widget.attrs.update({
-            "autocomplete": "new-password",
-        })
+        self.fields["new_password2"].widget.attrs.update({"autocomplete": "new-password"})

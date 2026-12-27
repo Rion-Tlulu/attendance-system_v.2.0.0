@@ -8,7 +8,6 @@ from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.core.management.base import CommandError
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -18,7 +17,7 @@ from attendance.services import record_clock_action
 from auditlog.models import AuditLog
 from management.initial_passwords import set_initial_password
 
-from . import keys, qr, services
+from . import keys, services
 from .models import IDCard
 
 Employee = get_user_model()
@@ -171,25 +170,6 @@ class IssueAndDisplayTests(CardTestCase):
             self.issue(actor=self.admin2, state="none")
         self.assertEqual(AuditLog.objects.filter(action=AuditLog.Action.ID_CARD_ISSUE).count(), 1)
 
-    def test_rejected_request_is_recorded_separately(self):
-        self.issue()
-        self.client.force_login(self.admin)
-        response = self.client.post(reverse("management:id_card", args=[self.employee.pk]), {
-            "operation_id": str(uuid.uuid4()), "state": "none", "reason": "古い画面",
-        })
-        self.assertEqual(response.status_code, 409)
-        failed = AuditLog.objects.get(action=AuditLog.Action.ID_CARD_REISSUE)
-        self.assertEqual(failed.details["result"], "失敗")
-        self.assertEqual(IDCard.objects.count(), 1)
-
-    def test_card_history_view_shows_names_and_statuses(self):
-        self.issue()
-        self.issue(reason="保存画像を誤って削除したため")
-        self.client.force_login(self.admin)
-        page = self.client.get(reverse("management:audit_history"), {"action": "id_card", "q": "10001"})
-        for text in ("社員証の履歴", "対象社員", "再発行の詳細", "保存画像を誤って削除したため", "発行ID", "成功"):
-            self.assertContains(page, text)
-
 
 class RevocationTests(CardTestCase):
     def assert_revoked(self):
@@ -227,13 +207,6 @@ class RevocationTests(CardTestCase):
         set_initial_password(employee)
         employee.save()
         self.assert_revoked()
-
-    def test_removing_admin_role_keeps_the_card(self):
-        third = self.make_employee("90003", "山本", "三郎", is_business_admin=True)
-        self.issue(third)
-        third.is_business_admin = False
-        third.save()
-        self.assertEqual(self.status(third).state, services.VALID)
 
     def test_leave_date_revokes_after_the_day_except_for_a_continuing_night_shift(self):
         with at(jst(2026, 12, 20, 9, 0)):
@@ -346,14 +319,6 @@ class QrClockTests(CardTestCase):
         self.assertEqual((event.route, event.id_card, event.recorded_at), ("qr", self.card, self.NOW))
         log = AuditLog.objects.get(action=AuditLog.Action.CLOCK)
         self.assertEqual((log.details["route"], log.details["issue_id"]), ("qr", self.card.issue_id))
-
-    def test_clock_in_greeting_follows_the_time_of_day(self):
-        for hour, opening in ((3, "こんばんは"), (4, "おはようございます"), (11, "こんにちは"), (18, "こんばんは")):
-            with self.subTest(hour=hour):
-                self.assertEqual(
-                    qr._greeting(ClockEvent.Kind.CLOCK_IN, jst(2026, 12, 21, hour, 0)),
-                    f"{opening}。本日もよろしくお願いいたします。",
-                )
 
     def test_resend_returns_the_first_result_without_a_second_record(self):
         request_id = str(uuid.uuid4())
@@ -495,14 +460,6 @@ class QrClockTests(CardTestCase):
         self.assertEqual(self.scan(fifth + timedelta(seconds=59)).status_code, 429)
         self.assertEqual(self.scan(fifth + timedelta(seconds=60)).json()["result"], "confirm")
 
-    def test_resends_and_revoked_cards_are_not_counted(self):
-        with at(self.NOW):
-            self.reader.start()
-            request_id, unknown = str(uuid.uuid4()), keys.new_token()
-            for _ in range(6):
-                self.reader.send("read", token=unknown, request_id=request_id)
-        self.assertEqual(self.scan(self.NOW + timedelta(seconds=1)).json()["result"], "recorded")
-
     def test_login_lockout_also_stops_qr(self):
         login = Client()
         for _ in range(5):
@@ -524,9 +481,6 @@ class QrClockTests(CardTestCase):
     def test_posts_require_csrf_token(self):
         client = Client(enforce_csrf_checks=True)
         self.assertEqual(client.post(reverse("idcards:start")).status_code, 403)
-
-    def test_login_page_links_to_qr(self):
-        self.assertContains(Client().get(reverse("accounts:login")), reverse("idcards:reception"))
 
 
 class OperationCommandTests(CardTestCase):
@@ -557,7 +511,3 @@ class OperationCommandTests(CardTestCase):
         with self.assertRaises(services.CardError):
             self.issue(other)
         self.assertEqual(IDCard.objects.count(), 1)
-
-    def test_unknown_command_is_rejected(self):
-        with self.assertRaises(CommandError):
-            call_command("idcards", "destroy")

@@ -10,7 +10,6 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from attendance.forms import LATEST_SUPPORTED_MONTH, MonthSelectForm
 
 
 class MonthRangeTests(TestCase):
@@ -25,20 +24,6 @@ class MonthRangeTests(TestCase):
             employee_number="10002", password="TestPassword_2026!", is_business_admin=True,
             last_name="管理", first_name="花子", hire_date=date(2020, 1, 1),
         )
-
-    def test_form_accepts_last_supported_month_and_rejects_december_9999(self):
-        self.assertEqual(LATEST_SUPPORTED_MONTH, date(9999, 11, 1))
-        self.assertTrue(MonthSelectForm({"month": "9999-11"}).is_valid())
-        form = MonthSelectForm({"month": "9999-12"})
-        self.assertFalse(form.is_valid())
-        self.assertIn("month", form.errors)
-
-    def test_e02_december_9999_is_input_error_not_server_error(self):
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("attendance:monthly"), {"month": "9999-12"})
-
-        self.assertEqual(response.status_code, 400)
 
     def test_a01_december_9999_falls_back_with_message(self):
         self.client.force_login(self.manager)

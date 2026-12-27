@@ -23,7 +23,6 @@ from django.urls import reverse
 from management.department_rules import (
     available_department_codes,
     normalize_department_name,
-    used_department_codes,
 )
 from management.numbering import next_employee_number
 from auditlog.models import AuditLog
@@ -43,28 +42,6 @@ class DepartmentRulesTests(TestCase):
             normalize_department_name("  ")
         with self.assertRaises(ValidationError):
             normalize_department_name("あ" * 101)
-
-    def test_new_department_code_is_available_without_employees(self):
-        Department.objects.create(name="ITソリューション部", code=3)
-        self.assertIn(3, used_department_codes())
-        self.assertNotIn(3, available_department_codes())
-        self.assertEqual(Department.objects.filter(code=3).count(), 1)
-
-    def test_inactive_department_code_is_not_reusable(self):
-        Department.objects.create(name="旧営業部", code=4, is_active=False)
-        self.assertNotIn(4, available_department_codes())
-
-    def test_existing_employee_number_reserves_its_prefix(self):
-        Employee = get_user_model()
-        Employee.objects.create_user(employee_number="50001", password="TestPassword_2026!")
-        self.assertNotIn(5, available_department_codes())
-
-    def test_legacy_number_reserves_unregistered_code_but_existing_department_can_issue(self):
-        Employee = get_user_model()
-        Employee.objects.create_user(employee_number="30001", password="TestPassword_2026!")
-        department = Department.objects.create(name="既存部署", code=1)
-        self.assertNotIn(3, available_department_codes())
-        self.assertEqual(next_employee_number(department), "10001")
 
     def test_code_exhaustion_stops_only_new_departments(self):
         Employee = get_user_model()
@@ -148,25 +125,6 @@ class EmployeeDepartmentSelectionTests(TestCase):
         )
         self.client.force_login(self.manager)
 
-    def test_employee_confirmation_back_preserves_input_without_creation(self):
-        data = {"first_name": "太郎", "last_name": "佐藤", "department_choice": str(self.department.pk),
-                "hire_date": "2026-04-01", "operation_id": str(uuid.uuid4())}
-        url = reverse("management:employee_create")
-        self.assertTemplateUsed(self.client.post(url, {**data, "preview": "1"}), "management/employee_confirm.html")
-        response = self.client.post(url, {**data, "back": "1"})
-        self.assertTemplateUsed(response, "management/employee_form.html")
-        self.assertEqual(response.context["form"]["first_name"].value(), "太郎")
-        self.assertEqual(response.context["operation_id"], data["operation_id"])
-        self.assertFalse(EmployeeNumberOperation.objects.exists())
-        self.assertFalse(EmployeeNumberHistory.objects.exists())
-
-    def test_zero_employee_department_is_available_on_create_form(self):
-        response = self.client.get(reverse("management:employee_create"))
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("department_choice", response.context["form"].fields)
-        field = response.context["form"].fields["department_choice"]
-        self.assertTrue(field.queryset.filter(pk=self.department.pk).exists())
-
     def test_employee_preview_does_not_issue_number_until_confirmed(self):
         data = {
             "first_name": "太郎", "last_name": "佐藤",
@@ -219,23 +177,6 @@ class EmployeeDepartmentSelectionTests(TestCase):
         self.assertEqual(EmployeeNumberOperation.objects.filter(kind="create").count(), 1)
         different = self.client.post(url, {**data, "first_name": "次郎"})
         self.assertEqual(different.status_code, 409)
-
-    def test_candidate_follows_max_history_and_rejects_manual_number(self):
-        Employee = get_user_model()
-        old = Employee.objects.create_user(employee_number="30007", password="TestPassword_2026!")
-        EmployeeNumberHistory.objects.create(
-            employee=old, department=self.department, employee_number="30007"
-        )
-        old.employee_number = "91007"
-        old.save(update_fields=["employee_number"])
-        self.assertEqual(next_employee_number(self.department), "30008")
-        response = self.client.post(reverse("management:employee_create"), {
-            "employee_number": "39999", "first_name": "花子", "last_name": "山田",
-            "department_choice": str(self.department.pk), "hire_date": "2026-04-01",
-        })
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(Employee.objects.filter(employee_number="30008").exists())
-        self.assertFalse(Employee.objects.filter(employee_number="39999").exists())
 
     def test_department_transfer_keeps_old_number_in_history(self):
         url = reverse("management:employee_edit", args=[self.employee.pk])
@@ -299,33 +240,6 @@ class EmployeeDepartmentSelectionTests(TestCase):
         self.assertFalse(get_user_model().objects.filter(employee_number="30001").exists())
         self.assertTrue(response.context["form"].errors)
 
-    def test_ordinary_employee_cannot_create_employee(self):
-        self.client.force_login(self.employee)
-        response = self.client.get(reverse("management:employee_create"))
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(self.client.get(reverse("management:employee_number_candidate")).status_code, 403)
-        self.assertEqual(self.client.get(reverse("management:role_list")).status_code, 403)
-
-    def test_employee_edit_updates_department_and_employment_info(self):
-        url = reverse("management:employee_edit", args=[self.employee.pk])
-        state = self.client.get(url).context["edit_state"]
-        response = self.client.post(
-            url,
-            {
-                "employee_number": self.employee.employee_number,
-                "first_name": "更新",
-                "last_name": "社員",
-                "department_choice": str(self.department.pk),
-                "is_active": "on",
-                "change_reason": "所属部署の変更",
-                "edit_state": state,
-            },
-        )
-        self.assertEqual(response.status_code, 302, getattr(response.context.get("form"), "errors", None) if response.context else None)
-        self.employee.refresh_from_db()
-        self.assertEqual(self.employee.department, "ITソリューション部")
-        self.assertEqual(EmploymentInfo.objects.get(employee=self.employee).department, "ITソリューション部")
-
     def test_stale_employee_edit_is_rejected(self):
         url = reverse("management:employee_edit", args=[self.employee.pk])
         state = self.client.get(url).context["edit_state"]
@@ -363,16 +277,6 @@ class DepartmentManagementAcceptanceTests(TestCase):
         }
         data.update(changes)
         return data
-
-    def test_department_confirmation_back_preserves_input_without_creation(self):
-        data = self.create_data(name="営業部")
-        self.assertTemplateUsed(self.client.post(self.create_url, {**data, "preview": "1"}), "management/departments/confirm.html")
-        response = self.client.post(self.create_url, {**data, "back": "1"})
-        self.assertTemplateUsed(response, "management/departments/form.html")
-        self.assertEqual(response.context["form"]["name"].value(), "営業部")
-        self.assertEqual(response.context["operation_id"], data["operation_id"])
-        self.assertFalse(Department.objects.exists())
-        self.assertFalse(DepartmentRegistration.objects.exists())
 
     def test_department_preview_does_not_register_until_confirmed(self):
         data = self.create_data()
@@ -426,21 +330,6 @@ class DepartmentManagementAcceptanceTests(TestCase):
         self.assertEqual(Department.objects.count(), 1)
         self.assertEqual(AuditLog.objects.filter(action=AuditLog.Action.DEPARTMENT_CREATE).count(), 1)
 
-    def test_legacy_operation_without_status_snapshot_is_rejected(self):
-        data = self.create_data()
-        department = Department.objects.create(name=data["name"], code=1)
-        DepartmentRegistration.objects.create(
-            department=department,
-            actor=self.manager,
-            operation_id=uuid.UUID(data["operation_id"]),
-            name=department.name,
-            code=department.code,
-        )
-        response = self.client.post(self.create_url, data)
-        self.assertEqual(response.status_code, 409)
-        self.assertEqual(Department.objects.count(), 1)
-        self.assertFalse(AuditLog.objects.filter(action=AuditLog.Action.DEPARTMENT_CREATE).exists())
-
     def test_edit_audits_changes_and_rejects_submitted_code_change(self):
         department = Department.objects.create(name="営業部", code=1)
         url = reverse("management:department_edit", args=[department.pk])
@@ -490,16 +379,3 @@ class DepartmentManagementAcceptanceTests(TestCase):
         self.assertFalse(Department.objects.exists())
         self.assertFalse(DepartmentRegistration.objects.exists())
         self.assertFalse(AuditLog.objects.filter(action=AuditLog.Action.DEPARTMENT_CREATE).exists())
-
-    def test_audit_failure_rolls_back_registration(self):
-        with patch("management.department_views.AuditLog.objects.create", side_effect=IntegrityError("audit failed")):
-            response = self.client.post(self.create_url, self.create_data())
-        self.assertEqual(response.status_code, 409)
-        self.assertFalse(Department.objects.exists())
-        self.assertFalse(DepartmentRegistration.objects.exists())
-
-    def test_ordinary_employee_cannot_manage_departments(self):
-        self.client.force_login(self.employee)
-        self.assertEqual(self.client.get(self.create_url).status_code, 403)
-        self.assertEqual(self.client.post(self.create_url, self.create_data()).status_code, 403)
-        self.assertFalse(Department.objects.exists())

@@ -12,11 +12,7 @@ from collections import defaultdict
 from datetime import date
 
 from attendance.models import BreakInterval, WorkSession
-from attendance.reporting import (
-    calculate_duration,
-    count_work_days,
-    format_duration,
-)
+from attendance.reporting import calculate_duration, count_work_days, format_duration
 
 
 def month_bounds(target_month):
@@ -89,22 +85,14 @@ def work_result(session, breaks):
     return "完了", seconds
 
 
-def build_work_hours_chart(
-    employee,
-    target_month,
-    *,
-    dom_id="f11-work",
-    snapshot=None,
-):
+def build_work_hours_chart(employee, target_month, *, dom_id="f11-work", snapshot=None):
     """E02/A04: 社員1人の対象月の実働時間。"""
 
     start, end = month_bounds(target_month)
 
     if snapshot is None:
         queryset = WorkSession.objects.filter(
-            employee=employee,
-            work_date__gte=start,
-            work_date__lt=end,
+            employee=employee, work_date__gte=start, work_date__lt=end
         )
         sessions, breaks_by_session = load_sessions_and_breaks(queryset)
         sessions_by_date = {item.work_date: item for item in sessions}
@@ -121,8 +109,9 @@ def build_work_hours_chart(
         else:
             frozen = frozen_by_date.get(work_day.isoformat())
             seconds = frozen["work_seconds"] if frozen else None
-            status = ("完了" if seconds is not None else
-                      frozen["record_state"] if frozen else "記録なし")
+            status = (
+                "完了" if seconds is not None else frozen["record_state"] if frozen else "記録なし"
+            )
 
         rows.append(
             {
@@ -147,13 +136,7 @@ def build_work_hours_chart(
     }
 
 
-def build_incomplete_count_chart(
-    target_month,
-    employee_ids,
-    *,
-    dom_id="f11-a01",
-    work_days=None,
-):
+def build_incomplete_count_chart(target_month, employee_ids, *, dom_id="f11-a01", work_days=None):
     """A01: 絞り込み済み社員の日別未完了件数。
 
     ページネーション前の社員IDを受け取る。

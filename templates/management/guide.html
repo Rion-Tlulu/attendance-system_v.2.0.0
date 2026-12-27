@@ -19,6 +19,8 @@
             <a class="chev-link" href="#idcards"><span>社員証の発行と失効</span></a>
             <a class="chev-link" href="#review"><span>修正申請の確認</span></a>
             <a class="chev-link" href="#closing"><span>月次確定とCSV出力</span></a>
+            <a class="chev-link" href="#ai-analysis"><span>AI勤怠分析</span></a>
+            <a class="chev-link" href="#ai-setup"><span>AI分析の設定方法</span></a>
             <a class="chev-link" href="#roles"><span>権限の管理</span></a>
             <a class="chev-link" href="#troubleshoot"><span>困ったとき</span></a>
         </div>
@@ -67,6 +69,19 @@
         <p>未完了の記録や審査中の申請があると確定できません。自分の月次は別の管理者が確定します。確定後の訂正は、理由を入力して確定を解除してから行います。解除・再確定すると以前の出力IDは失効するため、CSVを取り直してください。</p>
         <a class="btn" href="{% url 'management:attendance_list' %}">勤怠一覧を開く</a>
     </section>
+
+    <section id="ai-analysis" class="card" aria-labelledby="ai-analysis-title">
+        <h2 class="section-bar" id="ai-analysis-title">全社員・社員別の勤怠をAIで分析する</h2>
+        <ol>
+            <li><strong>「AI勤怠分析」を開く。</strong>「管理者メニュー」→「勤怠管理」から選びます。最初は「全社員」の当月が表示されます。</li>
+            <li><strong>月を選んで分析する。</strong>人数・実働・未完了・確定状況を確認し、「AIで分析する」を押します。未完了があれば「勤怠一覧を開く」で確認します。</li>
+            <li><strong>社員別に確認する。</strong>「社員別」で対象社員を選び、「表示」を押してから分析します。日別の記録は「月次詳細を開く」で確認します。</li>
+        </ol>
+        <p>全社員には、対象月に在籍日がある社員を、停止中・退社済みも含めて数えます。確定済みの社員は確定版、それ以外は現在の記録を使い、申請中の内容は含めません。結果は参考情報で、人事評価や順位付けには使わないでください。実行の記録は「操作履歴」の「AI勤怠分析」で確認できます。</p>
+        <a class="btn" href="{% url 'management:ai_analysis' %}">AI勤怠分析を開く</a>
+    </section>
+
+    {% include "analysis/_setup_guide.html" %}
 
     <section id="roles" class="card" aria-labelledby="roles-title">
         <h2 class="section-bar" id="roles-title">業務管理者の権限を管理する</h2>

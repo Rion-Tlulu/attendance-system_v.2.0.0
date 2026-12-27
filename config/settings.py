@@ -39,10 +39,7 @@ SECRET_KEY_FALLBACKS = [
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = [
-    "127.0.0.1",
-    "localhost",
-]
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 
 # Application definition
@@ -71,6 +68,8 @@ INSTALLED_APPS = [
     "notifications.apps.NotificationsConfig",
     # デジタル社員証と QR 打刻
     "idcards.apps.IdcardsConfig",
+    # AI勤怠分析（同じPCの Ollama）
+    "analysis.apps.AnalysisConfig",
 ]
 
 MIDDLEWARE = [
@@ -82,10 +81,9 @@ MIDDLEWARE = [
     "accounts.audit_context.AuditActorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-
     "accounts.middleware.InitialPasswordRequiredMiddleware",
     "notifications.middleware.NotificationDestinationMiddleware",
-    "axes.middleware.AxesMiddleware"
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -101,9 +99,9 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "notifications.context_processors.notification_counts",
-            ],
+            ]
         },
-    },
+    }
 ]
 
 WSGI_APPLICATION = "config.wsgi.application"
@@ -135,10 +133,7 @@ DATABASES = {
         # 既定の DEFERRED では「読んでから書く」処理が重なると、後続は待たずに
         # database is locked で失敗する。IMMEDIATE で開始時に書き込みロックを取り、
         # 後続を最大 timeout 秒待たせて順番に処理する。
-        "OPTIONS": {
-            "transaction_mode": "IMMEDIATE",
-            "timeout": 20,
-        },
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
     }
 }
 
@@ -147,35 +142,30 @@ NUMBERING_LEDGER_PATH = Path(
 )
 
 # 社員証の専用鍵。DB と別のファイルに置く（最初の発行時に自動で作る）。
-IDCARD_KEY_PATH = Path(
-    os.getenv("IDCARD_KEY_PATH", str(BASE_DIR / ".local" / "idcard.key"))
-)
+IDCARD_KEY_PATH = Path(os.getenv("IDCARD_KEY_PATH", str(BASE_DIR / ".local" / "idcard.key")))
+
+# AI勤怠分析（要件定義書 27〜31章）。送信先は analysis/ollama.py で 127.0.0.1:11434 に固定する。
+# モデルの名称とダイジェストを登録し、架空データで試してから有効にする（docs/local-setup.md）。
+AI_ANALYSIS_ENABLED = os.getenv("AI_ANALYSIS_ENABLED", "False").strip().lower() == "true"
+AI_ANALYSIS_MODEL = os.getenv("AI_ANALYSIS_MODEL", "").strip()
+AI_ANALYSIS_MODEL_DIGEST = os.getenv("AI_ANALYSIS_MODEL_DIGEST", "").strip().lower()
+AI_ANALYSIS_TIMEOUT_SECONDS = 60
+# 同時に1件だけ実行するためのロック。未設定なら一時フォルダーに置き、同じPCのサーバーで共有する。
+AI_ANALYSIS_LOCK_PATH = os.getenv("AI_ANALYSIS_LOCK_PATH", "").strip()
 
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "UserAttributeSimilarityValidator"
-        ),
-    },
+    {"NAME": ("django.contrib.auth.password_validation.UserAttributeSimilarityValidator")},
     {
         # 11・15章：本人が設定するパスワードは 8〜16 文字（両端を含む）。
         "NAME": "accounts.validators.PasswordLengthRangeValidator",
-        "OPTIONS": {
-            "min_length": 8,
-            "max_length": 16,
-        },
+        "OPTIONS": {"min_length": 8, "max_length": 16},
     },
-    {
-        "NAME": ("django.contrib.auth.password_validation." "CommonPasswordValidator"),
-    },
-    {
-        "NAME": ("django.contrib.auth.password_validation." "NumericPasswordValidator"),
-    },
+    {"NAME": ("django.contrib.auth.password_validation.CommonPasswordValidator")},
+    {"NAME": ("django.contrib.auth.password_validation.NumericPasswordValidator")},
 ]
 
 
@@ -196,9 +186,7 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
-STATICFILES_DIRS = [
-    BASE_DIR / "static",
-]
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -234,9 +222,7 @@ AXES_COOLOFF_TIME = timedelta(minutes=10)
 
 AXES_USE_ATTEMPT_EXPIRATION = True
 
-AXES_LOCKOUT_PARAMETERS = [
-    ["username", "ip_address"],
-]
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 
 AXES_USERNAME_FORM_FIELD = "username"
 
@@ -247,8 +233,16 @@ AXES_USERNAME_CALLABLE = "accounts.login_identifiers.axes_username"
 # 失敗記録の送信値やログに認証情報・遷移先の検索条件を残さない。
 # password は django-axes が常に伏せる。
 AXES_SENSITIVE_PARAMETERS = [
-    "username", "employee_number", "ip_address", "csrfmiddlewaretoken",
-    "next", "old_password", "new_password1", "new_password2", "sessionid", "saved_login",
+    "username",
+    "employee_number",
+    "ip_address",
+    "csrfmiddlewaretoken",
+    "next",
+    "old_password",
+    "new_password1",
+    "new_password2",
+    "sessionid",
+    "saved_login",
 ]
 
 # U07：ロック中は日本語の共通案内を表示する（既定の英文テキストを使わない）。

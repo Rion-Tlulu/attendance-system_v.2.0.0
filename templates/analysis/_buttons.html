@@ -1,0 +1,4 @@
+<div class="ai-action">
+    <button type="button" class="btn" data-ai-run{% if panel_state != "ready" %} disabled{% endif %}>{% if scope == "all" %}{% include "analysis/_sparkle.html" %} {% elif scope %}<i class="fa-solid fa-play" aria-hidden="true"></i> {% endif %}AIで分析する</button>
+    <button type="button" class="btn btn--danger" data-ai-cancel hidden><i class="fa-solid fa-stop" aria-hidden="true"></i> 分析を中止する</button>
+</div>

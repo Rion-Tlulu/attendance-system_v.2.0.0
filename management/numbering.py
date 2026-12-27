@@ -32,9 +32,7 @@ def next_employee_number(department):
         )
     )
     issued = [
-        int(number[1:])
-        for number in numbers
-        if re.fullmatch(rf"{prefix}[0-9]{{4}}", number or "")
+        int(number[1:]) for number in numbers if re.fullmatch(rf"{prefix}[0-9]{{4}}", number or "")
     ]
     serial = max(issued, default=0) + 1
     if serial > 9999:
@@ -45,7 +43,5 @@ def next_employee_number(department):
 def issue_employee_number(*, department, employee):
     """発行済み番号を削除不可の履歴に保存する。"""
     EmployeeNumberHistory.objects.create(
-        department=department,
-        employee=employee,
-        employee_number=employee.employee_number,
+        department=department, employee=employee, employee_number=employee.employee_number
     )

@@ -97,7 +97,9 @@ def check_private_path(path):
     """DB と個人情報を含む採番台帳を、静的ファイルの配信対象から外す。"""
     public_roots = [(BASE_DIR / "staticfiles").resolve(), (BASE_DIR / "static").resolve()]
     if any(path == root or root in path.parents for root in public_roots):
-        raise ImproperlyConfigured("DB・採番台帳・社員証の鍵を公開ディレクトリに置かないでください。")
+        raise ImproperlyConfigured(
+            "DB・採番台帳・社員証の鍵を公開ディレクトリに置かないでください。"
+        )
 
 
 def sqlite_database_path():
@@ -181,7 +183,6 @@ if SECURE_HSTS_SECONDS < 0:
     raise ImproperlyConfigured("DJANGO_HSTS_SECONDS は0以上にしてください。")
 
 
-
 def env_flag(name, default=False):
     """true / false の環境変数を真偽値で返す（未設定なら default）。"""
 
@@ -235,33 +236,13 @@ APP_LOG_LEVEL = os.environ.get("DJANGO_APP_LOG_LEVEL", "WARNING").strip().upper(
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "formatters": {
-        "standard": {
-            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
-        },
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "standard",
-        },
-    },
+    "formatters": {"standard": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "standard"}},
     # アプリ内のロガー（attendance.*・corrections.*・management.* など）は root へ伝わる。
-    "root": {
-        "handlers": ["console"],
-        "level": APP_LOG_LEVEL,
-    },
+    "root": {"handlers": ["console"], "level": APP_LOG_LEVEL},
     "loggers": {
-        "django.request": {
-            "handlers": ["console"],
-            "level": "ERROR",
-            "propagate": False,
-        },
+        "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
         # CSRF 失敗・不正な Host ヘッダーなど
-        "django.security": {
-            "handlers": ["console"],
-            "level": "WARNING",
-            "propagate": False,
-        },
+        "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
     },
 }

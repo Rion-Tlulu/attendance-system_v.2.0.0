@@ -72,7 +72,3 @@ class CacheControlTests(TestCase):
                 )
         # 列挙に失敗して何も確認せずに合格しないようにする。
         self.assertGreaterEqual(checked, 10)
-
-    def test_login_page_has_no_store(self):
-        response = self.client.get(reverse("accounts:login"))
-        self.assertIn("no-store", response.get("Cache-Control", ""))

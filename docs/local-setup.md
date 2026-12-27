@@ -91,7 +91,7 @@ python manage.py runserver 127.0.0.1:8000
 source .venv/Scripts/activate
 python -m pip install -r requirements.txt   # segno（QRの生成）が追加されます
 python manage.py migrate --plan
-python manage.py migrate                    # 社員証の表と、打刻経路の列を追加します
+python manage.py migrate                    # 社員証の表と打刻経路の列、操作履歴の種別（AI勤怠分析）を追加します
 python manage.py check
 ```
 
@@ -114,6 +114,39 @@ python manage.py check
 | `python manage.py idcards sweep` | 退社などの失効を記録し、期限切れの暗号文を消去（`notify_incomplete` の日次実行でも行います） |
 
 DBを復元した場合は、`restore` → 照合 → `open` → 再発行の順で進めます。古い画像が使えず、新しい社員証で打刻できることを確認してください。
+
+## AI勤怠分析の準備
+
+任意の機能です。準備が済むまでは、集計表と「設定方法を見る」の案内だけを表示します。分析は、サーバーと同じPCのOllamaだけで行います。
+
+1. [Ollamaの公式サイト](https://ollama.com/download/windows)からWindows版を入れ、PowerShellでモデルを取得します（約1.4GB。インターネット接続が必要なのはこのときだけです）。
+
+   ```powershell
+   ollama pull qwen3:1.7b
+   ollama ls
+   ```
+
+2. クラウド機能を止めます。次を実行してから、通知領域のOllamaを完全に終了し、起動し直します。
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable("OLLAMA_NO_CLOUD", "1", "User")
+   ```
+
+   `%LOCALAPPDATA%\Ollama\server.log` に `Ollama cloud disabled: true` と出ていれば完了です。
+
+3. `python manage.py ai_analysis status` を実行し、表示された `AI_ANALYSIS_MODEL` と `AI_ANALYSIS_MODEL_DIGEST` の2行を `.env` に書きます。
+4. インターネットを切り、`python manage.py ai_analysis trial` を実行します。要件定義書28章の架空データだけを使い、DBの勤怠は読みません。初めて動かすPCでは、GPUの準備のため最初の1回だけ数分かかることがあります。
+5. 結果を確認できたら `.env` に `AI_ANALYSIS_ENABLED=True` を書き、サーバーを起動し直します。
+
+| 確認すること | 動作 |
+| --- | --- |
+| 送信先 | `127.0.0.1:11434` に固定。設定では変えられず、プロキシとリダイレクトも使いません |
+| クラウド機能 | 分析のたびに確認し、無効だと確認できなければ実行しません |
+| モデル | 名称とダイジェストが登録と一致するときだけ使います。モデルを更新したら、3と4をやり直してください |
+| 同時実行・制限時間 | PC全体で1件ずつ、最大60秒。使用中や時間切れのときは、理由と「再試行」を表示します |
+| 残す記録 | 操作履歴に実行者・対象範囲・対象の内部ID・対象月・モデル名・結果・所要時間だけを残します |
+
+止めるときは `.env` の `AI_ANALYSIS_ENABLED` を `False` に戻し、サーバーを起動し直します。Ollamaのデバッグ出力（`OLLAMA_DEBUG`）は、入力がログに残るおそれがあるため有効にしないでください。
 
 ## 過去の版から更新する場合（v1.5.9の内容）
 
@@ -181,11 +214,24 @@ python manage.py test --settings=config.settings_test
 
 ## 検証の記録
 
+### v2.0.0 AI勤怠分析（2026年12月27日）
+
+架空データで確認しました。環境：Windows 11 Pro、Core i7-11800H、メモリ32GB、GeForce RTX 3060 Laptop（6GB）、Python 3.14.7、Ollama 0.40.26、qwen3:1.7b（ダイジェスト `8f68893c685c…`）。
+
+| 検証項目 | 結果 |
+| --- | --- |
+| 自動テスト | 385件合格（うちAI勤怠分析45件）。失敗・エラーは0件 |
+| 実モデルの回答（24通り） | 24件すべてが形式・根拠の検証に合格。未完了がある16件と、実働と日数の増減が逆の3件では、その項目がすべて選ばれた |
+| 応答時間 | モデルの読み込み後は約1秒、Ollamaの起動直後は約5秒。このPCで初めて動かしたときは、GPUの準備に1〜2分かかり、60秒の制限を超えた（`trial` で先に済ませる） |
+| ローカル限定 | Ollamaを `OLLAMA_NO_CLOUD=1` で起動して確認。分析画面から外部への通信は0件 |
+| ブラウザー（Chromium） | 実行・中止・再試行・年月の変更・「戻る」・ログアウト後の「戻る」・キーボード操作を確認。320・375・1000・1440px幅で横方向のはみ出しなし。axeの指摘なし |
+| 未実施 | ネットワークを切断した状態での分析、qwen3:4b、GPUのないPC、分析中の20人同時打刻、メモリ使用量の計測、文字サイズ200％、NVDA、スマートフォン実機、Safari・Firefox |
+
 ### v2.0.0（2026年12月24日）
 
 | 検証項目 | 結果 |
 | --- | --- |
-| 自動テスト | 593件合格（うち社員証・QR打刻40件、LAN用サーバー3件）。失敗・エラーは0件 |
+| 自動テスト | 340件合格（うち社員証・QR打刻33件、LAN用サーバー3件）。失敗・エラーは0件。重複する確認を整理し、593件から減らしました（2026年12月25日） |
 | Djangoの構成・マイグレーション差分 | 指摘なし。`pip check` の指摘なし |
 | ブラウザー（Chromium） | 発行・表示・画像保存・QRでの出勤と退勤確認・休憩中の案内・停止を確認。320・390・768・1280px幅で横方向のはみ出しなし |
 | LAN用のHTTPSサーバー | このPC内（127.0.0.1）で起動し、ログイン、Secure属性のCookie、カメラの起動と中止を確認 |

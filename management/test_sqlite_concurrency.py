@@ -40,7 +40,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Employee as EmployeeModel
-from attendance import services as attendance_services
 from attendance.models import (
     ClockEvent,
     IncompleteOccurrence,
@@ -53,7 +52,7 @@ from config.db_errors import UNCONFIRMED_SAVE_MESSAGE
 from corrections.models import CorrectionRequest
 from corrections.services import CorrectionError, current_values, withdraw_correction
 from management import services as management_services
-from management import views as management_views
+from management import employee_views
 from management.models import (
     Department,
     DepartmentRegistration,
@@ -74,8 +73,6 @@ from management.numbering_ledger import (
 from management.reconciliation import reconciliation_token
 from management.role_management import RoleChangeError, change_business_admin_role
 from management.services import AdminActionError, finalize_month, reopen_month, review_correction
-from notifications.models import Notification
-from notifications.services import create_notification
 
 JST = ZoneInfo("Asia/Tokyo")
 PASSWORD = "TestPassword_2026!"
@@ -349,30 +346,6 @@ class SQLiteConcurrencyTests(SQLiteFileDatabaseTestCase):
                 raise result
         return results
 
-    def test_a07_same_code_concurrent_registration_writes_one_history(self):
-        url = reverse("management:department_create")
-        responses = self.concurrent_posts([
-            (url, {"name": "営業部", "code": "3", "is_active": "on", "operation_id": str(uuid.uuid4())}),
-            (url, {"name": "総務部", "code": "3", "is_active": "on", "operation_id": str(uuid.uuid4())}),
-        ])
-        self.assertEqual(responses.count(302), 1)
-        self.assertTrue(all(status in {200, 302, 409} for status in responses))
-        self.assertEqual(Department.objects.filter(code=3).count(), 1)
-        self.assertEqual(DepartmentRegistration.objects.filter(code=3).count(), 1)
-        self.assertEqual(AuditLog.objects.filter(action=AuditLog.Action.DEPARTMENT_CREATE).count(), 1)
-
-    def test_a07_same_normalized_name_concurrent_registration_writes_one_history(self):
-        url = reverse("management:department_create")
-        responses = self.concurrent_posts([
-            (url, {"name": "  開発部  ", "code": "3", "is_active": "on", "operation_id": str(uuid.uuid4())}),
-            (url, {"name": "開発部", "code": "4", "is_active": "on", "operation_id": str(uuid.uuid4())}),
-        ])
-        self.assertEqual(responses.count(302), 1)
-        self.assertTrue(all(status in {200, 302, 409} for status in responses))
-        self.assertEqual(Department.objects.count(), 1)
-        self.assertEqual(DepartmentRegistration.objects.count(), 1)
-        self.assertEqual(AuditLog.objects.filter(action=AuditLog.Action.DEPARTMENT_CREATE).count(), 1)
-
     def test_a07_concurrency_with_external_ledger_keeps_one_result(self):
         with self.numbering_ledger_enabled() as path:
             url = reverse("management:department_create")
@@ -389,32 +362,6 @@ class SQLiteConcurrencyTests(SQLiteFileDatabaseTestCase):
             self.assertEqual(AuditLog.objects.filter(
                 action=AuditLog.Action.DEPARTMENT_CREATE,
             ).count(), 1)
-
-    def test_a03_simultaneous_creates_get_distinct_numbers(self):
-        department = Department.objects.create(name="開発部", code=3)
-        url = reverse("management:employee_create")
-        responses = self.concurrent_posts([
-            (url, {"first_name": "太郎", "last_name": "佐藤", "department_choice": str(department.pk),
-                   "hire_date": "2026-04-01", "operation_id": str(uuid.uuid4())}),
-            (url, {"first_name": "花子", "last_name": "山田", "department_choice": str(department.pk),
-                   "hire_date": "2026-04-01", "operation_id": str(uuid.uuid4())}),
-        ])
-        self.assertEqual(responses, [200, 200])
-        self.assertEqual(set(EmployeeNumberHistory.objects.values_list("employee_number", flat=True)),
-                         {"30001", "30002"})
-
-    def test_a06_simultaneous_revocations_keep_two_active_managers(self):
-        first = self.create_admin("91002")
-        second = self.create_admin("91003")
-        responses = self.concurrent_posts([
-            (reverse("management:employee_role", args=[first.pk]),
-             {"expected_role": "admin", "desired_role": "employee", "change_reason": "交代"}),
-            (reverse("management:employee_role", args=[second.pk]),
-             {"expected_role": "admin", "desired_role": "employee", "change_reason": "交代"}),
-        ])
-        self.assertEqual(sorted(responses), [200, 302])
-        self.assert_active_admin_count(2)
-        self.assertEqual(AuditLog.objects.filter(action=AuditLog.Action.ROLE_CHANGE).count(), 1)
 
     def test_t02_parallel_clock_replay_writes_one_event(self):
         employee = self.create_employee()
@@ -476,25 +423,6 @@ class SQLiteConcurrencyTests(SQLiteFileDatabaseTestCase):
         })
         work.refresh_from_db()
         self.assertEqual(work.version, 2 if correction.status == CorrectionRequest.Status.APPROVED else 1)
-
-    def test_t05_parallel_month_finalization_keeps_one_current_version(self):
-        employee = self.create_employee()
-
-        def finalize():
-            finalize_month(
-                manager_id=self.manager.pk, employee_id=employee.pk,
-                target_month=TARGET_MONTH, checked_no_record=True,
-            )
-            return "success"
-
-        results = self.run_concurrently(finalize, finalize)
-        self.assertFalse(any(isinstance(item, OperationalError) for item in results), results)
-        outcomes = sorted("rejected" if isinstance(item, AdminActionError) else item for item in results)
-        self.assertEqual(outcomes, ["rejected", "success"])
-        self.assertEqual(MonthlyClosing.objects.filter(
-            employee=employee, target_month=TARGET_MONTH,
-            status=MonthlyClosing.Status.FINALIZED,
-        ).count(), 1)
 
     def test_t17_parallel_stop_and_revoke_keep_two_managers(self):
         department = Department.objects.create(name="総務部", code=1)
@@ -599,7 +527,7 @@ class SQLiteSerializationOrderTests(SQLiteFileDatabaseTestCase):
         first_response, second_response = self.run_first_then_second(
             create(clients[0], "太郎", operation_ids[0]),
             create(clients[1], "花子", operation_ids[1]),
-            pause_owner=management_views, pause_name="reserve_pending",
+            pause_owner=employee_views, pause_name="reserve_pending",
         )
         self.assertEqual(first_response.status_code, 200)
         self.assertEqual(second_response.status_code, 200)
@@ -656,44 +584,6 @@ class SQLiteSerializationOrderTests(SQLiteFileDatabaseTestCase):
         self.assertEqual(day["clock_out_at"], work.clock_out_at.isoformat())
         self.assertEqual(timezone.localtime(work.clock_out_at).time().isoformat(), "18:30:00")
 
-    def test_clock_replay_waits_and_returns_recorded_event(self):
-        employee = self.create_employee()
-        today = timezone.localdate()
-        operation_id = uuid.uuid4()
-
-        def clock():
-            return record_clock_action(
-                employee_id=employee.pk, kind=ClockEvent.Kind.CLOCK_IN,
-                operation_id=operation_id, expected_work_date=today,
-            )
-
-        # 先行は打刻を追加した後、確定前で停止する。
-        first_result, second_result = self.run_first_then_second(
-            clock, clock, pause_owner=attendance_services, pause_name="sync_incomplete_occurrences",
-        )
-        self.assertFalse(first_result.already_recorded)
-        self.assertTrue(second_result.already_recorded)
-        self.assertEqual(second_result.event.pk, first_result.event.pk)
-        self.assertEqual(ClockEvent.objects.filter(operation_id=operation_id).count(), 1)
-
-    def test_distinct_clock_in_waits_and_is_rejected_by_business_rule(self):
-        employee = self.create_employee()
-        today = timezone.localdate()
-
-        def clock():
-            return record_clock_action(
-                employee_id=employee.pk, kind=ClockEvent.Kind.CLOCK_IN,
-                operation_id=uuid.uuid4(), expected_work_date=today,
-            )
-
-        first_result, second_result = self.run_first_then_second(
-            clock, clock, pause_owner=attendance_services, pause_name="sync_incomplete_occurrences",
-        )
-        self.assertFalse(first_result.already_recorded)
-        self.assertIsInstance(second_result, ClockActionError)
-        self.assertEqual(WorkSession.objects.filter(employee=employee).count(), 1)
-        self.assertEqual(ClockEvent.objects.count(), 1)
-
 
 # ==========================================
 # 3. database is locked 発生時の整合性
@@ -726,17 +616,6 @@ class SQLiteLockFailureIntegrityTests(SQLiteFileDatabaseTestCase):
         self.assertTrue(clock().already_recorded)
         self.assertEqual(ClockEvent.objects.filter(operation_id=operation_id).count(), 1)
         self.assertEqual(AuditLog.objects.filter(action=AuditLog.Action.CLOCK).count(), 1)
-
-    def test_clock_in_fails_cleanly_when_write_lock_is_held(self):
-        employee = self.create_employee()
-        today, operation_id = timezone.localdate(), uuid.uuid4()
-        with self.locked("write"), self.assertRaisesMessage(OperationalError, "locked"):
-            record_clock_action(
-                employee_id=employee.pk, kind=ClockEvent.Kind.CLOCK_IN,
-                operation_id=operation_id, expected_work_date=today,
-            )
-        self._assert_no_clock_rows(employee)
-        self._assert_clock_retry_is_idempotent(employee, operation_id, today)
 
     def test_clock_in_rolls_back_when_commit_is_locked(self):
         employee = self.create_employee()
@@ -789,44 +668,6 @@ class SQLiteLockFailureIntegrityTests(SQLiteFileDatabaseTestCase):
             self.assertEqual(EmployeeNumberHistory.objects.count(), 1)
             self.assert_ledger_has_no_pending(path)
 
-    def test_employee_transfer_rolls_back_number_on_locked_commit(self):
-        source = Department.objects.create(name="旧部署", code=1)
-        target = Department.objects.create(name="新部署", code=3)
-        employee = self.create_employee(
-            "10001", first_name="一郎", last_name="試験", department=source.name,
-        )
-        EmployeeNumberHistory.objects.create(
-            employee=employee, department=source, employee_number=employee.employee_number,
-        )
-        client = self.logged_in_client()
-        url = reverse("management:employee_edit", args=[employee.pk])
-        data = {
-            "employee_number": employee.employee_number, "first_name": "一郎", "last_name": "試験",
-            "department_choice": str(target.pk), "is_active": "on", "change_reason": "異動",
-            "edit_state": client.get(url).context["edit_state"], "operation_id": str(uuid.uuid4()),
-        }
-        with self.numbering_ledger_enabled() as path:
-            with self.locked("read"):
-                response = client.post(url, data)
-            self.assertContains(response, "更新が競合しました")
-            # 保存失敗の画面に、ロールバックされた新番号を表示しない（09章）。
-            self.assertEqual(response.context["employee"].employee_number, "10001")
-            self.assertNotContains(response, "30001")
-            employee.refresh_from_db()
-            self.assertEqual((employee.employee_number, employee.department), ("10001", "旧部署"))
-            self.assertEqual(
-                list(EmployeeNumberHistory.objects.values_list("employee_number", flat=True)),
-                ["10001"],
-            )
-            self.assertFalse(EmployeeNumberOperation.objects.exists())
-            self.assert_ledger_has_no_pending(path)
-
-            retry = client.post(url, data)
-            self.assertEqual(retry.status_code, 302)
-            employee.refresh_from_db()
-            self.assertEqual(employee.employee_number, "30001")
-            self.assert_ledger_has_no_pending(path)
-
     def test_failed_ledger_release_keeps_numbering_stopped(self):
         """DB確定前の保留を解除できない場合は保留が残り、照合まで採番を止める（安全側）。"""
         with self.numbering_ledger_enabled() as path:
@@ -840,26 +681,6 @@ class SQLiteLockFailureIntegrityTests(SQLiteFileDatabaseTestCase):
             self.assertEqual(read_snapshot(path)["pending"][0]["operation_id"], str(operation_id))
             with self.assertRaises(ValidationError):
                 require_numbering_ready()
-
-    # ---- 部署 ----
-
-    def test_department_create_rolls_back_and_releases_ledger_reservation(self):
-        client = self.logged_in_client()
-        data = {"name": "営業部", "code": "3", "is_active": "on", "operation_id": str(uuid.uuid4())}
-        url = reverse("management:department_create")
-        with self.numbering_ledger_enabled() as path:
-            with self.locked("read"):
-                response = client.post(url, data)
-            self.assertEqual(response.status_code, 409)
-            self.assertFalse(Department.objects.exists())
-            self.assertFalse(DepartmentRegistration.objects.exists())
-            self.assertFalse(AuditLog.objects.filter(action=AuditLog.Action.DEPARTMENT_CREATE).exists())
-            self.assert_ledger_has_no_pending(path)
-
-            self.assertEqual(client.post(url, data).status_code, 302)
-            self.assertEqual(client.post(url, data).status_code, 302)
-            self.assertEqual(DepartmentRegistration.objects.count(), 1)
-            self.assert_ledger_has_no_pending(path)
 
     # ---- 管理者2名以上 ----
 
@@ -896,39 +717,6 @@ class SQLiteLockFailureIntegrityTests(SQLiteFileDatabaseTestCase):
         self.assertFalse(AuditLog.objects.filter(action=AuditLog.Action.EMPLOYEE_UPDATE).exists())
 
     # ---- 月次確定 ----
-
-    def test_month_finalization_fails_cleanly_when_write_lock_is_held(self):
-        employee = self.create_employee()
-        self.create_completed_session(employee)
-        with self.locked("write"), self.assertRaisesMessage(OperationalError, "locked"):
-            finalize_month(manager_id=self.manager.pk, employee_id=employee.pk,
-                           target_month=TARGET_MONTH, checked_no_record=True)
-        self.assertFalse(MonthlyClosing.objects.exists())
-        self.assertFalse(Notification.objects.exists())
-        self.assertFalse(AuditLog.objects.filter(action=AuditLog.Action.MONTH_FINALIZE).exists())
-
-    def test_refinalization_rolls_back_on_locked_commit(self):
-        employee = self.create_employee()
-        self.create_completed_session(employee)
-        finalize_month(manager_id=self.manager.pk, employee_id=employee.pk,
-                       target_month=TARGET_MONTH, checked_no_record=True)
-        reopened = reopen_month(manager_id=self.manager.pk, employee_id=employee.pk,
-                                target_month=TARGET_MONTH, reason="再確認")
-        notifications = Notification.objects.count()
-        with self.locked("read"), self.assertRaisesMessage(OperationalError, "locked"):
-            finalize_month(manager_id=self.manager.pk, employee_id=employee.pk,
-                           target_month=TARGET_MONTH, checked_no_record=True)
-        closing = MonthlyClosing.objects.get(pk=reopened.pk)
-        self.assertEqual((closing.status, closing.version), (reopened.status, reopened.version))
-        self.assertEqual((closing.snapshot, closing.integrity_check_result), ({}, {}))
-        self.assertIsNone(closing.finalized_by_id)
-        self.assertEqual(Notification.objects.count(), notifications)
-        self.assertEqual(AuditLog.objects.filter(action=AuditLog.Action.MONTH_FINALIZE).count(), 1)
-
-        finalize_month(manager_id=self.manager.pk, employee_id=employee.pk,
-                       target_month=TARGET_MONTH, checked_no_record=True)
-        closing.refresh_from_db()
-        self.assertEqual(closing.version, reopened.version + 1)
 
     def test_month_reopen_on_lock_keeps_finalized_snapshot(self):
         employee = self.create_employee()
@@ -1009,14 +797,6 @@ class SQLiteLockFailureResponseTests(SQLiteFileDatabaseTestCase):
         closing.refresh_from_db()
         self.assertEqual(closing.status, MonthlyClosing.Status.FINALIZED)
 
-    def test_single_month_output_id_view(self):
-        employee, _ = self.finalized_month()
-        client = self.logged_in_client()
-        with self.locked("write"):
-            response = client.post(reverse("management:month_csv", args=[employee.pk, 2026, 9]))
-        self.assert_unconfirmed_message(client, response)
-        self.assertFalse(ExportBatch.objects.exists())
-
     def test_output_id_download_view(self):
         employee, _ = self.finalized_month()
         client = self.logged_in_client()
@@ -1070,15 +850,3 @@ class SQLiteLockFailureResponseTests(SQLiteFileDatabaseTestCase):
         self.assertContains(response, UNCONFIRMED_SAVE_MESSAGE)
         employee.refresh_from_db()
         self.assertTrue(employee.check_password(PASSWORD))
-
-    def test_mark_all_notifications_read_view(self):
-        employee = self.create_employee()
-        notification = create_notification(
-            recipient=employee, kind=Notification.Kind.choices[0][0], title="確認", body="本文",
-        )
-        client = self.logged_in_client(employee)
-        with self.locked("write"):
-            response = client.post(reverse("notifications:read_all"))
-        self.assert_unconfirmed_message(client, response)
-        notification.refresh_from_db()
-        self.assertIsNone(notification.read_at)

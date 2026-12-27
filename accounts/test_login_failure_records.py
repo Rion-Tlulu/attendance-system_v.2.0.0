@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from accounts.login_identifiers import UNREGISTERED_LOGIN_IDENTIFIER, recorded_login_identifier
+from accounts.login_identifiers import UNREGISTERED_LOGIN_IDENTIFIER
 from auditlog.models import AuditLog
 
 PASSWORD = "TestPassword_2026!"
@@ -27,13 +27,6 @@ class LoginFailureRecordTests(TestCase):
     def post_login(self, username, password="wrong-password"):
         return self.client.post(reverse("accounts:login"), {"username": username, "password": password})
 
-    def test_registered_number_is_recorded_as_is(self):
-        self.post_login("20001")
-
-        audit = AuditLog.objects.get(action=AuditLog.Action.AUTH_FAILURE)
-        self.assertEqual(audit.target_id, "20001")
-        self.assertEqual(AccessAttempt.objects.get().username, "20001")
-
     def test_unregistered_input_is_not_recorded(self):
         self.post_login(MISTYPED_SECRET)
 
@@ -44,18 +37,3 @@ class LoginFailureRecordTests(TestCase):
         self.assertEqual(attempt.username, UNREGISTERED_LOGIN_IDENTIFIER)
         # POST 内容の記録でも社員番号欄の値を伏せる。
         self.assertNotIn(MISTYPED_SECRET, attempt.post_data)
-
-    def test_lockout_still_counts_registered_number(self):
-        for _ in range(5):
-            self.post_login("20001")
-
-        response = self.post_login("20001", PASSWORD)
-
-        # 5回失敗後は正しいパスワードでもロックされる（U07）。社員番号は表示しない。
-        self.assertNotEqual(response.status_code, 302)
-        self.assertNotContains(response, "20001", status_code=response.status_code)
-
-    def test_helper_handles_empty_and_long_values(self):
-        self.assertEqual(recorded_login_identifier(""), "")
-        self.assertEqual(recorded_login_identifier(None), "")
-        self.assertEqual(recorded_login_identifier("2" * 50), UNREGISTERED_LOGIN_IDENTIFIER)

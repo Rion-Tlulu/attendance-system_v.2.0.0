@@ -23,6 +23,11 @@ DATABASES["default"]["NAME"] = _TEST_ROOT / "unused.sqlite3"
 DATABASES["default"]["TEST"] = {"NAME": str(_TEST_ROOT / "test_attendance.sqlite3")}
 NUMBERING_LEDGER_PATH = _TEST_ROOT / "numbering-ledger.json"
 IDCARD_KEY_PATH = _TEST_ROOT / "idcard.key"
+# 開発用の .env に登録したモデルで、テストが実際の Ollama を呼ばないようにする。
+AI_ANALYSIS_ENABLED = False
+AI_ANALYSIS_MODEL = ""
+AI_ANALYSIS_MODEL_DIGEST = ""
+AI_ANALYSIS_LOCK_PATH = str(_TEST_ROOT / "ai-analysis.lock")
 
 # テストでは検証の速さを優先する（本番の PBKDF2 は重く、ユーザー作成のたびに時間がかかる）。
 # パスワードのハッシュ化そのものを検証するテストは、使用中のハッシャー名ではなく

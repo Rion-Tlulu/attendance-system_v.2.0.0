@@ -1,46 +1,23 @@
 from django import forms
 
-from .department_rules import (
-    available_department_codes,
-    normalize_department_name,
-)
+from .department_rules import available_department_codes, normalize_department_name
 from .models import Department
 
 
 class DepartmentForm(forms.ModelForm):
-    code = forms.TypedChoiceField(
-        label="採番用コード",
-        coerce=int,
-        empty_value=None,
-        required=True,
-    )
+    code = forms.TypedChoiceField(label="採番用コード", coerce=int, empty_value=None, required=True)
 
     class Meta:
         model = Department
         fields = ["name", "code", "is_active"]
-        labels = {
-            "name": "部署名",
-            "is_active": "有効な部署",
-        }
-        widgets = {
-            "name": forms.TextInput(
-                attrs={
-                    "maxlength": "100",
-                    "autocomplete": "off",
-                }
-            ),
-        }
+        labels = {"name": "部署名", "is_active": "有効な部署"}
+        widgets = {"name": forms.TextInput(attrs={"maxlength": "100", "autocomplete": "off"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
         if self.instance.pk:
-            self.fields["code"].choices = [
-                (
-                    self.instance.code,
-                    str(self.instance.code),
-                )
-            ]
+            self.fields["code"].choices = [(self.instance.code, str(self.instance.code))]
             self.fields["code"].disabled = True
         else:
             self.fields["code"].choices = [
@@ -59,7 +36,9 @@ class DepartmentForm(forms.ModelForm):
 
         if queryset.exists() or any(
             existing.strip() == name
-            for existing in Department.objects.exclude(pk=self.instance.pk).values_list("name", flat=True)
+            for existing in Department.objects.exclude(pk=self.instance.pk).values_list(
+                "name", flat=True
+            )
         ):
             raise forms.ValidationError("この部署名は既に登録されています。")
 

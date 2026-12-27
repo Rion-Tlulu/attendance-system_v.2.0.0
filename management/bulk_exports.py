@@ -50,44 +50,25 @@ MAX_EXPORT_EMPLOYEES = 500
 
 
 class BulkExportForm(forms.Form):
-
     month = forms.RegexField(
         label="対象月",
         regex=r"^\d{4}-(0[1-9]|1[0-2])$",
-        widget=forms.TextInput(
-            attrs={
-                "type": "month",
-            }
-        ),
+        widget=forms.TextInput(attrs={"type": "month"}),
     )
 
     scope = forms.ChoiceField(
         label="対象社員",
-        choices=[
-            ("all", "全社員"),
-            ("department", "部署別"),
-            ("employee", "社員を指定"),
-        ],
+        choices=[("all", "全社員"), ("department", "部署別"), ("employee", "社員を指定")],
         widget=forms.RadioSelect,
     )
 
-    department = forms.ChoiceField(
-        label="部署",
-        required=False,
-    )
+    department = forms.ChoiceField(label="部署", required=False)
 
-    employee_number = forms.CharField(
-        label="社員番号",
-        max_length=30,
-        required=False,
-    )
+    employee_number = forms.CharField(label="社員番号", max_length=30, required=False)
 
     output_format = forms.ChoiceField(
         label="出力形式",
-        choices=[
-            ("daily", "日次明細CSV"),
-            ("monthly", "月次集計CSV"),
-        ],
+        choices=[("daily", "日次明細CSV"), ("monthly", "月次集計CSV")],
         widget=forms.RadioSelect,
         required=False,
     )
@@ -99,10 +80,7 @@ class BulkExportForm(forms.Form):
         departments = (
             EmploymentInfo.objects.exclude(department="")
             .order_by("department")
-            .values_list(
-                "department",
-                flat=True,
-            )
+            .values_list("department", flat=True)
             .distinct()
         )
 
@@ -128,19 +106,13 @@ class BulkExportForm(forms.Form):
 
         if scope == "department":
             if not cleaned_data.get("department"):
-                self.add_error(
-                    "department",
-                    "対象部署を選択してください。",
-                )
+                self.add_error("department", "対象部署を選択してください。")
 
         if scope == "employee":
             employee_number = (cleaned_data.get("employee_number") or "").strip()
 
             if not employee_number:
-                self.add_error(
-                    "employee_number",
-                    "社員番号を入力してください。",
-                )
+                self.add_error("employee_number", "社員番号を入力してください。")
 
         return cleaned_data
 
@@ -160,7 +132,7 @@ def select_employees(data, *, lock=False):
     """
 
     queryset = Employee.objects.select_related("employment_info").filter(
-        is_staff=False, is_superuser=False,
+        is_staff=False, is_superuser=False
     )
 
     scope = data["scope"]
@@ -185,30 +157,17 @@ def select_employees(data, *, lock=False):
 # ============================================
 
 
-def render_export_form(
-    request,
-    form,
-    *,
-    summary=None,
-    status=200,
-):
+def render_export_form(request, form, *, summary=None, status=200):
     """
     同じテンプレートに戻して入力内容を保持する。
     """
 
-    context = {
-        "form": form,
-    }
+    context = {"form": form}
 
     if summary is not None:
         context["summary"] = summary
 
-    return render(
-        request,
-        "management/bulk_export.html",
-        context,
-        status=status,
-    )
+    return render(request, "management/bulk_export.html", context, status=status)
 
 
 # ============================================
@@ -236,11 +195,13 @@ def bulk_export(request):
     if request.method == "GET":
         return render_export_form(
             request,
-            BulkExportForm(initial={
-                "month": request.GET.get("month") or timezone.localdate().strftime("%Y-%m"),
-                "scope": request.GET.get("scope") or "all",
-                "employee_number": request.GET.get("employee_number") or "",
-            }),
+            BulkExportForm(
+                initial={
+                    "month": request.GET.get("month") or timezone.localdate().strftime("%Y-%m"),
+                    "scope": request.GET.get("scope") or "all",
+                    "employee_number": request.GET.get("employee_number") or "",
+                }
+            ),
         )
 
     try:
@@ -264,11 +225,7 @@ def process_bulk_export(request):
     form = BulkExportForm(request.POST)
 
     if not form.is_valid():
-        return render_export_form(
-            request,
-            form,
-            status=400,
-        )
+        return render_export_form(request, form, status=400)
 
     data = form.cleaned_data
 
@@ -284,34 +241,26 @@ def process_bulk_export(request):
     candidates = select_employees(data, lock=creating)
     closings_by_employee = export_closings(candidates, target_month, lock=creating)
     employees = [
-        employee for employee in candidates
+        employee
+        for employee in candidates
         if employee.pk in closings_by_employee or employed_during_month(employee, target_month)
     ]
 
     # 対象社員が存在するか
     if not employees:
-        form.add_error(
-            None,
-            "対象社員が見つかりません。",
-        )
+        form.add_error(None, "対象社員が見つかりません。")
 
     # 出力対象件数の上限
     elif len(employees) > MAX_EXPORT_EMPLOYEES:
-        form.add_error(
-            None,
-            "対象社員が500人を超えています。" "対象範囲を絞ってください。",
-        )
+        form.add_error(None, "対象社員が500人を超えています。対象範囲を絞ってください。")
 
     if form.errors:
-        return render_export_form(
-            request,
-            form,
-            status=400,
-        )
+        return render_export_form(request, form, status=400)
 
     closings = {
         employee.pk: closings_by_employee[employee.pk]
-        for employee in employees if employee.pk in closings_by_employee
+        for employee in employees
+        if employee.pk in closings_by_employee
     }
     roster = export_roster(employees, closings)
     issues = export_issues(employees, closings, target_month)
@@ -333,7 +282,7 @@ def process_bulk_export(request):
 
     try:
         batch = create_export_batch(
-            actor, employees, target_month, confirmation=request.POST.get("confirmation", ""),
+            actor, employees, target_month, confirmation=request.POST.get("confirmation", "")
         )
     except ValueError as exc:
         form.add_error(None, str(exc))

@@ -1,0 +1,7 @@
+<div class="btn-row ai-links">
+    {% if action_in_links %}{% include "analysis/_buttons.html" %}{% endif %}
+    <button type="button" class="btn" data-ai-retry hidden><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 再試行</button>
+    <a class="btn" href="{{ request.get_full_path }}" data-ai-reload hidden><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 最新の集計を開く</a>
+    <a class="btn" href="{{ setup_url }}#ai-setup" data-ai-setup{% if panel_state != "unavailable" %} hidden{% endif %}>設定方法を見る</a>
+    <a class="btn btn--outline ai-detail-link" href="{{ detail_url }}">{{ detail_label }}</a>
+</div>

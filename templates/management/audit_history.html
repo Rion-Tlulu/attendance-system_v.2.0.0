@@ -6,7 +6,7 @@
 {% block content %}
 {% a05_audit as audit %}
 {% if audit.allowed %}
-<div class="page page--fill page--a05">
+<div class="page page--a05 {% if audit.ai_view %}ai-history{% else %}page--fill{% endif %}">
     <header class="page-head page-head--illust">
         <div>
             <h1><i class="fa-regular fa-file-lines" aria-hidden="true"></i>操作履歴</h1>
@@ -46,20 +46,29 @@
         </div>
     </form>
 
-    <div class="split-view split-view--wide-list fill-grid{% if audit.card_view %} split-view--cards{% endif %}">
+    <div class="split-view split-view--wide-list fill-grid{% if audit.card_view or audit.ai_view %} split-view--cards{% endif %}">
         <section class="card card--flush a05-table-scroll fill" aria-labelledby="a05-list-title">
-            <h2 class="{% if audit.card_view %}card-history-title{% else %}visually-hidden{% endif %}" id="a05-list-title">{% if audit.card_view %}<i class="fa-regular fa-id-card" aria-hidden="true"></i> 社員証の履歴<span class="visually-hidden">（{{ audit.total_count }}件）</span>{% else %}操作履歴一覧（{{ audit.total_count }}件）{% endif %}</h2>
+            <h2 class="{% if audit.card_view or audit.ai_view %}card-history-title{% else %}visually-hidden{% endif %}" id="a05-list-title">{% if audit.card_view %}<i class="fa-regular fa-id-card" aria-hidden="true"></i> 社員証の履歴<span class="visually-hidden">（{{ audit.total_count }}件）</span>{% elif audit.ai_view %}<i class="fa-solid fa-chart-simple" aria-hidden="true"></i> AI勤怠分析の実行履歴<span class="visually-hidden">（{{ audit.total_count }}件）</span>{% else %}操作履歴一覧（{{ audit.total_count }}件）{% endif %}</h2>
             <div class="table-wrap table-wrap--fit fit-a05 fill-scroll" role="region" aria-label="操作履歴の一覧表（{{ audit.total_count }}件、閲覧専用）" tabindex="0">
                 <table class="data-table">
                     <thead>
+                        {% if audit.ai_view %}
+                        <tr><th scope="col">日時</th><th scope="col">実行者</th><th scope="col">対象範囲</th><th scope="col">対象月</th><th scope="col">結果</th><th scope="col">所要時間</th><th scope="col">詳細</th></tr>
+                        {% else %}
                         <tr><th scope="col">日時</th><th scope="col">実行者</th><th scope="col">{% if audit.card_view %}対象社員{% else %}対象{% endif %}</th><th scope="col">操作</th><th scope="col">変更前</th><th scope="col">変更後</th><th scope="col">詳細</th></tr>
+                        {% endif %}
                     </thead>
                     <tbody>
                         {% for row in audit.rows %}
                         <tr{% if audit.selected_log and audit.selected_log.pk == row.id or not audit.selected_log and forloop.first %} class="is-selected"{% endif %}>
                             <td><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"n/j H:i" }}</time></td>
                             <td>{{ row.actor_name }}</td>
-                            {% if audit.card_view %}
+                            {% if audit.ai_view %}
+                            <td>{{ row.ai_scope }}</td>
+                            <td>{{ row.ai_month }}</td>
+                            <td>{{ row.result }}</td>
+                            <td>{{ row.ai_duration }}</td>
+                            {% elif audit.card_view %}
                             <td>{{ row.target_name }}</td>
                             <td>{{ row.card_action }}{% if row.result == "失敗" %}（失敗）{% endif %}</td>
                             <td>{{ row.before_status }}</td>
@@ -91,7 +100,23 @@
         <aside class="split-view__detail fill-scroll">
             {% for row in audit.rows %}
             {% if audit.selected_log and audit.selected_log.pk == row.id or not audit.selected_log and forloop.first %}
-            {% if audit.card_view %}
+            {% if audit.ai_view %}
+            <section class="card audit-detail card-history-detail ai-history-detail" id="audit-selected" aria-labelledby="audit-detail-title">
+                <div class="ai-history-detail__body">
+                    <h2 class="section-bar" id="audit-detail-title"><span><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> 実行の詳細</span></h2>
+                    <dl class="kv-table">
+                        <dt>実行者</dt><dd>{{ row.actor_name }}</dd>
+                        <dt>対象範囲</dt><dd>{{ row.ai_scope }}</dd>
+                        <dt>対象の内部ID</dt><dd>{{ row.ai_target_id }}</dd>
+                        <dt>モデル</dt><dd>{{ row.ai_model }}</dd>
+                        <dt>結果</dt><dd>{{ row.result }}</dd>
+                        <dt>所要時間</dt><dd>{{ row.ai_duration }}</dd>
+                    </dl>
+                    <p class="text-right"><a class="chev-link" href="{{ row.full_detail_url }}"><span>操作履歴詳細を開く</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></p>
+                </div>
+                <img src="{% static 'img/deskwork.png' %}" alt="" width="180" height="135">
+            </section>
+            {% elif audit.card_view %}
             <section class="card audit-detail card-history-detail" id="audit-selected" aria-labelledby="audit-detail-title">
                 <h2 class="section-bar" id="audit-detail-title"><span><i class="fa-regular fa-id-card" aria-hidden="true"></i> {{ row.card_action }}の詳細</span></h2>
                 <dl class="kv-table">

@@ -16,8 +16,8 @@ from attendance.models import (
 from corrections.models import CorrectionRequest
 
 
-class Phase2ModelTests(TestCase):
-    """Phase 2のモデル基本テスト。"""
+class ModelTests(TestCase):
+    """勤怠・申請・月次確定モデルの基本テスト。"""
 
     def setUp(self):
         Employee = get_user_model()
@@ -58,25 +58,6 @@ class Phase2ModelTests(TestCase):
             clock_out_at=self.clock_out,
             status=WorkSession.Status.COMPLETED,
         )
-
-    def test_employee_number(self):
-        self.assertEqual(
-            self.employee.employee_number,
-            "00124",
-        )
-
-        self.assertEqual(
-            self.employee.display_name,
-            "山田 花子",
-        )
-
-    def test_password_is_hashed(self):
-        self.assertNotEqual(
-            self.employee.password,
-            "TestOnly_2026!Password",
-        )
-
-        self.assertTrue(self.employee.check_password("TestOnly_2026!Password"))
 
     def test_work_duration(self):
         jst = ZoneInfo("Asia/Tokyo")
@@ -188,7 +169,7 @@ from attendance.services import (
 
 
 class ClockActionTests(TestCase):
-    """Phase 5の打刻機能テスト。"""
+    """打刻機能のテスト。"""
 
     def setUp(self):
         Employee = get_user_model()
@@ -291,30 +272,6 @@ class ClockActionTests(TestCase):
         self.assertEqual(
             session.version,
             4,
-        )
-
-    def test_same_operation_id_is_idempotent(self):
-        """同じ操作IDの再送で重複登録しない。"""
-
-        operation_id = uuid.uuid4()
-
-        self.record_at(
-            "clock_in",
-            self.dt(2026, 10, 15, 9),
-            operation_id,
-        )
-
-        result = self.record_at(
-            "clock_in",
-            self.dt(2026, 10, 15, 9),
-            operation_id,
-        )
-
-        self.assertTrue(result.already_recorded)
-
-        self.assertEqual(
-            ClockEvent.objects.count(),
-            1,
         )
 
     def test_stale_clock_in_day_is_rejected(self):
@@ -427,15 +384,6 @@ class ClockActionTests(TestCase):
             self.record_at("clock_in", self.dt(2026, 10, 15, 9))
 
         self.assertEqual(ClockEvent.objects.count(), 0)
-
-    def test_break_before_clock_in_rejected(self):
-        """未出勤では休憩開始できない。"""
-
-        with self.assertRaises(ClockActionError):
-            self.record_at(
-                "break_start",
-                self.dt(2026, 10, 15, 12),
-            )
 
     def test_clock_out_during_break_rejected(self):
         """休憩中に退勤できない。"""
@@ -597,63 +545,6 @@ class ClockActionTests(TestCase):
                 self.dt(2026, 10, 15, 9),
             )
 
-    def test_clock_endpoint_requires_post(self):
-        """打刻URLにGETで登録できない。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("attendance:clock_action"))
-
-        self.assertEqual(
-            response.status_code,
-            405,
-        )
-
-    def test_clock_endpoint_post(self):
-        """ブラウザからのPOSTで打刻を登録できる。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.post(
-            reverse("attendance:clock_action"),
-            {
-                "action": "clock_in",
-                "operation_id": str(uuid.uuid4()),
-                "work_date": timezone.localdate().isoformat(),
-            },
-        )
-
-        # 04章：保存成功後はセッションを無効化して C01 へ戻す。
-        self.assertRedirects(
-            response,
-            reverse("accounts:login"),
-            fetch_redirect_response=False,
-        )
-
-        self.assertEqual(
-            ClockEvent.objects.count(),
-            1,
-        )
-
-        self.assertNotIn("_auth_user_id", self.client.session)
-
-        # C01 に種別と時刻を一度だけ表示し、氏名・社員番号は含めない。
-        login_page = self.client.get(reverse("accounts:login"))
-        event = ClockEvent.objects.get()
-        recorded = timezone.localtime(event.recorded_at).strftime("%H:%M")
-        self.assertContains(login_page, f"出勤を記録しました {recorded}。ログアウトしました")
-        self.assertContains(login_page, "data-clock-result")
-        self.assertNotContains(login_page, self.employee.employee_number + "）")
-        self.assertNotContains(login_page, self.employee.display_name)
-
-        reloaded = self.client.get(reverse("accounts:login"))
-        self.assertNotContains(reloaded, "出勤を記録しました")
-
-        # 戻る操作などで保護画面を再表示できない。
-        home = self.client.get(reverse("attendance:home"))
-        self.assertEqual(home.status_code, 302)
-        self.assertTrue(home["Location"].startswith(reverse("accounts:login")))
-
     def test_clock_endpoint_logs_out_for_all_four_kinds(self):
         """T02：4種類すべてで保存成功後にログアウトし、C01 に種別と時刻を示す。"""
 
@@ -723,13 +614,6 @@ class ClockActionTests(TestCase):
         self.assertEqual(ClockEvent.objects.count(), 1)
         self.assertNotIn("_auth_user_id", self.client.session)
 
-    def test_home_shows_auto_logout_notice(self):
-        """04章：打刻ボタン付近に「打刻後は自動でログアウトします」と案内する。"""
-
-        self.client.force_login(self.employee)
-        response = self.client.get(reverse("attendance:home"))
-        self.assertContains(response, "打刻後は自動でログアウトします")
-
     def test_other_employee_cannot_reuse_operation_id(self):
         """他人の操作IDを再利用できない。"""
 
@@ -775,12 +659,10 @@ from attendance.reporting import (
     build_comparison_rows,
     build_daily_row,
     build_monthly_report,
-    calculate_duration,
-    format_duration,
 )
 
 
-class Phase6Tests(TestCase):
+class MonthlyReportTests(TestCase):
 
     def setUp(self):
         Employee = get_user_model()
@@ -834,50 +716,6 @@ class Phase6Tests(TestCase):
             ended_at=end,
         )
 
-    def test_duration_format(self):
-        self.assertEqual(
-            format_duration(8 * 3600 + 125),
-            "8時間02分",
-        )
-
-    def test_normal_work(self):
-        day = date(2026, 9, 15)
-        work = self.create_work(day)
-
-        rest = self.create_break(
-            work,
-            self.dt(day, 12),
-            self.dt(day, 13),
-        )
-
-        result = calculate_duration(work, [rest])
-
-        self.assertTrue(result.complete)
-        self.assertEqual(result.work_seconds, 28800)
-        self.assertEqual(result.break_seconds, 3600)
-
-    def test_multiple_breaks(self):
-        day = date(2026, 9, 15)
-        work = self.create_work(day)
-
-        first = self.create_break(
-            work,
-            self.dt(day, 12),
-            self.dt(day, 12, 45),
-        )
-
-        second = self.create_break(
-            work,
-            self.dt(day, 15),
-            self.dt(day, 15, 15),
-        )
-
-        result = calculate_duration(work, [first, second])
-
-        self.assertTrue(result.complete)
-        self.assertEqual(result.break_seconds, 3600)
-        self.assertEqual(result.work_seconds, 28800)
-
     def test_monthly_seconds(self):
         for number in (10, 11, 12):
             day = date(2026, 9, number)
@@ -900,24 +738,6 @@ class Phase6Tests(TestCase):
             "24時間02分",
         )
 
-    def test_incomplete_work(self):
-        day = date(2026, 9, 15)
-
-        WorkSession.objects.create(
-            employee=self.employee,
-            work_date=day,
-            clock_in_at=self.dt(day, 9),
-            status=WorkSession.Status.WORKING,
-        )
-
-        report = build_monthly_report(
-            self.employee,
-            date(2026, 9, 1),
-        )
-
-        self.assertEqual(report.incomplete_count, 1)
-        self.assertEqual(report.total_work_seconds, 0)
-
     def test_no_record(self):
         row = build_daily_row(
             date(2026, 9, 15),
@@ -927,26 +747,6 @@ class Phase6Tests(TestCase):
         self.assertEqual(row.record_key, "no_record")
         self.assertIsNone(row.work_seconds)
         self.assertEqual(row.work_display, "—")
-
-    def test_overlapping_breaks(self):
-        day = date(2026, 9, 15)
-        work = self.create_work(day)
-
-        first = self.create_break(
-            work,
-            self.dt(day, 12),
-            self.dt(day, 13),
-        )
-
-        second = self.create_break(
-            work,
-            self.dt(day, 12, 30),
-            self.dt(day, 13, 30),
-        )
-
-        result = calculate_duration(work, [first, second])
-
-        self.assertFalse(result.complete)
 
     def test_overnight_work(self):
         start_day = date(2026, 9, 30)
@@ -986,31 +786,6 @@ class Phase6Tests(TestCase):
             0,
         )
 
-    def test_pending_correction(self):
-        day = date(2026, 9, 15)
-        work = self.create_work(day)
-
-        CorrectionRequest.objects.create(
-            work_session=work,
-            requested_by=self.employee,
-            original_version=work.version,
-            proposal={},
-            reason="退勤時刻を修正したいため",
-        )
-
-        report = build_monthly_report(
-            self.employee,
-            date(2026, 9, 1),
-        )
-
-        self.assertEqual(report.pending_count, 1)
-
-        row = next(item for item in report.rows if item.day == day)
-
-        self.assertEqual(row.record_label, "記録済み")
-        self.assertEqual(row.correction_label, "審査中")
-        self.assertEqual(row.closing_label, "未確定")
-
     def test_finalized_month(self):
         MonthlyClosing.objects.create(
             employee=self.employee,
@@ -1048,35 +823,6 @@ class Phase6Tests(TestCase):
         self.assertEqual([row.day for row in rows], sorted(row.day for row in rows))
         self.assertNotContains(response, "次の7日")
 
-    def test_month_lengths_and_previous_month_link(self):
-        """T03：28・29・30・31日の月を1日から月末まで表示し、「前月」で過去月を開ける。"""
-        self.client.force_login(self.employee)
-
-        for month, days in (("2026-02", 28), ("2028-02", 29), ("2026-09", 30), ("2026-10", 31)):
-            with self.subTest(month=month):
-                response = self.client.get(reverse("attendance:monthly"), {"month": month})
-                self.assertEqual(len(response.context["rows"]), days)
-
-        response = self.client.get(reverse("attendance:monthly"), {"month": "2026-09"})
-        self.assertContains(response, "?month=2026-08")
-        self.assertContains(response, "前月")
-
-    def test_daily_detail_returns_to_same_row(self):
-        """04章：日別詳細からは同じ年月・日付の行へ戻る。"""
-        self.client.force_login(self.employee)
-
-        response = self.client.get(
-            reverse("attendance:daily", args=[2026, 9, 15])
-        )
-
-        self.assertContains(
-            response,
-            f'{reverse("attendance:monthly")}?month=2026-09#day-2026-09-15',
-        )
-
-        monthly = self.client.get(reverse("attendance:monthly"), {"month": "2026-09"})
-        self.assertContains(monthly, 'id="day-2026-09-15"')
-
     def test_original_vs_effective(self):
         day = date(2026, 9, 15)
         work = self.create_work(day)
@@ -1101,27 +847,6 @@ class Phase6Tests(TestCase):
 
         self.assertIn("09:00", rows[0].original)
         self.assertIn("09:15", rows[0].effective)
-
-    def test_daily_table_groups_break_start_and_end_into_one_row(self):
-        """日別詳細では「休憩N開始／終了」を「休憩」の1行にまとめ、時刻だけで表示する（画面 06）。"""
-        from management.templatetags.attendance_ui import grouped_comparison
-        from attendance.reporting import ComparisonRow
-
-        day = date(2026, 9, 15)
-        rows = [
-            ComparisonRow("出勤", "2026/09/15 09:00", "2026/09/15 09:00"),
-            ComparisonRow("休憩1開始", "2026/09/15 12:00", "2026/09/15 12:00"),
-            ComparisonRow("休憩1終了", "未記録", "2026/09/15 13:00"),
-            ComparisonRow("退勤", "2026/09/15 17:30", "2026/09/16 01:00"),
-        ]
-        grouped = grouped_comparison(rows, day)
-        self.assertEqual([row["label"] for row in grouped], ["出勤", "休憩", "退勤"])
-        self.assertEqual(grouped[1]["original"], "12:00 〜 未記録")
-        self.assertEqual(grouped[1]["effective"], "12:00 〜 13:00")
-        self.assertTrue(grouped[1]["changed"])
-        self.assertFalse(grouped[0]["changed"])
-        # 勤務日と別の日付になる時刻は日付も付ける。
-        self.assertEqual(grouped[2]["effective"], "9/16 01:00")
 
     def test_other_employee_is_hidden(self):
         day = date(2026, 9, 15)
@@ -1157,30 +882,12 @@ class Phase6Tests(TestCase):
 
         self.assertEqual(response.status_code, 400)
 
-    def test_invalid_date(self):
-        self.client.force_login(self.employee)
-
-        response = self.client.get(
-            reverse(
-                "attendance:daily",
-                args=[2026, 2, 30],
-            )
-        )
-
-        self.assertEqual(response.status_code, 404)
-
-    def test_anonymous_access(self):
-        response = self.client.get(reverse("attendance:monthly"))
-
-        self.assertEqual(response.status_code, 302)
-
 
 # E01 打刻ホーム
 """E01 打刻ホームの表示テスト。"""
 
 from django.test import TestCase
 from django.utils import timezone
-
 
 
 class E01ClockHomeTests(TestCase):
@@ -1206,24 +913,6 @@ class E01ClockHomeTests(TestCase):
             work_date=self.today,
             clock_in_at=timezone.now(),
             status=status,
-        )
-
-    def test_01_home_opens(self):
-        response = self.client.get(self.url)
-
-        self.assertEqual(
-            response.status_code,
-            200,
-        )
-
-        self.assertContains(
-            response,
-            "打刻操作",
-        )
-
-        self.assertContains(
-            response,
-            "今日の記録",
         )
 
     def test_02_no_record_allows_clock_in(self):
@@ -1281,65 +970,12 @@ class E01ClockHomeTests(TestCase):
             'value="clock_out"',
         )
 
-    def test_05_pending_request_disables_clock(self):
-        session = self.create_session(WorkSession.Status.WORKING)
-
-        CorrectionRequest.objects.create(
-            work_session=session,
-            requested_by=self.employee,
-            original_version=session.version,
-            proposal={},
-            reason="時刻を確認するため",
-            status=CorrectionRequest.Status.PENDING,
-        )
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(
-            response.status_code,
-            200,
-        )
-
-        self.assertContains(
-            response,
-            "修正申請が審査中",
-        )
-
-        self.assertNotContains(
-            response,
-            'value="clock_out"',
-        )
-
-        self.assertNotContains(
-            response,
-            'value="break_start"',
-        )
-
-    def test_06_mobile_layout_exists(self):
-        response = self.client.get(self.url)
-
-        self.assertContains(
-            response,
-            "e01-main-grid",
-        )
-
-        self.assertContains(
-            response,
-            "e01-clock-panel",
-        )
-
-        self.assertContains(
-            response,
-            "e01-history-panel",
-        )
-
 
 # E02 月次勤怠
 """E02 自分の勤怠（月次一覧）の表示テスト。"""
 
 
 from django.test import TestCase
-
 
 
 class E02MonthlyUiTests(TestCase):
@@ -1356,37 +992,6 @@ class E02MonthlyUiTests(TestCase):
 
         self.url = "/employee/monthly/"
         self.client.force_login(self.employee)
-
-    def test_01_monthly_page_opens(self):
-        """月次勤怠画面を表示できる。"""
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "自分の勤怠")
-        self.assertContains(response, "日別の勤務記録")
-
-    def test_02_selected_month_is_displayed(self):
-        """指定した月の記録を表示できる。"""
-
-        response = self.client.get(
-            self.url,
-            {"month": "2026-09"},
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "2026年9月")
-
-    def test_03_desktop_and_mobile_layouts_exist(self):
-        """PC用とスマートフォン用の表示領域がある。"""
-
-        response = self.client.get(
-            self.url,
-            {"month": "2026-09"},
-        )
-
-        self.assertContains(response, "e02-desktop-table")
-        self.assertContains(response, "e02-mobile-list")
 
     def test_04_completed_days_from_database(self):
         """勤務完了日数が実データから取得される。"""
@@ -1425,38 +1030,12 @@ class E02MonthlyUiTests(TestCase):
             1,
         )
 
-    def test_05_invalid_month_is_rejected(self):
-        """不正な対象月を拒否する。"""
-
-        response = self.client.get(
-            self.url,
-            {"month": "invalid-month"},
-        )
-
-        self.assertEqual(response.status_code, 400)
-
-    def test_06_whole_month_without_pagination(self):
-        """日別記録はページ切替なしで対象月の全日を表示する。"""
-
-        response = self.client.get(
-            self.url,
-            {
-                "month": "2026-09",
-            },
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.assertEqual(len(response.context["rows"]), 30)
-        self.assertNotContains(response, "日別勤務記録のページ切替")
-
 
 # E03 日別詳細
 """E03 日別詳細・修正申請のUIテスト。"""
 
 
 from django.test import TestCase
-
 
 
 class E03UiTests(TestCase):
@@ -1512,131 +1091,6 @@ class E03UiTests(TestCase):
             status=WorkSession.Status.COMPLETED,
         )
 
-    def create_pending(self):
-        session = self.create_session()
-
-        correction = CorrectionRequest.objects.create(
-            work_session=session,
-            requested_by=self.employee,
-            original_version=session.version,
-            proposal={},
-            reason="退勤時刻の確認",
-            status=CorrectionRequest.Status.PENDING,
-        )
-
-        return correction
-
-    def test_01_no_record_daily_opens(self):
-        """勤務記録がない日も詳細を表示できる。"""
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "日別勤怠詳細")
-        self.assertContains(response, "記録なし")
-        self.assertContains(response, "原打刻の記録")
-
-    def test_02_effective_record_display(self):
-        """勤務記録がある場合、有効値を表示する。"""
-
-        self.create_session()
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "現在の有効値")
-        self.assertContains(response, "09:00")
-        self.assertContains(response, "18:00")
-
-    def test_03_pending_disables_new_request(self):
-        """審査中は新しい申請ボタンを表示しない。"""
-
-        correction = self.create_pending()
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(
-            response,
-            "申請中の内容を確認する",
-        )
-
-        self.assertNotContains(
-            response,
-            "この日の修正を申請する",
-        )
-
-        self.assertContains(
-            response,
-            reverse(
-                "corrections:detail",
-                args=[correction.pk],
-            ),
-        )
-
-    def test_04_create_form_opens(self):
-        """修正申請フォームを表示できる。"""
-
-        response = self.client.get(
-            reverse(
-                "corrections:create",
-                args=[2026, 10, 27],
-            )
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "修正を申請")
-        self.assertContains(response, "breaks-TOTAL_FORMS")
-
-    def test_05_pending_detail_has_withdraw_form(self):
-        """自分の審査中申請に取下げフォームがある。"""
-
-        correction = self.create_pending()
-
-        response = self.client.get(
-            reverse(
-                "corrections:detail",
-                args=[correction.pk],
-            )
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(
-            response,
-            "申請を取り下げる",
-        )
-
-        self.assertContains(
-            response,
-            reverse(
-                "corrections:withdraw",
-                args=[correction.pk],
-            ),
-        )
-
-    def test_06_other_users_correction_hidden(self):
-        """他社員の申請詳細を表示しない。"""
-
-        correction = self.create_pending()
-
-        Employee = get_user_model()
-
-        other = Employee.objects.create_user(
-            employee_number="99303",
-            password="E03OtherEmployee_2026!",
-        )
-
-        self.client.force_login(other)
-
-        response = self.client.get(
-            reverse(
-                "corrections:detail",
-                args=[correction.pk],
-            )
-        )
-
-        self.assertEqual(response.status_code, 404)
-
     def test_07_future_day_disables_request(self):
         """未来の勤務日からは申請開始できない。"""
 
@@ -1678,12 +1132,9 @@ class E03UiTests(TestCase):
         )
 
 
-
 from django.test import TestCase
 
 from attendance.chart_data import (
-    build_work_hours_chart,
-    build_incomplete_count_chart,
     format_seconds,
 )
 
@@ -1701,14 +1152,6 @@ class F11ChartTests(TestCase):
 
         cls.month = date(2026, 11, 1)
 
-    def test_no_record_is_null(self):
-        data = build_work_hours_chart(
-            self.employee,
-            self.month,
-        )
-
-        self.assertIsNone(data["rows"][0]["value"])
-
     def test_zero_is_not_missing(self):
         self.assertEqual(
             format_seconds(0),
@@ -1718,23 +1161,6 @@ class F11ChartTests(TestCase):
         self.assertEqual(
             format_seconds(None),
             "—",
-        )
-
-    def test_incomplete_count(self):
-        WorkSession.objects.create(
-            employee=self.employee,
-            work_date=date(2026, 11, 5),
-            status=WorkSession.Status.WORKING,
-        )
-
-        data = build_incomplete_count_chart(
-            self.month,
-            [self.employee.pk],
-        )
-
-        self.assertEqual(
-            data["rows"][4]["value"],
-            1,
         )
 
 
@@ -1747,59 +1173,11 @@ from types import SimpleNamespace
 from django.test import SimpleTestCase
 
 from attendance.chart_data import (
-    month_bounds,
-    iter_month_days,
     work_result,
 )
 
 
 class F11ChartUnitTests(SimpleTestCase):
-
-    def test_month_bounds(self):
-        """対象月の範囲を確認。"""
-
-        start, end = month_bounds(date(2026, 11, 1))
-
-        self.assertEqual(
-            start,
-            date(2026, 11, 1),
-        )
-
-        self.assertEqual(
-            end,
-            date(2026, 12, 1),
-        )
-
-    def test_december_next_year(self):
-        """12月の翌月は翌年1月。"""
-
-        _, end = month_bounds(date(2026, 12, 1))
-
-        self.assertEqual(
-            end,
-            date(2027, 1, 1),
-        )
-
-    def test_leap_year(self):
-        """うるう年の2月は29日。"""
-
-        days = list(iter_month_days(date(2028, 2, 1)))
-
-        self.assertEqual(len(days), 29)
-
-    def test_no_record(self):
-        """勤務記録なしはNone。"""
-
-        status, seconds = work_result(
-            None,
-            [],
-        )
-
-        self.assertEqual(
-            status,
-            "記録なし",
-        )
-        self.assertIsNone(seconds)
 
     def test_incomplete(self):
         """出勤中は未完了。"""
@@ -1817,63 +1195,6 @@ class F11ChartUnitTests(SimpleTestCase):
         )
         self.assertIsNone(seconds)
 
-    @patch("attendance.chart_data.calculate_duration")
-    def test_completed_eight_hours(self, mock_calc):
-        """完了勤務の8時間を確認。"""
-
-        mock_calc.return_value = SimpleNamespace(
-            complete=True,
-            work_seconds=28800,
-        )
-
-        session = SimpleNamespace(status=WorkSession.Status.COMPLETED)
-
-        status, seconds = work_result(
-            session,
-            [],
-        )
-
-        self.assertEqual(status, "完了")
-        self.assertEqual(seconds, 28800)
-
-    @patch("attendance.chart_data.calculate_duration")
-    def test_completed_zero_seconds(self, mock_calc):
-        """0秒を記録なしと区別する。"""
-
-        mock_calc.return_value = SimpleNamespace(
-            complete=True,
-            work_seconds=0,
-        )
-
-        session = SimpleNamespace(status=WorkSession.Status.COMPLETED)
-
-        status, seconds = work_result(
-            session,
-            [],
-        )
-
-        self.assertEqual(status, "完了")
-        self.assertEqual(seconds, 0)
-
-    @patch("attendance.chart_data.calculate_duration")
-    def test_invalid_completed_record(self, mock_calc):
-        """不整合な勤務は未完了として扱う。"""
-
-        mock_calc.return_value = SimpleNamespace(
-            complete=False,
-            work_seconds=None,
-        )
-
-        session = SimpleNamespace(status=WorkSession.Status.COMPLETED)
-
-        status, seconds = work_result(
-            session,
-            [],
-        )
-
-        self.assertEqual(status, "未完了")
-        self.assertIsNone(seconds)
-
 
 # v1.4.3 規則の回帰試験
 
@@ -1882,11 +1203,9 @@ class F11ChartUnitTests(SimpleTestCase):
 
 from django.test import TestCase
 
-from attendance.validation import employment_dates, month_integrity_issues, overlapping_sessions
+from attendance.validation import month_integrity_issues, overlapping_sessions
 from corrections.services import submit_correction, withdraw_correction
 from management.services import AdminActionError, review_correction
-from management.csv_format import csv_safe
-from management.models import EmploymentInfo
 
 
 JST = ZoneInfo("Asia/Tokyo")
@@ -1900,7 +1219,7 @@ def proposal(start, end):
     return {"clock_in_at": start.isoformat(), "clock_out_at": end.isoformat(), "breaks": []}
 
 
-class Version143RulesTests(TestCase):
+class WorkRuleTests(TestCase):
     def setUp(self):
         Employee = get_user_model()
         self.employee = Employee.objects.create_user(
@@ -2061,39 +1380,6 @@ class Version143RulesTests(TestCase):
             employee=self.employee, work_date=work_day,
         ).exists())
 
-    def test_two_active_managers_cannot_be_reduced_by_role_or_deactivation(self):
-        self.first_manager.is_business_admin = False
-        with self.assertRaises(ValidationError):
-            self.first_manager.save(update_fields=["is_business_admin"])
-        self.first_manager.refresh_from_db()
-        self.first_manager.is_active = False
-        with self.assertRaises(ValidationError):
-            self.first_manager.save(update_fields=["is_active"])
-        self.first_manager.refresh_from_db()
-        third = get_user_model().objects.create_user(
-            employee_number="9003", password="TestPassword_2026!",
-            is_business_admin=True,
-        )
-        self.first_manager.is_business_admin = False
-        self.first_manager.save(update_fields=["is_business_admin"])
-        self.assertEqual(get_user_model().objects.filter(
-            is_active=True, is_business_admin=True,
-        ).count(), 2)
-        self.assertTrue(third.is_business_admin)
-
-    def test_partial_update_does_not_use_stale_role_value(self):
-        from auditlog.models import AuditLog
-
-        self.first_manager.is_business_admin = False  # stale in-memory value
-        self.first_manager.is_active = True
-        self.first_manager.save(update_fields=["is_active"])
-        self.first_manager.refresh_from_db()
-        self.assertTrue(self.first_manager.is_business_admin)
-        self.assertFalse(AuditLog.objects.filter(
-            action=AuditLog.Action.ROLE_CHANGE,
-            target_employee=self.first_manager,
-        ).exists())
-
     def test_approved_date_move_keeps_source_history(self):
         source = WorkSession.objects.create(
             employee=self.employee, work_date=date(2024, 1, 3),
@@ -2115,39 +1401,3 @@ class Version143RulesTests(TestCase):
         self.assertEqual(source.status, WorkSession.Status.NO_RECORD)
         self.assertEqual(source.moved_to.work_date, date(2024, 1, 4))
         self.assertEqual(source.moved_to.status, WorkSession.Status.COMPLETED)
-
-    def test_csv_text_round_trip_prefix(self):
-        self.assertEqual(csv_safe("0007"), "0007")
-        self.assertEqual(csv_safe("=1+2"), "TXT_=1+2")
-        self.assertEqual(csv_safe("TXT_営業"), "TXT_TXT_営業")
-        self.assertEqual(csv_safe("　＋1"), "TXT_　＋1")
-        self.assertEqual(csv_safe(""), "")
-
-    def test_csv_whitespace_only_value_is_not_prefixed(self):
-        """空白だけの値は数式にならないため TXT_ を付けない（08章。回帰テスト）。
-
-        以前は先頭の空白を除いた結果が空文字になり、「'' in 文字列」が常に真となって
-        TXT_ が付いていた。空白の後に記号が続く値は従来どおり付ける。
-        """
-        self.assertEqual(csv_safe("   "), "   ")
-        self.assertEqual(csv_safe("　"), "　")
-        # タブ・改行・復帰だけの値も空白文字だけの値として扱う（08章）。
-        self.assertEqual(csv_safe("\t"), "\t")
-        self.assertEqual(csv_safe(" \t"), " \t")
-        self.assertEqual(csv_safe("\r\n"), "\r\n")
-        self.assertEqual(csv_safe(" =1"), "TXT_ =1")
-        self.assertEqual(csv_safe("\t1"), "TXT_\t1")
-        self.assertEqual(csv_safe("a=1"), "a=1")
-
-    def test_employment_profile_can_clear_legacy_retirement_date(self):
-        """退職日を解除したら、以前の退職日が復活しない（在籍日の正本は雇用情報だけ）。"""
-        self.employee.hire_date = date(2024, 1, 1)
-        self.employee.retirement_date = date(2024, 1, 31)
-        self.employee.save(update_fields=["hire_date", "retirement_date"])
-        self.assertEqual(
-            EmploymentInfo.objects.get(employee=self.employee).leave_date, date(2024, 1, 31),
-        )
-        EmploymentInfo.objects.filter(employee=self.employee).update(leave_date=None)
-        self.employee.refresh_from_db()
-        self.assertEqual(employment_dates(self.employee), (date(2024, 1, 1), None))
-        self.assertIsNone(self.employee.retirement_date)

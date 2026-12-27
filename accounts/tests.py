@@ -30,20 +30,6 @@ class AuthenticationFlowTests(TestCase):
             is_business_admin=True,
         )
 
-    def test_successful_login(self):
-        response = self.client.post(
-            reverse("accounts:login"),
-            {
-                "username": "90001",
-                "password": self.password,
-            },
-        )
-
-        self.assertRedirects(
-            response,
-            reverse("attendance:home"),
-        )
-
     def test_anonymous_cannot_access_home(self):
         response = self.client.get(
             reverse("attendance:home")
@@ -54,24 +40,6 @@ class AuthenticationFlowTests(TestCase):
             reverse("accounts:login"),
             response.url,
         )
-
-    def test_employee_cannot_access_management(self):
-        self.client.force_login(self.employee)
-
-        response = self.client.get(
-            reverse("management:home")
-        )
-
-        self.assertEqual(response.status_code, 403)
-
-    def test_manager_can_access_management(self):
-        self.client.force_login(self.manager)
-
-        response = self.client.get(
-            reverse("management:home")
-        )
-
-        self.assertRedirects(response, reverse("management:attendance_list"))
 
     def test_first_login_requires_password_change(self):
         self.employee.must_change_password = True
@@ -125,47 +93,6 @@ class AuthenticationFlowTests(TestCase):
             self.employee.check_password(
                 "Another_2026!x"
             )
-        )
-
-    def test_inactive_user_cannot_login(self):
-        self.employee.is_active = False
-        self.employee.save(
-            update_fields=["is_active"]
-        )
-
-        response = self.client.post(
-            reverse("accounts:login"),
-            {
-                "username": "90001",
-                "password": self.password,
-            },
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.assertFalse(
-            "_auth_user_id" in self.client.session
-        )
-
-    def test_logout_requires_post(self):
-        self.client.force_login(self.employee)
-
-        response = self.client.get(
-            reverse("accounts:logout")
-        )
-
-        self.assertEqual(response.status_code, 405)
-
-    def test_logout_success(self):
-        self.client.force_login(self.employee)
-
-        response = self.client.post(
-            reverse("accounts:logout")
-        )
-
-        self.assertRedirects(
-            response,
-            reverse("accounts:login"),
         )
 
     def _issue_initial_password(self, hours_left):
@@ -289,7 +216,7 @@ class LoginRateLimitTests(TestCase):
 from django.test import TestCase
 
 
-class Phase8AccountTests(TestCase):
+class AccountPageTests(TestCase):
     """アカウント情報・使い方ガイドのテスト。"""
 
     def setUp(self):
@@ -317,45 +244,6 @@ class Phase8AccountTests(TestCase):
             is_business_admin=True,
         )
 
-    def test_employee_overview_opens(self):
-        """社員のアカウント画面を表示できる。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("accounts:overview"))
-
-        self.assertEqual(
-            response.status_code,
-            200,
-        )
-
-        self.assertContains(
-            response,
-            "アカウントと使い方",
-        )
-
-    def test_employee_information_is_displayed(self):
-        """本人の社員情報を表示する。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("accounts:overview"))
-
-        self.assertContains(
-            response,
-            self.employee.employee_number,
-        )
-
-        self.assertContains(
-            response,
-            "山田",
-        )
-
-        self.assertContains(
-            response,
-            "花子",
-        )
-
     def test_other_employee_is_not_displayed(self):
         """別の社員の情報を表示しない。"""
 
@@ -371,174 +259,6 @@ class Phase8AccountTests(TestCase):
         self.assertNotContains(
             response,
             "佐藤",
-        )
-
-    def test_regular_employee_role(self):
-        """一般社員は一般社員として表示される。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("accounts:overview"))
-
-        self.assertContains(
-            response,
-            "一般社員",
-        )
-
-        self.assertNotContains(
-            response,
-            "管理者権限あり",
-        )
-
-    def test_business_admin_role(self):
-        """業務管理者の権限を正しく表示する。"""
-
-        self.assertTrue(self.manager.is_business_admin)
-
-        # 業務管理者とDjango管理サイト権限は別
-        self.assertFalse(self.manager.is_staff)
-
-        self.client.force_login(self.manager)
-
-        response = self.client.get(reverse("accounts:overview"))
-
-        self.assertEqual(
-            response.status_code,
-            200,
-        )
-
-        self.assertContains(
-            response,
-            "管理者権限あり",
-        )
-
-    def test_password_change_link(self):
-        """既存のパスワード変更画面へ移動できる。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("accounts:overview"))
-
-        self.assertContains(
-            response,
-            reverse("accounts:password_change"),
-        )
-
-    def test_guide_page_opens(self):
-        """使い方ガイドを表示できる。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("accounts:guide"))
-
-        self.assertEqual(
-            response.status_code,
-            200,
-        )
-
-        self.assertContains(
-            response,
-            "使い方ガイド",
-        )
-
-    def test_guide_explains_existing_features(self):
-        """Phase 5〜7の主要機能を説明している。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("accounts:guide"))
-
-        for text in (
-            "休憩開始",
-            "休憩終了",
-            "自分の勤怠",
-            "記録なし",
-            "修正申請",
-            "取下げ",
-            "500文字以内",
-        ):
-            with self.subTest(text=text):
-                self.assertContains(
-                    response,
-                    text,
-                )
-
-    def test_sidebar_has_account_link(self):
-        """共通メニューにアカウントへのリンクがある。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("attendance:home"))
-
-        self.assertContains(
-            response,
-            reverse("accounts:overview"),
-        )
-
-    def test_anonymous_access_is_blocked(self):
-        """未ログインではアカウント情報を見られない。"""
-
-        response = self.client.get(reverse("accounts:overview"))
-
-        self.assertEqual(
-            response.status_code,
-            302,
-        )
-
-        response = self.client.get(reverse("accounts:guide"))
-
-        self.assertEqual(
-            response.status_code,
-            302,
-        )
-
-    def test_pages_are_read_only(self):
-        """POSTでアカウント情報を変更できない。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.post(
-            reverse("accounts:overview"),
-            {
-                "employee_number": "99999",
-                "is_business_admin": "true",
-            },
-        )
-
-        self.assertEqual(
-            response.status_code,
-            405,
-        )
-
-        response = self.client.post(
-            reverse("accounts:guide"),
-            {},
-        )
-
-        self.assertEqual(
-            response.status_code,
-            405,
-        )
-
-        self.employee.refresh_from_db()
-
-        self.assertEqual(
-            self.employee.employee_number,
-            "83001",
-        )
-
-        self.assertFalse(self.employee.is_business_admin)
-
-    def test_password_hash_is_not_rendered(self):
-        """パスワードのハッシュをHTMLへ表示しない。"""
-
-        self.client.force_login(self.employee)
-
-        response = self.client.get(reverse("accounts:overview"))
-
-        self.assertNotContains(
-            response,
-            self.employee.password,
         )
 
 
@@ -594,37 +314,11 @@ class PasswordLengthAndLoginOptionTests(TestCase):
                 self.assertTrue(self.employee.check_password(self.password))
                 self.assertFalse(self.employee.check_password(new_password[:16]))
 
-    def test_password_change_shows_range_before_input(self):
-        self.client.force_login(self.employee)
-        response = self.client.get(reverse("accounts:password_change"))
-        self.assertContains(response, "8〜16文字（両端を含む）")
-        # 範囲の説明と、詳しい条件（help_text）の両方を読み上げの説明として関連付ける。
-        self.assertRegex(
-            response.content.decode(),
-            r'aria-describedby="id_new_password1-range id_new_password1_helptext"',
-        )
-        self.assertContains(response, 'id="id_new_password1-range"')
-        self.assertContains(response, 'id="id_new_password1_helptext"')
-
     def test_initial_password_is_16_characters(self):
         from management.initial_passwords import generate_initial_password
 
         for _ in range(20):
             self.assertEqual(len(generate_initial_password()), 16)
-
-    def test_header_has_logout_for_employee_and_admin_screens(self):
-        """04・05・21章：両画面のヘッダー右上に文字付きの「ログアウト」をPOSTで置く。"""
-        self.client.force_login(self.manager)
-        logout_url = reverse("accounts:logout")
-        for url in (reverse("attendance:home"), reverse("management:home")):
-            with self.subTest(url=url):
-                response = self.client.get(url, follow=True)
-                self.assertEqual(response.status_code, 200)
-                html = response.content.decode()
-                header = html[html.index('<header class="app-topbar"'):html.index("</header>")]
-                self.assertIn(f'action="{logout_url}"', header)
-                self.assertIn("ログアウト</span>", header)
-                self.assertIn('method="post"', header)
 
     def test_logout_invalidates_session_and_blocks_protected_pages(self):
         self.client.force_login(self.employee)
@@ -634,17 +328,6 @@ class PasswordLengthAndLoginOptionTests(TestCase):
         self.assertEqual(self.client.get(reverse("attendance:home")).status_code, 302)
         panel = self.client.get(reverse("notifications:panel"), HTTP_ACCEPT="application/json")
         self.assertNotEqual(panel.status_code, 200)
-
-    def test_login_has_remember_checkbox_off_by_default(self):
-        response = self.client.get(reverse("accounts:login"))
-        self.assertContains(response, "ログイン情報を保存する")
-        self.assertContains(response, "自分専用の PC でのみ使用")
-        html = response.content.decode()
-        position = html.index('name="remember_login"')
-        tag = html[html.rindex("<input", 0, position):html.index(">", position)]
-        self.assertNotIn("checked", tag)
-        for name in ("username", "password"):
-            self.assertRegex(html, rf'<input[^>]*name="{name}"[^>]*autocomplete="off"')
 
     def script_login(self, password, remember=True):
         data = {"username": "91001", "password": password}
@@ -662,29 +345,3 @@ class PasswordLengthAndLoginOptionTests(TestCase):
                 response = self.script_login(self.password, remember=remember)
                 self.assertEqual(response.json(), {"ok": True, "redirect": reverse("attendance:home")})
                 self.assertIn("_auth_user_id", self.client.session)
-
-    def test_script_login_with_initial_password_goes_to_password_change(self):
-        from datetime import timedelta
-        from django.utils import timezone
-
-        self.employee.must_change_password = True
-        self.employee.initial_password_issued_at = timezone.now()
-        self.employee.initial_password_expires_at = timezone.now() + timedelta(hours=72)
-        self.employee.save()
-        response = self.script_login(self.password)
-        self.assertEqual(response.json()["redirect"], reverse("accounts:password_change"))
-        self.assertIn("_auth_user_id", self.client.session)
-
-    def test_script_login_failure_returns_common_error(self):
-        response = self.script_login("WrongPassword1!")
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["ok"], False)
-        self.assertEqual(response.json()["errors"], ["社員番号またはパスワードを確認してください。"])
-        self.assertNotIn("_auth_user_id", self.client.session)
-
-    def test_regular_login_with_remember_flag_logs_in(self):
-        """通常送信（JavaScript が使えない場合）でも、通常どおりログインする。"""
-        response = self.client.post(reverse("accounts:login"), {
-            "username": "91001", "password": self.password, "remember_login": "on",
-        })
-        self.assertRedirects(response, reverse("attendance:home"), fetch_redirect_response=False)

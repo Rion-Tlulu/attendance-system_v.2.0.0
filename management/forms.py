@@ -19,10 +19,7 @@ class ReviewForm(forms.Form):
 
     action = forms.ChoiceField(
         label="審査結果",
-        choices=[
-            ("approve", "承認する"),
-            ("return", "差し戻す"),
-        ],
+        choices=[("approve", "承認する"), ("return", "差し戻す")],
         widget=forms.RadioSelect,
     )
 
@@ -30,12 +27,7 @@ class ReviewForm(forms.Form):
         label="差戻し理由",
         max_length=500,
         required=False,
-        widget=forms.Textarea(
-            attrs={
-                "rows": 4,
-                "maxlength": 500,
-            }
-        ),
+        widget=forms.Textarea(attrs={"rows": 4, "maxlength": 500}),
     )
 
     def clean(self):
@@ -45,10 +37,7 @@ class ReviewForm(forms.Form):
         return_reason = (cleaned_data.get("return_reason") or "").strip()
 
         if action == "return" and not return_reason:
-            self.add_error(
-                "return_reason",
-                "差戻し理由を入力してください。",
-            )
+            self.add_error("return_reason", "差戻し理由を入力してください。")
 
         cleaned_data["return_reason"] = return_reason
 
@@ -83,13 +72,7 @@ class MonthClosingForm(forms.Form):
 employee_field_names = {field.name for field in Employee._meta.fields}
 
 profile_fields = [
-    name
-    for name in (
-        "first_name",
-        "last_name",
-        "department",
-    )
-    if name in employee_field_names
+    name for name in ("first_name", "last_name", "department") if name in employee_field_names
 ]
 
 
@@ -150,13 +133,8 @@ class DepartmentSelectionMixin:
 
         if department is not None:
             if not department.is_active:
-                if not (
-                    self.instance.pk and self.instance.department == department.name
-                ):
-                    self.add_error(
-                        "department_choice",
-                        "停止中の部署は選択できません。",
-                    )
+                if not (self.instance.pk and self.instance.department == department.name):
+                    self.add_error("department_choice", "停止中の部署は選択できません。")
 
         return cleaned
 
@@ -180,23 +158,14 @@ class DepartmentSelectionMixin:
 # ============================================================
 
 
-class EmployeeCreateForm(
-    DepartmentSelectionMixin,
-    forms.ModelForm,
-):
+class EmployeeCreateForm(DepartmentSelectionMixin, forms.ModelForm):
     """社員登録フォーム。"""
 
     first_name = forms.CharField(label="名", max_length=150, required=True)
     last_name = forms.CharField(label="姓", max_length=150, required=True)
 
     hire_date = forms.DateField(
-        label="入社日",
-        required=True,
-        widget=forms.DateInput(
-            attrs={
-                "type": "date",
-            }
-        ),
+        label="入社日", required=True, widget=forms.DateInput(attrs={"type": "date"})
     )
 
     class Meta:
@@ -204,10 +173,7 @@ class EmployeeCreateForm(
 
         # department_choice はフォーム専用フィールド。
         # Employeeモデルには存在しないため指定しない。
-        fields = [
-            "first_name",
-            "last_name",
-        ]
+        fields = ["first_name", "last_name"]
 
 
 # ============================================================
@@ -215,10 +181,7 @@ class EmployeeCreateForm(
 # ============================================================
 
 
-class EmployeeEditForm(
-    DepartmentSelectionMixin,
-    forms.ModelForm,
-):
+class EmployeeEditForm(DepartmentSelectionMixin, forms.ModelForm):
     """社員編集フォーム。"""
 
     first_name = forms.CharField(label="名", max_length=150, required=True)
@@ -228,28 +191,19 @@ class EmployeeEditForm(
         label="変更理由",
         max_length=500,
         required=False,
-        widget=forms.Textarea(
-            attrs={
-                "rows": 3,
-                "maxlength": 500,
-            }
-        ),
+        widget=forms.Textarea(attrs={"rows": 3, "maxlength": 500}),
     )
 
     class Meta:
         model = Employee
 
-        fields = [
-            "first_name",
-            "last_name",
-            "is_active",
-        ]
+        fields = ["first_name", "last_name", "is_active"]
         labels = {"is_active": "利用中"}
         help_texts = {
             "is_active": (
                 "チェックを外すと利用停止になり、本人はログインできなくなります。"
                 "勤怠記録と申請履歴は削除されません。停止・再有効化には変更理由が必要です。"
-            ),
+            )
         }
 
     def clean(self):
@@ -262,9 +216,7 @@ class EmployeeEditForm(
 
         selected = cleaned.get("department_choice")
 
-        department_changed = (
-            selected is not None and selected.name != self.instance.department
-        )
+        department_changed = selected is not None and selected.name != self.instance.department
         name_changed = (
             cleaned.get("first_name") != self.instance.first_name
             or cleaned.get("last_name") != self.instance.last_name
@@ -273,10 +225,7 @@ class EmployeeEditForm(
         reason = (cleaned.get("change_reason") or "").strip()
 
         if (status_changed or department_changed or name_changed) and not reason:
-            self.add_error(
-                "change_reason",
-                "変更理由を入力してください。",
-            )
+            self.add_error("change_reason", "変更理由を入力してください。")
 
         return cleaned
 
@@ -290,31 +239,17 @@ class BusinessAdminRoleForm(forms.Form):
     """業務管理者権限だけを変更する確認フォーム。"""
 
     expected_role = forms.ChoiceField(
-        choices=[
-            ("employee", "一般社員"),
-            ("admin", "業務管理者"),
-        ],
-        widget=forms.HiddenInput,
+        choices=[("employee", "一般社員"), ("admin", "業務管理者")], widget=forms.HiddenInput
     )
 
     desired_role = forms.ChoiceField(
         label="変更後の権限",
-        choices=[
-            ("employee", "一般社員"),
-            ("admin", "業務管理者"),
-        ],
+        choices=[("employee", "一般社員"), ("admin", "業務管理者")],
         widget=forms.RadioSelect,
     )
 
     change_reason = forms.CharField(
-        label="変更理由",
-        max_length=500,
-        widget=forms.Textarea(
-            attrs={
-                "rows": 3,
-                "maxlength": 500,
-            }
-        ),
+        label="変更理由", max_length=500, widget=forms.Textarea(attrs={"rows": 3, "maxlength": 500})
     )
 
     def clean_change_reason(self):
@@ -340,59 +275,37 @@ class EmploymentInfoForm(forms.ModelForm):
         self.fields["department"].help_text = "部署異動は社員情報の編集画面から行ってください。"
 
     hire_date = forms.DateField(
-        label="入社日",
-        required=True,
-        widget=forms.DateInput(
-            attrs={
-                "type": "date",
-            }
-        ),
+        label="入社日", required=True, widget=forms.DateInput(attrs={"type": "date"})
     )
 
     change_reason = forms.CharField(
         label="変更理由",
         max_length=500,
         required=False,
-        widget=forms.Textarea(
-            attrs={
-                "rows": 3,
-                "maxlength": 500,
-            }
-        ),
+        widget=forms.Textarea(attrs={"rows": 3, "maxlength": 500}),
     )
 
     class Meta:
         model = EmploymentInfo
 
-        fields = [
-            "department",
-            "hire_date",
-            "leave_date",
-        ]
+        fields = ["department", "hire_date", "leave_date"]
 
         widgets = {
-            "department": forms.TextInput(
-                attrs={
-                    "maxlength": 100,
-                }
-            ),
-            "hire_date": forms.DateInput(
-                attrs={
-                    "type": "date",
-                }
-            ),
-            "leave_date": forms.DateInput(
-                attrs={
-                    "type": "date",
-                }
-            ),
+            "department": forms.TextInput(attrs={"maxlength": 100}),
+            "hire_date": forms.DateInput(attrs={"type": "date"}),
+            "leave_date": forms.DateInput(attrs={"type": "date"}),
         }
 
     def clean(self):
         cleaned = super().clean()
 
-        if "department" in self.data and self.data.get("department", "") != self.instance.department:
-            self.add_error("department", "部署異動は社員情報の編集画面で登録済みの部署を選択してください。")
+        if (
+            "department" in self.data
+            and self.data.get("department", "") != self.instance.department
+        ):
+            self.add_error(
+                "department", "部署異動は社員情報の編集画面で登録済みの部署を選択してください。"
+            )
 
         if (
             self.instance.pk
@@ -402,9 +315,6 @@ class EmploymentInfoForm(forms.ModelForm):
             )
             and not (cleaned.get("change_reason") or "").strip()
         ):
-            self.add_error(
-                "change_reason",
-                "在籍日の変更理由を入力してください。",
-            )
+            self.add_error("change_reason", "在籍日の変更理由を入力してください。")
 
         return cleaned
